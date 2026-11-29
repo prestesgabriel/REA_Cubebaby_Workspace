@@ -1,8 +1,8 @@
 # Cube Baby: engenharia reversa do firmware
 
-Instruções e contexto deste projeto. Valem para qualquer tarefa sobre o pedal, arquivos .up, CubeSuite, SysEx, presets, IRs ou firmware. **Estado consolidado em 2026-11-29** (refatorado nessa data). Este arquivo traz só o que vale hoje. Registro cronológico em `FINDINGS.md`; o texto anterior inteiro, com as etapas e conclusões antigas (algumas erradas), está em `HISTORICO.md` (consulta; não usar como estado atual); documento mestre na memória do Claude (`cube-baby-master.md`). No claude.ai, o documento mestre é `claude/m-upgrade-analysis.md`; ao fim da sessão, entregar um resumo para sincronizar.
+Instruções e contexto deste projeto. Valem para qualquer tarefa sobre o pedal, arquivos .up, CubeSuite, SysEx, presets, IRs ou firmware. **Estado consolidado em 2026-11-29** (refatorado nessa data). Este arquivo traz só o que vale hoje. Registro das descobertas em `FINDINGS.md` (por assunto, com data em cada linha e uma seção de conclusões superadas); o texto anterior inteiro deste arquivo, com as etapas e conclusões antigas (algumas erradas), está em `HISTORICO.md`, e o do FINDINGS, em ordem cronológica, em `HISTORICO-FINDINGS.md` (consulta; não usar como estado atual); documento mestre na memória do Claude (`cube-baby-master.md`). No claude.ai, o documento mestre é `claude/m-upgrade-analysis.md`; ao fim da sessão, entregar um resumo para sincronizar.
 
-Manter este arquivo e o `FINDINGS.md` a cada descoberta (data, afirmação, rótulo, fonte e como validar). Corrigir o item no lugar em vez de acrescentar uma seção nova que o contradiga.
+Manter este arquivo e o `FINDINGS.md` a cada descoberta (data, afirmação, rótulo, fonte e como validar). Corrigir o item no lugar em vez de acrescentar uma seção nova que o contradiga; no `FINDINGS.md`, a linha corrigida vai para "Conclusões superadas".
 
 ## Objetivo e usuário
 - Melhorar os amps do Cube Baby no estilo do UltraRig (Tank-G). Gabriel escolheu firmware próprio, não só pré-processar IRs.
