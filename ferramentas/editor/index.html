@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor Cube Baby</title>
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--fg:#1d2126;--muted:#667085;--line:#e4e4df;--accent:#0f766e;--warn:#b45309;--bad:#b91c1c;--ok:#15803d;--pre:#2563eb;--post:#d97706;--curve:#059669}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--card:#1d2024;--fg:#e8e8e3;--muted:#9aa1ab;--line:#2c3036;--accent:#2dd4bf;--warn:#f59e0b;--bad:#f87171;--ok:#4ade80;--pre:#60a5fa;--post:#fbbf24;--curve:#34d399}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1150px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:18px;margin:0 12px 0 0}.status{font-size:13px;color:var(--muted)}.status b{color:var(--fg)}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:7px 12px;border-radius:8px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.5;cursor:not-allowed}
+label.chk{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.banner{max-width:1150px;margin:12px auto 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13.5px}
+.banner b{color:var(--warn)}
+nav{max-width:1150px;margin:0 auto;padding:0 16px;display:flex;gap:4px}
+nav button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 12px;color:var(--muted)}
+nav button.on{color:var(--fg);border-bottom-color:var(--accent)}
+main{max-width:1150px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.card h3{margin:0 0 4px;font-size:15px}
+.meta{color:var(--muted);font-size:12.5px;margin-bottom:6px}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:600}
+svg{width:100%;height:auto;display:block}.lg{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:3px;vertical-align:middle;margin-right:4px}
+#log{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px;font-size:14px}.ctl label{display:flex;gap:6px;align-items:center}
+select{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}output{min-width:44px;color:var(--muted);font-size:13px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.empty{color:var(--muted);padding:24px 0}
+.acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:center;font-size:13px}
+.acoes button{padding:4px 9px;font-size:13px}.acoes input[type=number]{width:64px;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 5px}
+button.perigo{border-color:var(--warn);color:var(--warn)}
+#painelGrav{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
+#painelGrav[hidden]{display:none}#painelGrav .card{max-width:560px;width:100%}#painelGrav ol{padding-left:20px;margin:8px 0;font-size:13.5px}#painelGrav input{font:inherit;width:100%;padding:6px 8px;margin:6px 0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Editor Cube Baby</h1>
+    <button class="primary" id="btnConectar">Conectar ao pedal</button>
+    <button id="btnOffline">Ver dados de fábrica (.up)</button>
+    <button id="btnLer" disabled>Ler tudo do pedal</button>
+    <label class="chk"><input type="checkbox" id="chkDupla" checked> ler 2x e comparar</label>
+    <span class="status" id="status">Desconectado</span>
+  </div>
+  <nav id="tabs"><button data-t="presets" class="on">Presets</button><button data-t="amps">Amps</button><button data-t="irs">IRs</button><button data-t="ouvir">Ouvir</button><button data-t="backup">Backup e registro</button></nav>
+</header>
+<div class="banner"><b>Gravação só de amps e IRs.</b> O editor lê (0x11, 0x23) e grava (0x21 apagar, 0x22 gravar) apenas os setores de amp 0-8 e IR 1-8, nunca o firmware nem os presets. Cada gravação: confirmação digitada, leitura 2x do setor atual com cópia baixada antes, gravação e releitura 2x. O ciclo foi validado no pedal na fase 4 (amp 3, 2026-11-28).</div>
+<div id="painelGrav" hidden><div class="card"><h3 id="pgTitulo"></h3><div class="meta" id="pgTexto"></div>
+  <ol><li>Lê o setor atual 2x (precisam ser iguais) e <b>baixa a cópia</b> (antes.bin).</li><li>Se já for igual ao novo, não grava nada.</li><li>Apaga o setor (4 KB) e grava em 64 blocos de 64 B, esperando a confirmação de cada um.</li><li>Relê 2x: só dá sucesso se as duas releituras forem iguais ao novo.</li></ol>
+  <div class="meta">Para confirmar, digite exatamente: <b id="pgFrase"></b></div><input id="pgInput" autocomplete="off">
+  <div class="ctl"><button class="primary" id="pgOk" disabled>Gravar</button><button id="pgCancela">Cancelar</button></div></div></div>
+<main>
+  <section id="presets"></section>
+  <section id="amps" hidden></section>
+  <section id="irs" hidden></section>
+  <section id="ouvir" hidden>
+    <div class="card">
+      <h3>Ouvir o amp no navegador (simulação)</h3>
+      <div class="meta">Reproduz o caminho do pedal lido no código: passa-alta de entrada → amp (pré-ganho, filtros, curva, 2x sobreamostragem) → tone → mistura e clipper → cab/IR → volume. <b>Não inclui</b> modulação, delay e reverb. Taxa suposta 48 kHz. Usa os amps/IRs carregados (do pedal ou de fábrica); a tabela do tone vem do .up (idêntica no pedal).</div>
+      <div class="ctl">
+        <label>Amp <select id="sAmp"></select></label>
+        <label>Ganho <input type="range" id="sGanho" min="0" max="7" value="7"><output id="oGanho">7</output></label>
+        <label>Tone <input type="range" id="sTone" min="0" max="15" value="9"><output id="oTone">9</output></label>
+        <label>Cab <select id="sCab"></select></label>
+        <label>Nível de entrada <input type="range" id="sNivel" min="-24" max="24" value="0"><output id="oNivel">0 dB</output></label>
+        <label>Volume <input type="range" id="sVol" min="-30" max="6" value="-6"><output id="oVol">-6 dB</output></label>
+      </div>
+      <div class="ctl">
+        <label>Fonte <select id="sFonte"><option value="teste">sinal de teste (cordas sintéticas)</option><option value="arquivo">arquivo de áudio (guitarra limpa/DI)</option></select></label>
+        <input type="file" id="sArquivo" accept="audio/*" hidden>
+        <button class="primary" id="btnTocar">Processar e tocar</button><button id="btnOriginal">Tocar original</button><button id="btnParar">Parar</button>
+        <span class="status" id="simStatus"></span>
+      </div>
+    </div>
+  </section>
+  <section id="backup" hidden>
+    <div class="card"><h3>Backup</h3><div class="meta">Baixa tudo o que foi lido (presets, amps, IRs) em um arquivo JSON, com a origem e a data.</div><button id="btnBaixar" disabled>Baixar backup (JSON)</button></div>
+    <h3 style="margin:18px 0 6px">Registro</h3><div id="log"></div>
+  </section>
+</main>
+<script src="protocolo.js"></script>
+<script src="simulador.js"></script>
+<script>
+'use strict';
+const P = window.CubeProto;
+const $ = (id) => document.getElementById(id);
+const state = { origem: null, presets: null, amps: [], irs: [], lidoEm: null };
+function log(msg, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = new Date().toLocaleTimeString() + '  ' + msg; $('log').appendChild(d); $('log').scrollTop = 1e9; }
+function status(t) { $('status').innerHTML = t; }
+
+// ---------- abas ----------
+$('tabs').addEventListener('click', (e) => { const t = e.target.dataset.t; if (!t) return; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t); for (const s of ['presets', 'amps', 'irs', 'ouvir', 'backup']) $(s).hidden = s !== t; });
+
+// ---------- MIDI (somente leitura) ----------
+let midiIn = null, midiOut = null, pending = null;
+async function conectar() {
+  if (!navigator.requestMIDIAccess) { status('<b class="bad">Este navegador não tem Web MIDI.</b> Use Chrome ou Edge.'); return; }
+  try {
+    const acc = await navigator.requestMIDIAccess({ sysex: true });
+    midiIn = [...acc.inputs.values()].find((p) => /USB-Midi/i.test(p.name)); midiOut = [...acc.outputs.values()].find((p) => /USB-Midi/i.test(p.name));
+    if (!midiIn || !midiOut) { status('<b class="bad">Pedal não encontrado.</b> Ligue o pedal com cabo de dados e feche o CubeSuite.'); log('portas MIDI: ' + [...acc.inputs.values()].map((p) => p.name).join(', ')); return; }
+    midiIn.onmidimessage = (ev) => { if (pending) pending(Array.from(ev.data)); };
+    const r = await xfer(P.identityRequest(), (m) => m.type === 0x11, 2000);
+    const nome = String.fromCharCode(...r.content.slice(0, 14));
+    if (nome !== 'SINCO-CubeBaby') throw new Error('identidade inesperada: ' + nome);
+    status('Conectado: <b>' + nome + '</b>'); log('conectado: ' + nome, 'ok'); atualizarBotoes();
+  } catch (e) { status('<b class="bad">Falha ao conectar.</b> ' + e.message); log('erro: ' + e.message, 'bad'); }
+}
+function xfer(frame, accept, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => { pending = null; reject(new Error('sem resposta')); }, timeoutMs);
+    pending = (msg) => { const m = P.parse(msg); if (m && accept(m)) { clearTimeout(t); pending = null; resolve(m); } };
+    midiOut.send(frame);
+  });
+}
+async function ler(mem, addr, len) {
+  const out = [];
+  for (let o = 0; o < len; o += P.MAP.readChunk) {
+    const n = Math.min(P.MAP.readChunk, len - o), a = (addr + o) >>> 0; let m = null;
+    for (let tent = 0; tent < 3 && !m; tent++) {
+      try { m = await xfer(P.readRequest(mem, a, n), (r) => r.type === 0x23 && r.content[0] === mem && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === a, 1500); } catch (e) { m = null; }
+    }
+    if (!m) throw new Error('sem resposta válida em mem ' + mem + ' 0x' + a.toString(16));
+    out.push(...m.content.slice(8, 8 + n));
+  }
+  return out;
+}
+async function lerConferido(mem, addr, len, nome) {
+  const a = await ler(mem, addr, len);
+  if (!$('chkDupla').checked) return a;
+  const b = await ler(mem, addr, len);
+  const dif = a.reduce((s, v, i) => s + (v !== b[i] ? 1 : 0), 0);
+  if (dif) { log(nome + ': as 2 leituras DIFEREM em ' + dif + ' bytes — dado descartado', 'bad'); throw new Error(nome + ': leituras diferentes'); }
+  log(nome + ': 2 leituras iguais (' + len + ' B)', 'ok'); return a;
+}
+async function lerTudo() {
+  ocupado = true; atualizarBotoes(); const t0 = performance.now();
+  try {
+    status('Lendo presets…'); const bank = await lerConferido(P.MAP.bank.mem, P.MAP.bank.addr, P.MAP.bank.len, 'presets');
+    const amps = [], irs = [];
+    for (let n = 0; n < 9; n++) { status('Lendo amp ' + n + '…'); amps.push(await lerConferido(0, P.MAP.amp(n), P.MAP.ampLen, 'amp ' + n)); }
+    for (let n = 0; n < 8; n++) { status('Lendo IR ' + (n + 1) + '…'); irs.push(await lerConferido(0, P.MAP.ir(n), P.MAP.irLen, 'IR ' + (n + 1))); }
+    state.origem = 'pedal'; state.lidoEm = new Date().toISOString(); state.presets = [0, 1, 2].map((i) => bank.slice(i * 16, i * 16 + 16));
+    state.amps = amps; state.irs = irs; render();
+    status('Lido do pedal em ' + ((performance.now() - t0) / 1000).toFixed(0) + ' s'); log('leitura completa', 'ok');
+  } catch (e) { status('<b class="bad">Leitura interrompida:</b> ' + e.message); }
+  ocupado = false; atualizarBotoes();
+}
+
+// ---------- modo offline (dados de fabrica do .up servido localmente) ----------
+async function offline() {
+  try {
+    const r = await fetch('/firmware.up'); if (!r.ok) throw new Error('servidor não entregou /firmware.up');
+    const up = new Uint8Array(await r.arrayBuffer());
+    if (String.fromCharCode(...up.slice(0, 6)) !== 'CONFIG') throw new Error('arquivo não é um .up');
+    const o = P.MAP.upOffset;
+    state.amps = []; for (let n = 0; n < 9; n++) state.amps.push(Array.from(up.slice(o + P.MAP.amp(n), o + P.MAP.amp(n) + P.MAP.ampLen)));
+    state.irs = []; for (let n = 0; n < 8; n++) state.irs.push(Array.from(up.slice(o + P.MAP.ir(n), o + P.MAP.ir(n) + P.MAP.irLen)));
+    state.presets = [[7, 7, 9, 5, 0x34, 0x41, 0x14, 0x1e, 7, 4, 1, 1, 1, 0, 0, 0], [4, 2, 5, 5, 0x2c, 0x46, 0x17, 0x1e, 7, 5, 1, 1, 1, 0, 0, 0], [1, 7, 7, 5, 0x34, 0x6f, 0x14, 0x0c, 5, 2, 1, 1, 1, 0, 0, 0]];
+    state.origem = 'fábrica (.up, presets = padrão de fábrica do CubeSuite)'; state.lidoEm = new Date().toISOString();
+    render(); status('Mostrando <b>dados de fábrica</b> do .up (sem pedal)'); log('modo offline: dados de fábrica carregados', 'ok');
+  } catch (e) { status('<b class="bad">Modo offline falhou:</b> ' + e.message); log('erro offline: ' + e.message, 'bad'); }
+}
+
+// ---------- graficos ----------
+const W = 300, H = 120, PD = 6;
+function path(xs, ys, x0, x1, y0, y1, log10) { return xs.map((x, i) => { const X = PD + (log10 ? (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) : (x - x0) / (x1 - x0)) * (W - 2 * PD); const Y = PD + (1 - (Math.max(y0, Math.min(y1, ys[i])) - y0) / (y1 - y0)) * (H - 2 * PD); return (i ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1); }).join(' '); }
+const FREQS = Array.from({ length: 80 }, (_, i) => 20 * Math.pow(1000, i / 79));
+function gridFreq() { return [100, 1000, 10000].map((f) => { const X = PD + (Math.log10(f) - Math.log10(20)) / 3 * (W - 2 * PD); return `<line x1="${X}" x2="${X}" y1="${PD}" y2="${H - PD}" stroke="var(--line)"/><text x="${X + 2}" y="${H - PD - 2}" font-size="9" fill="var(--muted)">${f >= 1000 ? f / 1000 + 'k' : f}</text>`; }).join(''); }
+
+// ---------- telas ----------
+const NOMES = ['amp', 'ganho', 'tone', 'reverb', 'delay feedback', 'volume', 'delay tempo', 'delay mix', 'modulação', 'cab (IR)', 'seção reverb+cab', 'seção delay+mod', 'seção amp'];
+function render() {
+  // presets
+  if (state.presets) {
+    const pr = state.presets.map((b) => P.decodePreset(b));
+    const linhas = [['amp', (p) => p.amp], ['ganho (0-7)', (p) => p.ganho], ['tone (0-15)', (p) => p.tone], ['reverb (0-15)', (p) => p.reverb], ['volume', (p) => p.volume],
+      ['delay tempo', (p) => p.delayTempo + ' (' + p.delayAmostras + ' amostras)'], ['delay feedback', (p) => p.delayFeedback + ' (' + (p.delayFeedback / 128 * 100).toFixed(0) + '%)'], ['delay mix', (p) => p.delayMix + ' (' + (p.delayMix / 128 * 100).toFixed(0) + '%)'],
+      ['modulação', (p) => p.modulacao + ' (' + p.modulacaoTipo + ')'], ['cab (IR)', (p) => p.cab === 0 ? 'desligado' : p.cab], ['seção amp', (p) => p.secaoAmp ? 'ligada' : 'desligada'], ['seção delay+mod', (p) => p.secaoDelayMod ? 'ligada' : 'desligada'], ['seção reverb+cab', (p) => p.secaoReverbCab ? 'ligada' : 'desligada'], ['bytes livres 13-15', (p) => p.livres.join(' ')]];
+    $('presets').innerHTML = `<div class="card"><h3>Presets</h3><div class="meta">Origem: ${state.origem}</div><table><tr><th></th><th>A</th><th>B</th><th>C</th></tr>${linhas.map(([n, f]) => `<tr><td>${n}</td>${pr.map((p) => `<td>${f(p)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  }
+  // amps
+  $('amps').innerHTML = state.amps.length ? `<div class="meta">Origem: ${state.origem}. Filtros: taxa interna suposta de 96 kHz (48 kHz × 2). Curva: entrada 0→1 → saída (espelhada para a parte negativa).</div><div class="grid">${state.amps.map((sec, n) => {
+    const a = P.decodeAmp(sec); const pre = FREQS.map((f) => P.cascadeDb(a.filtroEntrada, f, 96000)), pos = FREQS.map((f) => P.cascadeDb(a.filtroSaida, f, 96000));
+    let mx = Math.max(...pre, ...pos), mn = Math.max(Math.min(...pre, ...pos), mx - 60); mx = Math.ceil(mx / 6) * 6; mn = Math.floor(mn / 6) * 6;
+    const g = a.preGanho.map(Math.abs);
+    return `<div class="card"><h3>Amp ${n}</h3><div class="meta">pré-ganho ${Math.min(...g).toPrecision(3)}× a ${Math.max(...g).toPrecision(3)}× · clipper ${a.limiarClipper.toFixed(2)} · mistura ${a.mixProcessado.toFixed(2)}/${a.mixOriginal.toFixed(2)} · cabeçalho ${a.cabecalho.map((x) => x.toString(16).padStart(2, '0')).join(' ')}</div>
+      <svg viewBox="0 0 ${W} ${H}">${gridFreq()}<path d="${path(FREQS, pre, 20, 20000, mn, mx, 1)}" fill="none" stroke="var(--pre)" stroke-width="2"/><path d="${path(FREQS, pos, 20, 20000, mn, mx, 1)}" fill="none" stroke="var(--post)" stroke-width="2"/><text x="${PD + 2}" y="${PD + 9}" font-size="9" fill="var(--muted)">${mx} dB</text><text x="${PD + 2}" y="${H - PD - 12}" font-size="9" fill="var(--muted)">${mn} dB</text></svg>
+      <div class="lg"><span><i class="sw" style="background:var(--pre)"></i>filtro de entrada</span><span><i class="sw" style="background:var(--post)"></i>filtro de saída</span></div>
+      <svg viewBox="0 0 ${W} ${H}" style="margin-top:8px"><line x1="${PD}" y1="${H - PD}" x2="${W - PD}" y2="${PD}" stroke="var(--line)" stroke-dasharray="3 3"/><path d="${path(a.curva.map((_, i) => i / 255), a.curva, 0, 1, 0, 1.05, 0)}" fill="none" stroke="var(--curve)" stroke-width="2"/></svg>
+      <div class="lg"><span><i class="sw" style="background:var(--curve)"></i>curva de distorção</span></div>${acoesHtml('amp', n)}
+      <div class="acoes" data-tipo="amp" data-n="${n}">nível de saída <input type="number" step="0.5" min="-24" max="6" value="0" id="nivel${n}"> dB em relação à fábrica <button class="perigo" data-acao="nivel">Gravar nível</button></div></div>`; }).join('')}</div>` : '<div class="empty">Conecte o pedal ou abra os dados de fábrica.</div>';
+  // IRs
+  $('irs').innerHTML = state.irs.length ? `<div class="meta">Origem: ${state.origem}. Resposta em frequência calculada das 512 amostras (taxa suposta de 48 kHz).</div><div class="grid">${state.irs.map((b, n) => {
+    const ir = P.decodeIr(b); const s = ir.amostras; const peak = Math.max(...s.map(Math.abs)) || 1;
+    const mag = FREQS.map((f) => { const w = 2 * Math.PI * f / 48000; let re = 0, im = 0; for (let i = 0; i < 512; i++) { re += s[i] * Math.cos(w * i); im -= s[i] * Math.sin(w * i); } return 20 * Math.log10(Math.hypot(re, im) + 1e-9); });
+    let mx = Math.ceil(Math.max(...mag) / 6) * 6, mn = mx - 48;
+    return `<div class="card"><h3>IR ${n + 1}</h3><div class="meta">flag ${ir.flag} · ganho ${ir.ganho.toFixed(3)} · pico ${peak.toFixed(3)}</div>
+      <svg viewBox="0 0 ${W} ${H}"><line x1="${PD}" x2="${W - PD}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line)"/><path d="${path(s.map((_, i) => i), s.map((v) => v / peak), 0, 511, -1, 1, 0)}" fill="none" stroke="var(--curve)" stroke-width="1.2"/></svg>
+      <svg viewBox="0 0 ${W} ${H}" style="margin-top:8px">${gridFreq()}<path d="${path(FREQS, mag, 20, 20000, mn, mx, 1)}" fill="none" stroke="var(--pre)" stroke-width="2"/></svg>
+      <div class="lg"><span>forma de onda (cima) e resposta em frequência (baixo)</span></div>${acoesHtml('ir', n)}</div>`; }).join('')}</div>` : '<div class="empty">Conecte o pedal ou abra os dados de fábrica.</div>';
+  $('btnBaixar').disabled = !state.amps.length;
+  atualizarBotoes();
+}
+// ---------- acoes de setor (baixar / gravar arquivo / restaurar fabrica) ----------
+function nomeAlvo(tipo, n) { return tipo === 'amp' ? 'amp ' + n : 'IR ' + (n + 1); }
+function acoesHtml(tipo, n) {
+  return `<div class="acoes" data-tipo="${tipo}" data-n="${n}"><button data-acao="baixar">Baixar setor (.bin)</button><button class="perigo" data-acao="arquivo">Gravar arquivo…</button><button class="perigo" data-acao="fabrica">Restaurar fábrica</button></div>`;
+}
+let ocupado = false;
+function atualizarBotoes() {
+  const conectado = !!midiOut;
+  for (const b of document.querySelectorAll('.acoes button')) b.disabled = ocupado || (b.dataset.acao !== 'baixar' && !conectado);
+  $('btnLer').disabled = ocupado || !conectado;
+}
+async function obterUp() {
+  if (sim.up) return sim.up;
+  const r = await fetch('/firmware.up'); if (!r.ok) throw new Error('o servidor não entregou o .up');
+  const up = new Uint8Array(await r.arrayBuffer()); if (String.fromCharCode(...up.slice(0, 6)) !== 'CONFIG') throw new Error('arquivo não é um .up');
+  sim.up = up; return up;
+}
+async function setorFabrica(tipo, n) { const up = await obterUp(); const a = P.setorAlvo(tipo, n) + P.MAP.upOffset; return Array.from(up.slice(a, a + P.SETOR)); }
+function baixarBin(bytes, nome) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: 'application/octet-stream' })); a.download = nome; a.click(); }
+const carimbo = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+async function lerSetor2x(tipo, n) {
+  const addr = P.setorAlvo(tipo, n), a = await ler(0, addr, P.SETOR), b = await ler(0, addr, P.SETOR);
+  const dif = a.reduce((s, v, i) => s + (v !== b[i] ? 1 : 0), 0);
+  if (dif) throw new Error(nomeAlvo(tipo, n) + ': as 2 leituras diferem em ' + dif + ' B');
+  return a;
+}
+function confirmar(titulo, texto, frase) {
+  return new Promise((resolve) => {
+    $('pgTitulo').textContent = titulo; $('pgTexto').innerHTML = texto; $('pgFrase').textContent = frase; $('pgInput').value = ''; $('pgOk').disabled = true; $('painelGrav').hidden = false; $('pgInput').focus();
+    $('pgInput').oninput = () => { $('pgOk').disabled = $('pgInput').value !== frase; };
+    const fim = (v) => { $('painelGrav').hidden = true; resolve(v); };
+    $('pgOk').onclick = () => fim($('pgInput').value === frase); $('pgCancela').onclick = () => fim(false);
+  });
+}
+// fluxo completo; `montar(antes)` devolve o setor novo (4096 B) a partir do setor atual lido do pedal
+async function gravarSetor(tipo, n, montar, descricao) {
+  if (!midiOut) { log('gravar: pedal não conectado', 'bad'); return false; }
+  const nome = nomeAlvo(tipo, n), frase = 'GRAVAR ' + nome;
+  ocupado = true; atualizarBotoes();
+  try {
+    status('Lendo ' + nome + ' 2x antes de gravar…');
+    const antes = await lerSetor2x(tipo, n); const novo = await montar(antes);
+    const { quadros } = P.quadrosSetor(tipo, n, novo);            // trava de endereco + conferencia offline
+    const mudam = novo.reduce((s, v, i) => s + (v !== antes[i] ? 1 : 0), 0);
+    log(nome + ': setor atual lido 2x (iguais); ' + mudam + ' B mudariam; quadros conferidos offline (1 apagar + ' + (quadros.length - 1) + ' gravar)', 'ok');
+    if (!mudam) { status(nome + ': já está igual, nada a gravar'); log(nome + ': já está igual ao novo; nada gravado', 'ok'); return true; }
+    const ok = await confirmar('Gravar ' + nome + ' no pedal', descricao + '<br>' + mudam + ' de 4096 bytes vão mudar. A cópia do setor atual será baixada antes.', frase);
+    if (!ok) { log(nome + ': gravação cancelada (nada enviado)'); status('Gravação cancelada'); return false; }
+    baixarBin(antes, `antes_${tipo}${tipo === 'ir' ? n + 1 : n}_${carimbo()}.bin`); log(nome + ': cópia do setor atual baixada (antes.bin)', 'ok');
+    // re-le uma vez logo antes de apagar: o setor nao pode ter mudado desde a leitura dupla
+    const agora = await ler(0, P.setorAlvo(tipo, n), P.SETOR);
+    if (agora.some((v, i) => v !== antes[i])) throw new Error('o setor mudou desde a leitura; nada gravado');
+    status('Apagando ' + nome + '…');
+    const r0 = await xfer(quadros[0].frame, P.isAck, 30000); if (!P.ackOk(r0)) throw new Error('apagar recusado (resposta ' + r0.content[0] + ')');
+    for (let i = 1; i < quadros.length; i++) {
+      status('Gravando ' + nome + '… ' + i + '/' + (quadros.length - 1));
+      const r = await xfer(quadros[i].frame, P.isAck, 10000); if (!P.ackOk(r)) throw new Error(quadros[i].desc + ' recusado (resposta ' + r.content[0] + ')');
+    }
+    status('Relendo ' + nome + ' 2x…');
+    const d1 = await ler(0, P.setorAlvo(tipo, n), P.SETOR), d2 = await ler(0, P.setorAlvo(tipo, n), P.SETOR);
+    const igual = (x) => x.every((v, i) => v === novo[i]);
+    if (!(igual(d1) && igual(d2))) {
+      state.reserva = { tipo, n, antes };
+      throw new Error('as releituras NÃO batem com o novo. Use "Gravar arquivo…" com a cópia antes.bin baixada para restaurar.');
+    }
+    if (tipo === 'amp') state.amps[n] = d1.slice(0, P.MAP.ampLen); else state.irs[n] = d1.slice(0, P.MAP.irLen);
+    render(); status('<b class="ok">' + nome + ' gravado e conferido</b> (2 releituras iguais ao novo)'); log(nome + ': GRAVADO E CONFERIDO (2 releituras = novo)', 'ok');
+    return true;
+  } catch (e) { status('<b class="bad">Gravação de ' + nome + ' parou:</b> ' + e.message); log(nome + ': ERRO: ' + e.message, 'bad'); return false; }
+  finally { ocupado = false; atualizarBotoes(); }
+}
+function escolherArquivo() {
+  return new Promise((resolve) => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.bin'; i.onchange = async () => { const f = i.files[0]; resolve(f ? { nome: f.name, bytes: Array.from(new Uint8Array(await f.arrayBuffer())) } : null); }; i.click(); });
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('.acoes button'); if (!b || ocupado) return;
+  const box = b.closest('.acoes'), tipo = box.dataset.tipo, n = +box.dataset.n, nome = nomeAlvo(tipo, n), acao = b.dataset.acao;
+  try {
+    if (acao === 'baixar') {
+      let bytes, origem;
+      if (midiOut) { ocupado = true; atualizarBotoes(); status('Lendo ' + nome + ' 2x…'); try { bytes = await lerSetor2x(tipo, n); } finally { ocupado = false; atualizarBotoes(); } origem = 'pedal'; }
+      else { bytes = await setorFabrica(tipo, n); origem = 'fabrica'; }
+      baixarBin(bytes, `${tipo}${tipo === 'ir' ? n + 1 : n}_${origem}_${carimbo()}.bin`); status(nome + ': setor baixado (' + origem + ')'); log(nome + ': setor de 4096 B baixado (' + origem + (origem === 'pedal' ? ', 2 leituras iguais' : '') + ')', 'ok');
+    } else if (acao === 'arquivo') {
+      const f = await escolherArquivo(); if (!f) return;
+      if (f.bytes.length !== P.SETOR) { status('<b class="bad">O arquivo precisa ter exatamente 4096 B</b> (tem ' + f.bytes.length + ')'); return; }
+      if (tipo === 'amp' && !(f.bytes[0] === 1 && f.bytes[1] === 7)) { status('<b class="bad">Isto não parece um setor de amp</b> (os 9 amps começam com 01 07)'); return; }
+      if (tipo === 'ir' && !(f.bytes[1] === 0 && f.bytes[2] === 0 && f.bytes[3] === 0 && f.bytes[0] <= 1)) { status('<b class="bad">Isto não parece um setor de IR</b> (flag deve ser 0 ou 1)'); return; }
+      await gravarSetor(tipo, n, () => f.bytes, 'Arquivo: <b>' + f.nome + '</b>');
+    } else if (acao === 'fabrica') {
+      const fab = await setorFabrica(tipo, n);
+      await gravarSetor(tipo, n, () => fab, 'Volta o setor ao conteúdo de fábrica do firmware (.up).' + (tipo === 'ir' ? ' <b>Atenção:</b> os IRs do seu pedal são diferentes dos de fábrica; o IR atual será substituído (a cópia é baixada antes).' : ''));
+    } else if (acao === 'nivel') {
+      const db = +$('nivel' + n).value; if (!(db >= -24 && db <= 6)) { status('<b class="bad">Nível deve ficar entre -24 e +6 dB</b>'); return; }
+      const fab = await setorFabrica('amp', n), base = P.f32(fab, 0x5e4), alvo = Math.fround(base * Math.pow(10, db / 20));
+      await gravarSetor('amp', n, (antes) => { const s = antes.slice(); const dv = new DataView(new ArrayBuffer(4)); dv.setFloat32(0, alvo, true); for (let i = 0; i < 4; i++) s[0x5e4 + i] = dv.getUint8(i); return s; },
+        `Nível de saída do amp ${n} (+0x5E4): fábrica ${base.toPrecision(6)} → ${alvo.toPrecision(6)} (${db >= 0 ? '+' : ''}${db} dB). Só esse campo muda; o resto do setor fica como está no pedal.` + (db > 0 ? ' <b>Aumentar o nível pode deixar o som muito alto ou saturar.</b>' : ''));
+    }
+  } catch (err) { status('<b class="bad">Erro:</b> ' + err.message); log(nome + ': erro: ' + err.message, 'bad'); }
+});
+function baixar() {
+  const blob = new Blob([JSON.stringify({ origem: state.origem, lidoEm: state.lidoEm, presets: state.presets, amps: state.amps, irs: state.irs }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cubebaby-backup-' + (state.lidoEm || '').replace(/[:.]/g, '-') + '.json'; a.click();
+}
+// ---------- simulador de audio (aba Ouvir) ----------
+const sim = { ctx: null, fonte: null, up: null, arquivo: null };
+for (let n = 0; n < 9; n++) $('sAmp').add(new Option('amp ' + n, n));
+$('sCab').add(new Option('desligado', 0)); for (let n = 1; n <= 8; n++) $('sCab').add(new Option('IR ' + n, n)); $('sCab').value = 4;
+for (const [id, out, suf] of [['sGanho', 'oGanho', ''], ['sTone', 'oTone', ''], ['sNivel', 'oNivel', ' dB'], ['sVol', 'oVol', ' dB']]) $(id).oninput = () => { $(out).textContent = $(id).value + suf; };
+$('sFonte').onchange = () => { if ($('sFonte').value === 'arquivo') $('sArquivo').click(); };
+$('sArquivo').onchange = async () => {
+  const f = $('sArquivo').files[0]; if (!f) return;
+  try { const off = new OfflineAudioContext(1, 1, 48000); const buf = await off.decodeAudioData(await f.arrayBuffer());
+    const n = Math.min(buf.length, buf.sampleRate * 30), r = new OfflineAudioContext(1, Math.ceil(n * 48000 / buf.sampleRate), 48000);
+    const src = r.createBufferSource(); const cut = r.createBuffer(buf.numberOfChannels, n, buf.sampleRate); for (let c = 0; c < buf.numberOfChannels; c++) cut.copyToChannel(buf.getChannelData(c).subarray(0, n), c);
+    src.buffer = cut; src.connect(r.destination); src.start(); sim.arquivo = (await r.startRendering()).getChannelData(0);
+    $('simStatus').textContent = 'arquivo: ' + f.name + ' (' + (sim.arquivo.length / 48000).toFixed(1) + ' s, só o canal 1, até 30 s)'; log('áudio carregado: ' + f.name);
+  } catch (e) { $('simStatus').textContent = 'não consegui abrir o arquivo: ' + e.message; }
+};
+function entradaSim() { const base = $('sFonte').value === 'arquivo' && sim.arquivo ? sim.arquivo : (sim.teste || (sim.teste = CubeSim.sinalTeste(48000, 8))); const g = Math.pow(10, $('sNivel').value / 20); return base.map((v) => v * g); }
+function tocar(dados) {
+  parar(); sim.ctx = sim.ctx || new AudioContext({ sampleRate: 48000 }); sim.ctx.resume();
+  const b = sim.ctx.createBuffer(1, dados.length, 48000); b.copyToChannel(dados, 0); const s = sim.ctx.createBufferSource(); s.buffer = b; s.connect(sim.ctx.destination); s.start(); sim.fonte = s;
+}
+function parar() { if (sim.fonte) { try { sim.fonte.stop(); } catch (e) {} sim.fonte = null; } }
+$('btnParar').onclick = parar;
+$('btnOriginal').onclick = () => { const x = entradaSim(); const v = Math.pow(10, $('sVol').value / 20); tocar(x.map((s) => Math.max(-1, Math.min(1, s * v)))); $('simStatus').textContent = 'tocando o sinal original (sem amp)'; };
+$('btnTocar').onclick = async () => {
+  if (!state.amps.length) { $('simStatus').textContent = 'carregue os amps primeiro (pedal ou dados de fábrica)'; return; }
+  try {
+    if (!sim.up) { const r = await fetch('/firmware.up'); if (!r.ok) throw new Error('o servidor não entregou o .up (tabela do tone)'); sim.up = new Uint8Array(await r.arrayBuffer()); }
+    const amp = +$('sAmp').value, cab = +$('sCab').value;
+    $('simStatus').textContent = 'processando…'; await new Promise((r) => setTimeout(r, 30)); const t0 = performance.now();
+    const proc = CubeSim.criar(state.amps[amp], +$('sGanho').value, CubeSim.toneDoUp(sim.up, +$('sTone').value), cab ? state.irs[cab - 1] : null, Math.pow(10, $('sVol').value / 20));
+    const y = proc.processar(entradaSim()); let pico = 0; for (const v of y) pico = Math.max(pico, Math.abs(v));
+    tocar(y); $('simStatus').textContent = `tocando amp ${amp}, ganho ${$('sGanho').value}, tone ${$('sTone').value}, ${cab ? 'IR ' + cab : 'sem cab'} (${state.origem}) · pico ${(20 * Math.log10(pico + 1e-9)).toFixed(1)} dBFS · ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  } catch (e) { $('simStatus').textContent = 'erro: ' + e.message; log('erro no simulador: ' + e.message, 'bad'); }
+};
+$('btnConectar').onclick = conectar; $('btnOffline').onclick = offline; $('btnLer').onclick = lerTudo; $('btnBaixar').onclick = baixar;
+render(); log('editor aberto (leitura + gravação de amps/IRs com confirmação)');
+</script>
+</body>
+</html>

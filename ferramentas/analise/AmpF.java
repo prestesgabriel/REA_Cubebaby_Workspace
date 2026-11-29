@@ -1,0 +1,6 @@
+import java.nio.file.*;
+public class AmpF { public static void main(String[] a) throws Exception { byte[] up=Files.readAllBytes(Paths.get(a[0]));
+  for(int k: new int[]{1,6}){ int f=0x60100+k*0x1000; System.out.println("== amp "+k+"  bytes 0..11: "+hex(up,f,12)); for(int o=0x0c;o+4<=0x62c;o+=32){ StringBuilder s=new StringBuilder(String.format("  +0x%03x:",o)); for(int i=0;i<8&&o+i*4+4<=0x62c;i++){ int p=f+o+i*4; int b=(up[p]&0xff)|((up[p+1]&0xff)<<8)|((up[p+2]&0xff)<<16)|((up[p+3]&0xff)<<24); s.append(String.format(" %9s",fmt(Float.intBitsToFloat(b)))); } System.out.println(s); } }
+  System.out.println("== quais fatias de 32 bytes sao iguais entre os 9 amps (offset: iguais?)"); StringBuilder eq=new StringBuilder(); for(int o=0x0c;o+32<=0x62c;o+=32){ boolean same=true; for(int k=1;k<9&&same;k++) for(int i=0;i<32;i++) if(up[0x60100+o+i]!=up[0x60100+k*0x1000+o+i]){same=false;break;} eq.append(same?"=":"#"); } System.out.println(eq); }
+ static String fmt(float v){ if(v==0) return "0"; float x=Math.abs(v); return (x>=1000||x<0.001)?String.format("%.2e",v):String.format("%.4f",v); }
+ static String hex(byte[] d,int o,int n){ StringBuilder s=new StringBuilder(); for(int i=0;i<n;i++) s.append(String.format("%02x ",d[o+i]&0xff)); return s.toString(); } }

@@ -1,0 +1,18 @@
+# Nada da fabricante nem extraído do pedal entra no repositório (regra 6 do CLAUDE.md)
+backup/
+firmwares*/
+relatorios/
+*.bin
+*.up
+*.upd2
+*.dat
+*.exe
+*.zip
+*.pdf
+*.wav
+ferramentas/analise/decompilado-*
+ferramentas/analise/*decompilado*.txt
+ferramentas/analise/ins-*.txt
+ferramentas/analise/instrucoes-*.txt
+ferramentas/editor/design-studio-*.html
+.claude/
