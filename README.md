@@ -1,7 +1,7 @@
 # REA Cube Baby Firmware (privado)
 
 Engenharia reversa do pedal Cuvave/M-VAVE Cube Baby (versão normal, firmware `cubebaby_A_20220706.up`).
-Documentação completa em [CLAUDE.md](CLAUDE.md); registro datado das descobertas em [FINDINGS.md](FINDINGS.md).
+Documentação completa em [CLAUDE.md](CLAUDE.md); registro datado das descobertas em [FINDINGS.md](FINDINGS.md). A versão anterior do CLAUDE.md, com conclusões antigas, está em [HISTORICO.md](HISTORICO.md).
 Cada afirmação lá é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação em 2026-11-29

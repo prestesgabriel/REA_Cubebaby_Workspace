@@ -332,3 +332,7 @@ Regra: nenhuma escrita no pedal sem pedido explícito de Gabriel (ver CLAUDE.md)
 
 - 2026-11-29 [VERIFICADO] Após a regravação do amp 1 pelo modo C (ROM), o pedal religado normal voltou ao modo normal, respondeu à identidade 0x11 e o TYPE 2 soa igual (relato de Gabriel). Ciclo completo de recuperação por setor de dados provado.
 - 2026-11-29 13:11 [VERIFICADO 2x] Modo C: setor de CÓDIGO 0x50000 (vazio, zeros) apagado (0 B != FF) e regravado com o conteúdo do .up A: CRC 0xEFDF = arquivo, 2 releituras = arquivo, flash inteira relida 2x = SHA256 12C08C5B... (igual a antes). cube-rom.ps1 ganhou trava de código (-Codigo, frase 'GRAVAR CODIGO 0x...', só conteúdo de fábrica do .up A, setor 0 proibido); 7 recusas testadas 2x offline.
+
+## 2026-11-29: CLAUDE.md refatorado
+- [VERIFICADO] CLAUDE.md reorganizado para trazer só o estado atual; a versão anterior inteira está em `HISTORICO.md` e em `backup\docs\CLAUDE-antes-refatoracao-20261129.md`. Conferência por script (endereços, funções, arquivos, bytes e links do original contra o novo).
+- [VERIFICADO no .up, passo de 2 B] Nenhum ponteiro para 0xC50000-0xC50FFF (setor 0x50000); o setor é todo zero.
