@@ -24,12 +24,13 @@ Cada dado ou conclusão usado para avançar precisa de **pelo menos duas valida�
 Toda escrita: (a) ler/dump antes, (b) escrever, (c) reler 2x e comparar, (d) só então seguir.
 
 ### Limites e travas de escrita
-1. **A memória 4 (RAM) não tem limite no firmware** (leitura e escrita): um deslocamento errado pode travar o pedal até religar. Escritas já validadas no pedal, sempre pelas funções com trava do `protocolo.js` (ou da ferramenta citada): bloco do amp (estado+0x10+k, k em [2, 0x62C)); IR (estado+0x768 a 0xF68); 13 campos do LIVE (0x80CB74); lista fechada `P.FX` de mod/delay/reverb; medidor de CPU (`cube-medidor.ps1`). **Tipo de escrita novo exige OK explícito, com os bytes mostrados antes.** Mem 5 (presets) também não tem limite.
+1. **A memória 4 (RAM) não tem limite no firmware** (leitura e escrita): um deslocamento errado pode travar o pedal até religar. Escrever só pelas funções com trava do `protocolo.js` (ou da ferramenta citada). **Já enviadas ao pedal real:** bloco do amp (estado+0x10+k, k em [2, 0x62C)); 13 campos do LIVE (0x80CB74); campos de **reverb** da lista fechada `P.FX`; presets (mem 5); medidor de CPU (`cube-medidor.ps1`). **Programadas mas ainda NÃO testadas no pedal real:** IR na RAM (faixa [0x768, 0xF6C); 0xF6C já é o volume, fora da faixa) e os campos de mod e delay da `P.FX`. **Tipo de escrita novo exige OK explícito, com os bytes mostrados antes.** Mem 5 (presets) também não tem limite.
 2. **Mem 0 por SysEx só tem piso (>= 0x60000), não tem teto:** nunca gravar/apagar acima de 0x7FFFF; nunca nos setores 0x72000 (presets, só pelo caminho de salvar preset) e 0x73000-0x7FFFF (sistema) sem análise.
 3. **Apagar (0x21) apaga um setor inteiro de 4 KB:** antes, ter o setor salvo e lido 2x.
 4. **O firmware grava sozinho** (0x7D000 ao ligar; 0x72000 ao salvar preset): essas áreas mudam entre dumps.
 5. **Leituras mem 4 fora do que já foi lido** (flash do app, RAM, ROM 0x0-0x6FFFF) podem travar; **não ler periféricos** (0x40000000+).
-6. **Opcodes:** usar só os que estão no `sysex_tratador` com o efeito lido nas instruções. **0x24 é proibido** (o firmware normal não o trata; no CubeSuite é soma de 16 bits, provavelmente de outro modo: SUPOSIÇÃO). Não varrer opcodes.
+6. **Opcodes:** usar só os que estão no `sysex_tratador` com o efeito lido nas instruções. **0x24 é proibido** (o firmware normal não o trata; no CubeSuite é soma de 16 bits, provavelmente de outro modo: SUPOSIÇÃO). Não varrer opcodes. **Lição do 0x24:** um opcode lido no código de outro modo ou de outra ferramenta não prova o efeito no modo normal; se as fontes divergem, parar e pedir OK explicando o risco de escrita. O tipo 0x12 está no tratador (resposta constante), mas nunca foi enviado por nós.
+6b. **Confirmação digitada nos editores é de Gabriel;** o Claude só pode digitá-la numa restauração combinada antes (volta ao estado de referência).
 7. **Modo C (ROM):** só pelo `ferramentas\cube-rom.ps1` e suas travas (seção "Recuperação"). **Nunca formatar** a unidade "SMTLINK DEVICE". Nunca apagar a flash inteira.
 8. Nunca gravar os firmwares B ou C neste pedal. Sem overclock (decisão de Gabriel).
 
@@ -51,7 +52,7 @@ Toda escrita: (a) ler/dump antes, (b) escrever, (c) reler 2x e comparar, (d) só
 |---|---|---|
 | Presets A/B/C | Studio: LIVE edita, "Salvar no preset" grava | validado no pedal |
 | IR (Low Cut, High Cut, Volume, Distance, cortar silêncio, normalizar; importar WAV) | Studio: RAM do IR ao vivo; botão "Salvar IR" | painel de IR falta testar no pedal real |
-| Amps por TYPE: Gain, Range, Bass, Tone, Presence, Volume, Mix, Comp | Studio: RAM ao vivo; "Salvar amp" grava o setor | knobs ao vivo medidos no pedal; "Salvar amp" falta testar no pedal real |
+| Amps por TYPE: Gain, Range, Bass, Tone, Presence, Volume, Mix, Comp | Studio: RAM ao vivo; "Salvar amp" grava o setor | knobs ao vivo medidos no pedal e gravação do setor ouvida (Range, ainda na versão com gravação automática); o botão "Salvar amp" não tem teste registrado (o amp 0 de 29/11 aparece com Bass/Presence salvo por Gabriel, sem registro de por qual caminho) |
 | Curva de distorção e ganho por posição do knob Gain | idem | falta ouvir no pedal real |
 | Mod/delay/reverb finos | Studio: "Ajuste fino · temporário" (só RAM) | reverb validado de ouvido; mod e delay faltam |
 | Tabelas do tone e dos efeitos | ficam na área de código (< 0x60000): o SysEx não grava | só no firmware novo |
@@ -188,7 +189,7 @@ byte 12 = seção AMP: byte 0 amp, byte 1 ganho (estado+0x11), byte 2 tone (copi
 - Edição no LIVE = escrita mem 4 de 1 byte nos campos 0-12 de 0x80CB74 (`P.liveRamWriteRequest`); o laço aplica essa estrutura e só sobrescreve um campo quando o knob físico muda. **Validado no pedal** (reverb 8 em 0x80CB77 = mem 4 @0xFFFD8517; Gabriel ouviu). [SUPOSIÇÃO] ruído do ADC pode desfazer uma edição.
 
 ## Estado do DSP (RAM 0x834660 = base da "memória 4"; 0xF6C bytes)
-0x10..0x63B = bloco do amp (0x10 liga amp; 0x11 ganho 0-7) | 0x63C modulação | 0x694 delay (0x696 u16 tamanho; 0x698 feedback; 0x6DC mix) | 0x6E0 reverb | 0x764 cab/IR (flag + 0x765.. até 0xF68: 2052 B) | 0xF6C volume.
+0x10..0x63B = bloco do amp (0x10 liga amp; 0x11 ganho 0-7) | 0x63C modulação | 0x694 delay (0x696 u16 tamanho; 0x698 feedback; 0x6DC mix) | 0x6E0 reverb | 0x764 cab/IR (flag; 0x768 distance + 512 amostras = 2052 B, até 0xF6B) | 0xF6C volume.
 
 ## Os 9 amps [VERIFICADO]
 Cada amp é um bloco de **dados** na flash (um setor de 4 KB em 0x60000 + n*0x1000), igual ao .up e gravável pelo SysEx normal.
@@ -232,6 +233,7 @@ Cada amp é um bloco de **dados** na flash (um setor de 4 KB em 0x60000 + n*0x10
 [VERIFICADO no firmware, comparação parcial] Pré-ganho efetivo: amp 7 vai até 500x (o mais alto, coerente com "Cali JP B"); amp 8 só -0,44..-1,45x (coerente com "Gas Station Clean"). Os nomes "Clean" não batem todos com os ganhos medidos (ex.: amp 4 "Power-Zone Clean" chega a 179x): falta confirmar a ordem ouvindo.
 
 ## Bloco de IR
+- **Numeração:** `protocolo.js`, `cube-write-sector.ps1` e `UpTool.java` usam IR **0-7** (0x69000-0x70000); o Studio e o seletor falam em IR/cab **1-8** (cab n = IR n−1). Há um 9º setor em 0x71000 (aparece como "ir8" nos backups), fora das travas de gravação.
 - **CORREÇÃO [VERIFICADO no .up, 8 slots]: o bloco de IR na flash tem 2056 B** (flag u32 + ganho float + 512 amostras float; último valor não zero no byte 2052-2055, zeros depois). Isto bate com o código (`ir_carregar_slot_flash` lê 0x807 B a partir de +1). O "2052" citado antes é ganho + amostras (o trecho 0x768.. do estado do DSP), sem o flag.
 - RAM do IR que toca: estado+0x764 flag, +0x768 distance, +0x76C 512 amostras float (= slot da flash do cab ativo, 0 B de diferença). Saída × (1 − distance). Escrita travada em [0x768, 0xF6C) (`irRamWriteRequest`/`irRamReadRequest`).
 - [VERIFICADO] Slots de IR do pedal têm o mesmo formato do .up (u32 flag + float ganho + amostras float): slots 3-5 com flag 1 e ganho 0,66-0,70; slots 0-2, 6 e 7 com flag 0 e ganho 0,5 / 0,49. Mas os bytes **não são iguais** aos blocos do .up (3700-4040 bytes diferentes por slot): o pedal tem IR diferentes dos de fábrica do .up, ou o .up não é o conteúdo atual.
@@ -289,11 +291,15 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - Ao vivo agora envia **só o campo que mudou** (ex.: Bass = 20 B em k 0x104; curva = 1024 B; ganho = 32 B); troca de amp/reenvio manda tudo. Escolha de curva guardada no navegador ao salvar (como o EQ); sem ela, uma curva diferente da de fábrica aparece como "Atual do pedal".
 - [VERIFICADO, pedal falso] Dura: só k 0x11C-0x51B escritos, ponto 32 = 0,906 = tanh(12·32/255)/tanh(12), ponto 0 = 0; Mistura 50% = média exata; Gain pos. 4 +6 dB → ×1,9953 só nessa posição; Bass → só k 0x104; Salvar amp → setor = RAM; sem erros. **Falta: ouvir no pedal real.** Limitação: curva simétrica (firmware espelha).
 
+- [SUPOSIÇÃO] O significado de vários campos de mod/delay/reverb só se confirma com teste de ouvido.
+
 **Ajuste fino (mod/delay/reverb), só RAM:** chorus Rate/Depth/Feedback/Mix; phaser Rate/Low/High/Level; delay Time (até 333 ms)/Wobble/Wobble Rate; reverb Decay/Damping/Mix/Tone. Lê só 0x63C-0x764 (`fxRamReadRequest`), escreve só a lista `P.FX` (`fxRamWriteRequest`); só no LIVE com o efeito ligado.
 - **Pedido de Gabriel: "ao mexer no knob de reverb ele altera todos os parâmetros do ajuste fino".** Causa: `preset_aplicar_no_dsp` reescreve Decay+Mix (reverb), Time (delay), Rate+Depth (chorus), Rate (phaser) quando o knob muda. Mudança: esses viraram **deslocamentos** (Decay ±, Mix ±, Time ± ms, Rate ×, Depth ±) sobre a base lida logo depois do knob mudar, e o Studio os reaplica a cada mudança do knob (no Studio ou no pedal). [VERIFICADO, pedal falso que imita o firmware] reverb 5 + Decay +10% + Mix +20% → girar para 8 → RAM = linha 8 + 10% e 0,55 + 0,2. [VERIFICADO de ouvido por Gabriel, pedal real, 2026-11-28] os ajustes continuam ao girar o knob de reverb.
 
 **Gravação de setor pelo editor** (`eraseRequest`/`writeRequest`/`quadrosSetor`):
-- `protocolo.js`: `eraseRequest`/`writeRequest`/`quadrosSetor` (0x21/0x22, mem 0). Travas: só setores inteiros de amp 0-8 e IR 1-8 (0x60000-0x70FFF); qualquer quadro fora disso é recusado; conferência offline (decodificar e remontar = dados) antes de enviar. ACK = tipo 0x00, conteúdo 0 (não prova a gravação: sempre relê).
+- No editor técnico (`index.html`): Baixar setor, Gravar arquivo (4096 B; confere `01 07` do amp ou o flag do IR), Restaurar fábrica e, nos amps, Gravar nível (+0x5E4 = fábrica × 10^(dB/20), −24..+6 dB). Botões só ativos com o pedal conectado e bloqueados durante leituras/gravações.
+- Lição para testes automatizados: escolher o knob pelo rótulo.
+- `protocolo.js`: `eraseRequest`/`writeRequest`/`quadrosSetor` (0x21/0x22, mem 0). Travas: só setores inteiros de amp 0-8 e IR 0-7 (0x60000-0x70FFF); qualquer quadro fora disso é recusado; conferência offline (decodificar e remontar = dados) antes de enviar. ACK = tipo 0x00, conteúdo 0 (não prova a gravação: sempre relê).
 - Fluxo: lê o setor 2x → se já igual, não grava → confirmação → baixa antes.bin → relê e confere que não mudou → apaga (ACK, 30 s) → 64 blocos de 64 B (ACK, 10 s) → relê 2x. Quadros idênticos aos da implementação PowerShell usada no pedal.
 - [VERIFICADO 2x, pedal real, 2026-11-28 16:04-16:09, Chrome de Gabriel] (1) "Ler tudo" OK (28 s); "Restaurar fábrica" no amp 3 já igual: leu 2x e **não enviou nenhum 0x21/0x22** (contado na página). (2) **Gabriel digitou "GRAVAR amp 3"** e gravou nível -12 dB: 4 B mudaram, antes.bin baixado, 2 releituras = novo; ele ouviu a 4ª posição mais baixa. (3) Restaurar fábrica pelo editor: 2 releituras = novo; amp 3 = .up. (4) Conferência final pelo editor: 0x60000-0x71000 lido 2x, as duas leituras com SHA-256 29c1d980… = referência `flash-dump-20261128-080038` (amps + IRs de Gabriel intactos). **A gravação do editor está validada no pedal.**
 - Salvar preset e ao vivo também validados no pedal (2026-11-28: Gabriel ouviu o ajuste ao vivo na hora; o registro salvo no setor 0x72000 foi conferido).
@@ -340,7 +346,7 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - [VERIFICADO no CubeSuite, `FUN_004870e0` + `FUN_004f2990`] O botão de atualizar procura a **primeira unidade removível** (GetLogicalDrives + GetDriveTypeA = 2), pega o `.up` (de `bin/up/` ou escolhido) e chama uma rotina por ponteiro (diálogo +0x64) com (janela, unidade, arquivo, 9999); 0 = "Update successful!", senão "Update failed!". A rotina não foi localizada (não há DLL extra, nem CreateFile/DeviceIoControl importados).
 - **[VERIFICADO no pedal real + código do CubeSuite, 2026-11-29] O CubeSuite V2.8.10 NÃO mostra "Firmware Update" para este pedal.** Prints de Gabriel: modo normal → só o item "Cube Baby*" (abre o editor de IR/presets, sem atualização); modo de gravação (C) → "No device connected / Waitting for device connect...". No código (cópia V2.8.6): a tela inicial usa a lista fixa em 0x756348 (0 Looper Edit, 1 IR Edit, 2 MIDI Bank Edit, **3 Firmware Update**, 4 Cube Baby, 5 H8, 6 CAB, **7 Cube Baby\***, 8 H8*, 9 IRBox, 10 Drum…) e uma tabela de modelos (0x74ED08, passo 0x54, nome + id + máscara de itens); as entradas "Cube Baby" com máscara 128 (só o item 7) correspondem ao que aparece para Gabriel; a janela "Update Firmware" (`CUpdateDialog`, a do PDF da fabricante com A/B/C) só abre pelo item 3. O CubeSuite também tem o texto "The current firmware version is too early. Use APP ota to upgrade". [SUPOSIÇÃO] Para esta versão (V0.0.1) a fabricante prevê atualização pelo app de celular (OTA Bluetooth), e a janela do CubeSuite só aparece para outros ids de Cube Baby (ex.: 0x272E). **Recuperação pela ROM (modo C) continua válida** (ferramenta própria abaixo).
 - **Preparo do teste de recuperação (2026-11-29 08:06-08:15, só leitura):** área 0x60000-0x80000 lida 2x (`flash-dump-20261129-080615` e `-080715`, 0 B dif.) + backup completo `backup\20261129-080816` (IRs = dump). Comparação com o `.up` A: a atualização deve trocar **amp 0** (37 B: Bass/Presence salvo por Gabriel), **IR 0-7** (todos dele) e o **setor de presets 0x72000**; amps 1-8, IR 8 e 0x73000-0x7B218 já = `.up`; 0x7B218-0x80000 fora do `.up`. Desde 28/11 08:00 mudaram: amp 0, IR 0 (Distance 0,5 → 0) e o log de presets (registro 27 = banco atual). Pasta de restauração **`backup\pre-atualizacao-20261129\`** (setores, banco, SHA256, LEIA-ME com os comandos). Nova ferramenta **`ferramentas\cube-restore-bank.ps1`** (padrão só mostra; `-Send -Confirm "GRAVAR presets"`; relê 2x e confere o último registro do setor 0x72000; quadro = `P.saveBankRequest` do Studio, conferido igual). `cube-write-sector.ps1` em modo só mostrar aceitou amp 0 e IR 0/7 com os endereços certos.
-- Comandos de restauração em `backup\pre-atualizacao-20261129\LEIA-ME.txt`. Uma regravação com o .up inteiro troca amps, IRs e presets pelos de fábrica.
+- Comandos de restauração em `backup\pre-atualizacao-20261129\LEIA-ME.txt`. [SUPOSIÇÃO] Uma atualização com o .up inteiro provavelmente troca amps, IRs e presets pelos de fábrica: fazer backup dos IRs e do banco antes e restaurar depois.
 
 ### Checklist antes de gravar firmware MODIFICADO (todos obrigatórios)
 - [x] Variante do pedal conhecida (A, por dump do código)
@@ -349,7 +355,7 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - [ ] Recuperação confirmada e testada, incluindo volta ao original (parcial: ver Situação acima)
 - [ ] OK explícito de Gabriel, ciente do risco de brick
 
-Se não der para cumprir um item, parar e dizer qual.
+Se não der para cumprir um item, parar e dizer qual. Backup de presets e IR não é backup do firmware.
 
 ## Cadeia de boot e verificações
 Fonte: decompilado v6 (ROM lida do pedal + RAM3/RAM1) e `ferramentas\analise\BootChk.java` (conferido nas versões A, B e C).
@@ -397,7 +403,7 @@ Objetivo de Gabriel: firmware próprio no estilo do UltraRig, melhorando o amp e
 **Recursos pedidos:**
 - **Modulação única com knob configurável:** o editor escolhe o efeito (chorus, phaser, tremolo, vibrato, chorus estilo Boss Dimension) e o que o knob controla (mix, profundidade ou velocidade), por preset. Candidatos para guardar: bytes 13-15 (dividir com o EQ; conferir se o CubeSuite os preserva). Dimension = duas linhas de chorus com LFO em fase oposta e mistura cruzada (conhecimento geral, não verificado); rende mais em estéreo.
 - Distorção assimétrica nos amps (hoje a curva é espelhada).
-- Reverb melhor (hoje: ponto fixo de 16 bits, Schroeder; Gabriel acha a cauda "digitalizada"); pergunta aberta sobre plate.
+- Reverb melhor (Gabriel acha a cauda "digitalizada"; causa provável, lida no código: Schroeder simples em ponto fixo de 16 bits); pergunta aberta sobre plate.
 - **Volume master controlável pelo editor** (hoje vem só do knob físico, 0x80CB04+5 → 0x80CB84; ex.: knob × valor do editor, guardado em flash).
 - Portar para o A as rampas anti-clique do B.
 - Pré-requisitos: cadeia de efeitos (achada), folga de CPU (medida), espaço de código (~68 KB, a confirmar), RAM, compilador ARM e **recuperação confirmada**.
@@ -415,7 +421,7 @@ Objetivo de Gabriel: firmware próprio no estilo do UltraRig, melhorando o amp e
 
 ### Funções e filtros
 - [VERIFICADO 2x] Filtros do amp (agora com o código): `FUN_0080a5ce` = cascata de biquads com 5 coeficientes por etapa e `y = b0x + b1x1 + b2x2 - a1y1 - a2y2` (confirma a convenção do simulador, antes só por estabilidade); `FUN_0080a59c` = mesma fórmula com **7 floats por etapa** (confirma o passo de 28 B da decimação, antes só pelos dados).
-- Endereços achados em 2026-11-27 com a base errada, aqui convertidos para o endereço real (RAM2): `FUN_00c0d8f4` → 0x833BF4 (`afinador_achar_nota`); `FUN_00c0cf28` → 0x833228 (linha de atraso de 900 amostras com interpolação linear); `FUN_00c0cff4` → 0x8332F4 (processador de modulação: LFO + mistura); `FUN_00c0c184` → 0x832484 (`delay_mod_processar`: linha circular de 16384 int16, 2 leituras com LFO, satura em ±32767). `FUN_00c47670` (flash, endereço correto) = dinâmica, provável gate/compressor (comandos 0x1000 processar, 0x1001 reiniciar). Conversão por cálculo (arquivo = endereço − 0xBFFF00, depois mapa de RAM2).
+- Endereços achados em 2026-11-27 com a base errada, aqui convertidos para o endereço real (RAM2): `FUN_00c0d8f4` → 0x833BF4 (`afinador_achar_nota`); `FUN_00c0cf28` → 0x833228 (linha de atraso de 900 amostras com interpolação linear); `FUN_00c0cff4` → 0x8332F4 (processador de modulação: LFO + mistura); `FUN_00c0c184` → 0x832484 (`delay_mod_processar`: linha circular de 16384 int16, 2 leituras com LFO, satura em ±32767, estéreo intercalado; relevante para a pergunta das saídas estéreo). `FUN_00c47670` (flash, endereço correto) = dinâmica, provável gate/compressor (limiares, razões, ataque/release; comandos 0x1000 processar e 0x1001 reiniciar). Conversão por cálculo (arquivo = endereço − 0xBFFF00, depois mapa de RAM2).
 - Processadores de modulação: 0x8332F4, 0x8333A0, 0x83343C (tipo 2, phaser), 0x833540, 0x833650, 0x833754 (tipo 5, chorus); formas de onda do LFO em 0x8331D4/0x8331F4/0x8331F6; cada um escolhe o LFO por estado+4. A tabela desses ponteiros no arquivo (0x830790) não existe na RAM em funcionamento.
 
 ### Gravação de flash e configuração pelo app
@@ -437,3 +443,11 @@ Objetivo de Gabriel: firmware próprio no estilo do UltraRig, melhorando o amp e
 
 ### Guias de terceiros [RELATO]
 https://www.scribd.com/document/672472557/Manual-de-atualizacao-Cuvave-Cube-Baby (atualizar ligando com um footswitch pisado). Lista oficial de firmwares (servidor fora do ar): `/resources/Update/Firmware/path.xml`.
+
+### Evidências e fatos menores
+- Limite do SysEx (só apaga/grava >= 0x60000): confirmado no decompilador e nas instruções de máquina (`cmp.w r0,#0x60000` + `bcc` antes de 0x8040DA, 0x804092 e 0x804030).
+- As tabelas do EQ de 10 bandas (0x6731C frequências, 0x67330 ganhos, endereços de CPU) não estão no .up: ficam na ROM.
+- Zeros no .up em blocos >= 2 KB somam ~257 KB.
+- Medidor de CPU: ler registros do núcleo e trocar ponteiro com o áudio rodando pode travar o pedal até desligar (a flash não é tocada).
+- Hash da releitura de referência da área de dados (`flash-dump-20261128-080038`): SHA256 d822dd66… (= 1ª releitura, 0 B diferentes).
+- CubeSuite, mais funções do envio por SysEx: 00503b20, 00503b70, 005036a0.

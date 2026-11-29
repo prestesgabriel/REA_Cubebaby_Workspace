@@ -336,3 +336,7 @@ Regra: nenhuma escrita no pedal sem pedido explícito de Gabriel (ver CLAUDE.md)
 ## 2026-11-29: CLAUDE.md refatorado
 - [VERIFICADO] CLAUDE.md reorganizado para trazer só o estado atual; a versão anterior inteira está em `HISTORICO.md` e em `backup\docs\CLAUDE-antes-refatoracao-20261129.md`. Conferência por script (endereços, funções, arquivos, bytes e links do original contra o novo).
 - [VERIFICADO no .up, passo de 2 B] Nenhum ponteiro para 0xC50000-0xC50FFF (setor 0x50000); o setor é todo zero.
+
+## 2026-11-29: revalidacao da refatoracao do CLAUDE.md (2 metodos)
+- Texto (original x novo) e fontes (codigo das travas, .up A/B/C, hashes dos dumps, testes offline do editor: gravacao 51 OK, protocolo OK, ajuste fino 51 OK).
+- Corrigido na refatoracao: IR na RAM, mod e delay finos NAO foram testados no pedal (estavam como validados); atualizacao trocar IRs/presets voltou a ser SUPOSICAO; faixa do IR = [0x768, 0xF6C); gravacao de IR = slots 0-7 (o texto antigo dizia 1-8); restaurados a regra da confirmacao digitada, a licao do 0x24 e outras ressalvas.
