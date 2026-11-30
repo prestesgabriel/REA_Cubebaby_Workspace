@@ -21,3 +21,7 @@ ferramentas/editor/design-studio-*.html
 *.elf
 # saidas do patch.js (firmware modificado = derivado do .up da fabricante)
 ferramentas/firmware-novo/saidas/
+# decompilados antigos, somas derivadas do .up e versao velha do Studio (fora do repositorio)
+ferramentas/analise/obsoletos/decompilado*
+ferramentas/analise/somas16-up-por-bloco.txt
+ferramentas/editor/studio-v1.html

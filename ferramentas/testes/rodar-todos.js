@@ -23,6 +23,8 @@ const suites = [
   ['ponte do Studio: acesso, nomes e frases (servidor real, sem pedal)', 'ponte'],
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
+  ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
+  ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],
 ];
 
@@ -35,7 +37,7 @@ async function ponte() {
 (async () => {
   const resumo = []; const t0 = Date.now();
   for (const [nome, args] of suites) {
-    if (!args) { resumo.push([nome, 'PULADA', 0, '(java não encontrado)']); continue; }
+    if (!args) { resumo.push([nome, 'PULADA', 0, /MUTAÇÃO/.test(nome) ? '(--rapido)' : '(java não encontrado)']); continue; }
     const ini = Date.now(); const r = args === 'ponte' ? await ponte() : spawnSync(NODE, args, { encoding: 'utf8', cwd: path.dirname(args[0]) });
     const saida = (r.stdout || '') + (r.stderr || ''); const passou = r.status === 0;
     resumo.push([nome, passou ? 'OK' : 'FALHOU', contar(saida), ((Date.now() - ini) / 1000).toFixed(0) + ' s']);
