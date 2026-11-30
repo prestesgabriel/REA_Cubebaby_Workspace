@@ -47,3 +47,9 @@
 - **29/11** · `VERIFICADO no .up, passo de 2 B` · Nenhum ponteiro para 0xC50000-0xC50FFF (setor 0x50000); o setor é todo zero.
   - *Fonte:* busca no .up A
   - *Estado / como validar:* —
+- **30/11** · `VERIFICADO (código + constantes)` · O campo 0x81E6 da seção cifrada não é CRC-16 (CCITT-FALSE, XMODEM, KERMIT, X25, ARC, MODBUS) nem soma de 16 bits, nem do arquivo cifrado 0x5200-0x9200 nem da RAM decifrada (2 leituras iguais); o mesmo método acerta o 0x57D2 da seção 0x806000. O valor 0x81E6 só aparece no .up (0xC0007C e 0xC0212C), nunca no código. Consequência: os patches não tocam a seção cifrada nem os cabeçalhos (travas do `patch.js`), então o campo fica como está e não afeta o caminho do firmware novo
+  - *Fonte:* teste de algoritmos (Node); `ram-sobras.js 81E6 81E7 0`
+  - *Estado / como validar:* significado desconhecido; o item do checklist pode ser dado como resolvido para o nosso caminho (decisão de Gabriel)
+- **30/11** · `VERIFICADO (código da ROM + busca de ponteiros)` · Não existe gatilho por software para o modo C: as rotinas do modo C (FUN_00068160, FUN_00067944) só são chamadas pelo boot da ROM (FUN_00067718), quando o pino 0x14800 (footswitch C) lê 0; nenhuma palavra no .up, na RAM ou na ROM aponta para elas. O reset da ROM só desvia quando 0x4000000C ≠ 0, e aí pula para *(0x30000F00) = entrada do 2º núcleo (não é o modo C)
+  - *Fonte:* FUN_00067718, rom_reset (0x40), `ram-sobras.js 67944 67946 1` e `68160 68162 1`; 2º método: os outros caminhos até FUN_0006825c (grava o registro 0x4000A024) passam por FUN_000677f0/FUN_00067804, chamados só por FUN_000678e8 (só dentro do modo C) e FUN_000678d4 (sem chamador nem ponteiro); o app nunca referencia o bloco 0x4000A000 (só a ROM)
+  - *Estado / como validar:* fechado para o firmware original. Ideia [SUPOSIÇÃO]: o firmware novo poderia chamar essas rotinas da ROM por um comando, mas isso dependeria do app funcionando; a recuperação continua sendo o footswitch C
