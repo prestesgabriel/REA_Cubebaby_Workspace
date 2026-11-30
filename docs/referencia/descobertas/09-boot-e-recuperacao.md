@@ -1,0 +1,49 @@
+# 9. Boot e recuperação (modo C)
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [recuperacao-modo-c.md](../estado-atual/recuperacao-modo-c.md), [memoria-up-boot-e-variantes.md](../estado-atual/memoria-up-boot-e-variantes.md).
+
+- **27/11 22:05** · `SUPOSIÇÃO` · Atualização de código é feita por bootloader/modo de atualização, fora do app
+  - *Fonte:* textos do CubeSuite e do .up
+  - *Estado / como validar:* confirmado em parte em 29/11: o modo de gravação da ROM (modo C) grava a flash
+- **27/11 22:10** · `SUPOSIÇÃO` · Pedal tem modo de atualização separado (outro VID:PID)
+  - *Fonte:* "Please enter update mode"
+  - *Estado / como validar:* observado em 29/11: VID 301A PID 2800 (linha abaixo)
+- **28/11** · `VERIFICADO (decompilado + CRCs em A/B/C) / SUPOSIÇÃO (chave de OTP)` · Boot: ROM confere CRC-16 do cabeçalho HLKJ (0x4839) e da seção de boot (0xCF44); boot RAM3 confere a seção 0x806000 (0x57D2); a seção cifrada é copiada com chave lida do chip (0 = sem decifrar) e o campo 0x81E6 não é comparado
+  - *Fonte:* FUN_00067b78, FUN_00811064, FUN_008064f8; `BootChk.java`
+  - *Estado / como validar:* CRCs recalculados em 29/11 no A (iguais)
+- **28/11** · `VERIFICADO (decompilado + strings) / SUPOSIÇÃO (mídia)` · Boot RAM3 carrega `0:\sl_update_root.bin` de um disco (FatFs) para RAM 0x811CF0 e executa 0x811DDC; explica as 6 chamadas sem código; detecção por 2 pinos (SD/pendrive = SUPOSIÇÃO)
+  - *Fonte:* FUN_00810150, FUN_008109d8, FUN_00810964
+  - *Estado / como validar:* —
+- **29/11** · `VERIFICADO (código da ROM + app + descritores na ROM)` · Modo de gravação da ROM: pino 0x14800 = footswitch C; ligar segurando C → ROM vira disco USB VID 0x301A PID 0x6800 "SMTLINK DEVICE" (classe 8, sem mídia; comandos SCSI do fabricante 0xC0); independe da flash
+  - *Fonte:* ROM `FUN_00067718`/`FUN_00068160`/`FUN_00006b00`, app `FUN_00831c9c`
+  - *Estado / como validar:* observado no pedal (linha abaixo); o PID observado foi 0x2800
+- **29/11** · `VERIFICADO (pedal real, só observação)` · Modo de gravação observado no pedal: ligar segurando C → disco "SMTLINK DEVICE" (VID 301A PID 2800, série 20121120222017, D: removível sem mídia); religar normal → volta ao PID 5555 e identidade igual
+  - *Fonte:* Get-PnpDevice + cube-identify -Send
+  - *Estado / como validar:* —
+- **29/11** · `VERIFICADO (leituras + comparação com .up)` · Preparo da recuperação: área de dados lida 2x igual; backup em backup\pre-atualizacao-20261129; a atualização deve trocar amp 0, IR 0-7 e presets; ferramenta cube-restore-bank.ps1 (quadro = Studio)
+  - *Fonte:* dumps 080615/080715
+  - *Estado / como validar:* o que a atualização troca é SUPOSIÇÃO (comparação com o .up); `cube-restore-bank.ps1` nunca foi enviado
+- **29/11** · `VERIFICADO no código da ROM (não testado no pedal)` · Protocolo do modo C (ROM): CDB C0 sub tam(u32) end(u32); sub = índice da tabela SPI (0 ID, 1/2 gravar página, 3 apagar 4 KB, 6/20 apagar tudo, 7 ler), 0x82 CRC-16, 9 RAM, 10 executar
+  - *Fonte:* FUN_00006b00, tabela 0x8A0C
+  - *Estado / como validar:* leitura, CRC, apagar e gravar testados depois no pedal (linhas abaixo)
+- **29/11** · `VERIFICADO (offline)` · cube-rom.ps1: ferramenta só leitura (ID, ler, CRC) por SCSI pass-through, confere a unidade "SMTLINK DEVICE" antes; compila e recusa sem o pedal
+  - *Fonte:* ferramentas\cube-rom.ps1
+  - *Estado / como validar:* ganhou gravação de setor depois
+- **29/11** · `VERIFICADO 2x (pedal real, só leitura)` · Modo C lido pela ferramenta própria: configurar com C0 81 05 (clock da ROM) e depois CRC 0x4839/0x3C76 corretos; flash inteira lida 2x iguais; 0x0-0x60000 = .up (0 B), dados = backup exceto 5 B do setor 0x7D000
+  - *Fonte:* cube-rom.ps1, backup\rom-modo-c-20261129
+  - *Estado / como validar:* gravação implementada depois (linha abaixo)
+- **29/11** · `VERIFICADO offline (+ leitura no pedal parou em "já igual")` · cube-rom.ps1 gravar-setor: apagar (C0 03) + gravar (C0 01) + CRC (C0 82) + 2 releituras; travas: só 0x60000-0x70FFF, setor alinhado, 4096 B, frase; recusas testadas
+  - *Fonte:* ferramentas\cube-rom.ps1
+  - *Estado / como validar:* depois ganhou a trava de código (linha de 13:11)
+- **29/11 08:51** · `VERIFICADO (pedal real, OK de Gabriel)` · 1ª gravação pelo modo C: amp 1 apagado (tudo FF) e regravado igual; CRC 0x3C76 e 2 releituras = arquivo; flash inteira relida = antes (SHA 2D190CBD…)
+  - *Fonte:* cube-rom.ps1 gravar-setor
+  - *Estado / como validar:* conferido no modo normal (linha abaixo)
+- **29/11** · `VERIFICADO` · Após a regravação do amp 1 pelo modo C (ROM), o pedal religado normal voltou ao modo normal, respondeu à identidade 0x11 e o TYPE 2 soa igual (relato de Gabriel). Ciclo completo de recuperação por setor de dados provado.
+  - *Fonte:* identidade 0x11 + relato de Gabriel
+  - *Estado / como validar:* —
+- **29/11 13:11** · `VERIFICADO 2x` · Modo C: setor de CÓDIGO 0x50000 (vazio, zeros) apagado (0 B != FF) e regravado com o conteúdo do .up A: CRC 0xEFDF = arquivo, 2 releituras = arquivo, flash inteira relida 2x = SHA256 12C08C5B... (igual a antes). cube-rom.ps1 ganhou trava de código (-Codigo, frase 'GRAVAR CODIGO 0x...', só conteúdo de fábrica do .up A, setor 0 proibido); 7 recusas testadas 2x offline.
+  - *Fonte:* cube-rom.ps1 gravar-setor
+  - *Estado / como validar:* depois, o pedal ligou normal e o som está igual (relato de Gabriel, 29/11)
+- **29/11** · `VERIFICADO no .up, passo de 2 B` · Nenhum ponteiro para 0xC50000-0xC50FFF (setor 0x50000); o setor é todo zero.
+  - *Fonte:* busca no .up A
+  - *Estado / como validar:* —

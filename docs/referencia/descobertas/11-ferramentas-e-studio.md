@@ -1,0 +1,90 @@
+# 11. Ferramentas, editor e Cube Baby Studio
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [studio-e-ferramentas.md](../estado-atual/studio-e-ferramentas.md), [plano-firmware-novo.md](../estado-atual/plano-firmware-novo.md).
+
+- **27/11** · `VERIFICADO` · Ghidra 12.2 headless roda só com `JAVA_TOOL_OPTIONS=-Dapplication.settingsdir=C:\ghset`; o erro "data file must be inside the data dir" não era do Java (JDK 25 e 21 falhavam igual)
+  - *Fonte:* execuções de teste
+  - *Estado / como validar:* `gh1.bat`
+- **27/11** · `VERIFICADO` · JDK 21.0.13.1 extraído com OK de Gabriel em `tools\jdk-21.0.13.1+2` (junção `tools\jdk21`)
+- **27/11** · `VERIFICADO` · Não há Python instalado; scripts de análise em Java (modo arquivo único)
+  - *Estado / como validar:* Node.js portátil instalado depois (REA, editor)
+- **27/11 23:30** · `VERIFICADO` · REA 6.10.1 + Node 26.13.1 instalados localmente; provedor Ghidra disponível com JDK 25
+  - *Fonte:* rea doctor
+- **27/11 23:30** · `VERIFICADO` · REA no Windows recusa ARM cru (só PE, DOS MZ, 6502 cru) — não serve para o .up
+  - *Fonte:* rea analyze (erro target_format_unsupported)
+- **27/11 23:30** · `VERIFICADO` · REA analisa o CubeSuite.exe (PE)
+  - *Fonte:* rea analyze, 188 s
+- **28/11** · `VERIFICADO 2x (instruções + construtor do CubeSuite)` · Formato apagar (0x21) e gravar (0x22) com dados no byte 14
+  - *Fonte:* `instrucoes-tratador-sysex-c49cb8.txt`
+  - *Estado / como validar:* usado na fase 4 (seção 6)
+- **28/11** · `VERIFICADO` · Resposta de apagar/gravar é ACK fixo, não confirma a gravação
+  - *Fonte:* tratador + constante .up 0x4884C
+  - *Estado / como validar:* sempre reler
+- **28/11** · `VERIFICADO 2x (offline)` · `cube-write-sector.ps1` monta 65 quadros corretos (2 implementações e remontagem)
+  - *Fonte:* testes
+  - *Estado / como validar:* usado no pedal na fase 4
+- **28/11** · `VERIFICADO 2x (offline)` · Simulação da gravação (teste e restauração) 2x cada: OK
+  - *Fonte:* `cube-write-sector.ps1`
+- **28/11** · `VERIFICADO 2x` · Biblioteca do editor decodifica os 9 amps igual ao simulador Java
+  - *Fonte:* `teste-protocolo.js`, erro máx. 5e-5
+  - *Estado / como validar:* rodado de novo em 29/11 (OK)
+- **28/11** · `VERIFICADO (offline)` · Editor mostra amps/IRs de fábrica sem erro
+  - *Fonte:* painel do navegador, 0 NaN, console limpo
+  - *Estado / como validar:* abrir http://localhost:8765
+- **28/11 11:47** · `VERIFICADO 2x (2 leituras + comparação com dump 080038 e backup 080134)` · Editor v0 lê o pedal corretamente (presets, 9 amps, 8 IRs; 2x iguais em 29 s)
+  - *Fonte:* Chrome + Web MIDI, 2026-11-28 11:47
+  - *Estado / como validar:* repetir "Ler tudo"
+- **28/11** · `VERIFICADO 2x (offline)` · Editor v1 grava amps/IRs (0x21/0x22) com travas; quadros = PowerShell usado no pedal (6 setores, 2 rodadas); fluxo testado contra flash falsa e no navegador com pedal falso
+  - *Fonte:* `teste-gravacao.js`, `quadros-ps.ps1`
+  - *Estado / como validar:* usado no pedal real (linha abaixo); teste rodado de novo em 29/11 (51 OK)
+- **28/11 16:04** · `VERIFICADO 2x` · Gravação pelo editor validada no pedal real: restaurar já igual não envia 0x21/0x22; nível -12 dB no amp 3 (Gabriel confirmou e ouviu); restaurado; amps+IRs lidos 2x = referência 080038 (SHA-256 29c1d980…)
+  - *Fonte:* editor no Chrome de Gabriel, 2026-11-28 16:04-16:09
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO (offline)` · Cube Baby Studio (layout da demo de Gabriel) com salvar preset, ao vivo, IR de WAV, dados do amp; testado offline 2x e com pedal falso
+  - *Fonte:* `studio.html`, `teste-gravacao.js`
+  - *Estado / como validar:* usado no pedal real depois (presets, ao vivo, LIVE, amps)
+- **28/11** · `VERIFICADO (pedal falso)` · Painel de IR novo (gravar ao escolher WAV, knobs ao vivo na RAM do IR + gravação automática) testado com pedal falso: RAM e flash conferem, slot inativo não vai à RAM
+  - *Fonte:* `studio.html`
+  - *Estado / como validar:* a gravação automática foi tirada depois (botão "Salvar IR"); teste no pedal real pendente
+- **28/11** · `VERIFICADO (offline/pedal falso)` · Editor dos amps (Nível, Drive, Limpo, Limite, Grave pré, Presença) ao vivo + gravação automática; testado com pedal falso
+  - *Fonte:* `studio.html`, `teste-gravacao.js`
+  - *Estado / como validar:* nomes na tela viraram Volume, Range, Mix, Comp, Bass, Presence; a gravação automática foi tirada depois (botão "Salvar amp")
+- **28/11** · `VERIFICADO (navegador, sem pedal)` · Painel do amp no Studio: grupo GAIN = Gain (preset) + Range (multiplicador do pré-ganho +0x118, do modelo); grupos EQ [Bass, Tone, Presence] e VOLUME [Volume, Mix, Comp], sem "Avançado" (pedido de Gabriel 2026-11-28)
+  - *Fonte:* `studio.html` (painelAmp/knobsModelo)
+  - *Estado / como validar:* teste no pedal real com Gabriel ouvindo
+- **28/11** · `VERIFICADO (pedal real, registro + ouvido)` · Studio: ajustes ao vivo ficavam presos atrás da gravação do setor (fila única); corrigido com prioridade por mensagem; Range +12 dB ouvido na hora por Gabriel
+  - *Fonte:* `studio.html` (xfer/adquirir/xferVivo)
+  - *Estado / como validar:* Gabriel confirmar Bass/Presence de ouvido
+- **28/11** · `VERIFICADO (pedal falso)` · Studio: amp e IR sem gravação automática; botões Salvar amp / Salvar IR; Salvar no preset grava também amp/IR pendentes; reenvio à RAM ao voltar para o amp/IR
+  - *Fonte:* `studio.html`
+  - *Estado / como validar:* Gabriel testar no pedal real
+- **28/11** · `VERIFICADO (código + teste-fino.js 2x + pedal falso)` · Studio: ajuste fino temporário de mod/delay/reverb (RAM; lista fechada P.FX); chorus/phaser identificados pela tabela de saltos em RAM 0x80C39C
+  - *Fonte:* `protocolo.js`, `studio.html`, `teste-fino.js`
+  - *Estado / como validar:* reverb enviado ao pedal real com OK de Gabriel (ouvido); mod e delay ainda não
+- **29/11** · `VERIFICADO (pedal falso)` · Studio: editor da curva de distorção (formas + mistura) e do ganho por posição do knob (8 pré + 8 nível); ao vivo envia só o campo alterado
+  - *Fonte:* `studio.html`
+  - *Estado / como validar:* Gabriel ouvir no pedal real
+- **29/11** · `VERIFICADO 2x (offline: desmontagem do .elf e do binário puro)` · Compilador ARM oficial instalado (Arm GNU Toolchain 15.3.rel2, GCC 15.3.1; zip de gitlab.arm.com, 289.240.072 B, SHA256 conferido) e testado: embrulho do nó 0x17 compilado para 0xC50000 (32 B) soma 1 em 0x80BC80 e salta para 0x809E81 com r0-r3 intactos
+  - *Fonte:* `ferramentas\firmware-novo\teste-compilador\gancho_teste.c`
+  - *Estado / como validar:* nada gravado no pedal; núcleo Cortex-M4F = SUPOSIÇÃO
+- **29/11** · `VERIFICADO 2x (offline: 2 rodadas idênticas; UpTool, cmp e desmontagem; teste-patch.js 2x com 10 recusas)` · Ferramenta de patch `patch.js`: compila, insere o código na área livre (0xC50000-0xC5FFFF), troca o gancho, recalcula o CRC do CONFIG e confere que só mudaram bytes permitidos. Patch de teste: 33 B mudados (código 0x50100, gancho 0x49A60 = 0x00C50001, CRC 0xACDE → 0xBE7E); setores flash 0x49000 e 0x50000
+  - *Fonte:* `ferramentas\firmware-novo\patch.js`, `teste-patch.js`
+  - *Estado / como validar:* nada gravado no pedal; próximo: modo de gravação de firmware modificado no cube-rom.ps1
+- **29/11** · `VERIFICADO 2x (offline, só frases erradas; 17 testes; ações antigas iguais)` · `cube-rom.ps1 -Acao gravar-patch`: confere de novo o firmware.up contra o .up A (só CRC, ganchos e área livre podem mudar; gancho precisa apontar para o código novo com bit Thumb), grava o código primeiro e o setor do gancho por último, relê a área de código 0x0-0x60000 2x no fim; frase `GRAVAR PATCH <8 hex do SHA256>`
+  - *Fonte:* `ferramentas\cube-rom.ps1`, `teste-gravar-patch.js`
+  - *Estado / como validar:* nada gravado no pedal; uso real só na Etapa 4, depois da Etapa 2
+- **29/11** · `VERIFICADO 2x (offline: teste-ponte-firmware.js 24 OK) + navegador (só leitura)` · Studio: painel "Firmware do pedal" (verificar modo C, backup completo 2x, plano, gravar patch, voltar ao de fábrica) pela ponte do `servidor.js`, que roda o `cube-rom.ps1`; o navegador sozinho não acessa o disco do modo C. Travas: Origin, senha interna por sessão, JSON, ações fixas, nome de patch simples, frase conferida no servidor, uma operação por vez
+  - *Fonte:* `studio.html`, `servidor.js`
+  - *Estado / como validar:* o painel achou o pedal no modo C (29/11); backup, gravar e voltar pelo painel não testados no pedal
+- **29/11 18:39** · `VERIFICADO 2x (painel + hashes e cmp por fora)` · Backup completo pelo painel "Firmware do pedal" do Studio (1º uso real da ponte): flash inteira (512 KB) lida 2x, SHA256 12C08C5B… nas duas = backup de 13:11 (0 B dif.); área de código 0x0-0x60000 = .up A (0 B dif.)
+  - *Fonte:* `backup\rom-modo-c-studio-20261129-183939`
+  - *Estado / como validar:* backup pelo painel validado no pedal; gravar e voltar pelo painel ainda não testados
+- **29/11** · `VERIFICADO 2x (offline, só frases erradas: 13 + 11 testes; navegador)` · Restauração de fábrica completa: `cube-rom.ps1 -Acao restaurar-fabrica` (área de código 0x1000-0x5FFFF ou só o setor 0, conteúdo do .up A, ensaio com -Forcar, releitura 0x0-0x60000 2x no fim) e seção "Firmware de fábrica (recuperação)" no painel do Studio
+  - *Fonte:* `ferramentas\cube-rom.ps1`, `servidor.js`, `studio.html`, `teste-restaurar.js`
+  - *Estado / como validar:* não usado no pedal ainda (Etapa 2)
+- **29/11** · `VERIFICADO 2x (239 e 249 verificações OK; ferramenta igual por SHA256; backups reais intactos)` · Testes automatizados com pedal simulado (`cube-rom.ps1 -Simulador`, flash NOR + falhas injetadas): 12 suítes, inclusive integração com as frases certas (gravar patch, voltar, restaurar, corte de energia, falhas de gravação/apagar/leitura), ponta a ponta pela ponte do Studio e mutação (7 defeitos plantados, todos pegos); comando `node ferramentas\testes\rodar-todos.js`
+  - *Fonte:* `ferramentas\testes`
+  - *Estado / como validar:* simula o protocolo e a flash, não o chip: a recuperação no hardware segue não provada (Gabriel decidiu sem ensaio no pedal)
+- **29/11** · `VERIFICADO (offline; nada enviado ao pedal; área de fábrica 2x: Node e sha256sum, 0743D385…)` · Preparo do ensaio de restauração: 12 suítes / 249 verificações OK (389 s, com mutação); ferramenta e `backup\` sem mudança; backup 18:39 x .up A em 0x0-0x5FFFF = 0 setores diferentes; cabeçalho HLKJ CRC 0x4839; `node` fora do PATH (`C:\Users\prest\tools\node\node.exe`)
+  - *Fonte:* `rodar-todos.js` e comparação direta dos arquivos
+  - *Estado / como validar:* roteiro em `docs/referencia/estado-atual/plano-firmware-novo.md`, Etapa 2

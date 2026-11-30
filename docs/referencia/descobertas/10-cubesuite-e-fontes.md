@@ -1,0 +1,44 @@
+# 10. CubeSuite e fontes de firmware
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [software-da-fabricante.md](../estado-atual/software-da-fabricante.md).
+
+- **27/11** · `VERIFICADO` · Servidor 47.107.244.214 sem resposta (7080 e 80)
+  - *Fonte:* teste do PC de Gabriel; depois curl (23:00)
+  - *Estado / como validar:* 2 testes no mesmo dia; tentar outro dia
+- **27/11** · `VERIFICADO` · CubeSuite tem a lógica de atualização (erase, header crc, update mode)
+  - *Fonte:* `Str.java` sobre CubeSuite.exe
+  - *Estado / como validar:* rotina lida (linhas abaixo)
+- **27/11 22:10** · `VERIFICADO (leitura do decompilado)` · Pacote de firmware = tabela de entradas de 0x80 B; blocos XOR 0x59 + zlib
+  - *Fonte:* FUN_004fd120
+  - *Estado / como validar:* o PD10.bin não é desse tipo (é Jieli, linha abaixo)
+- **27/11 22:10** · `VERIFICADO` · `header crc mismatch` é do zlib, não do .up
+  - *Fonte:* FUN_00401320/00401000
+- **27/11 22:10** · `VERIFICADO` · Atualização apaga setor por setor, usa ini "FLASH n", retoma interrupção
+  - *Fonte:* FUN_005013d0, FUN_0050c140
+- **27/11 22:10** · `VERIFICADO` · Verificação de modelo pode ser ignorada com Ctrl/forçar (NÃO USAR)
+  - *Fonte:* FUN_005013d0
+- **27/11 22:40** · `VERIFICADO (CubeSuite)` · Gravar = 0x22 em blocos + 0x24 de verificação; apagar = 0x21 por setor
+  - *Fonte:* FUN_00502560
+  - *Estado / como validar:* é o código do CubeSuite; no pedal, o 0x24 do modo normal não é tratado
+- **27/11 22:50** · `VERIFICADO` · PD10.bin é firmware Jieli AC791N de outro produto
+  - *Fonte:* texto `AC791N_STORY`
+- **27/11 22:50** · `VERIFICADO` · Pacote do CubeSuite: cabeçalho 0x80 com "Data Number" em 0x70, contagem em 0x7B, checksum em 0x7C; entradas de 0x80 B; blocos XOR 0x59 + zlib; extensão .dat
+  - *Fonte:* FUN_004fcd80, FUN_004fd120, strings
+  - *Estado / como validar:* decodificar um .dat oficial
+- **27/11 22:50** · `VERIFICADO` · O .up não é pacote do CubeSuite
+  - *Fonte:* cabeçalho
+- **27/11 22:50** · `SUPOSIÇÃO` · .up = imagem do caminho OTA do app (sl_update.upd2)
+  - *Fonte:* strings do .up e do CubeSuite
+  - *Estado / como validar:* obter o app/OTA ou um .dat
+- **27/11 23:00** · `VERIFICADO` · M-VAVE oficial só oferece o CubeSuite para Cube Baby (zip/dmg)
+  - *Fonte:* m-vave.com/download
+- **27/11 23:00** · `RELATO` · CubeSuite atualiza com `.up` de `bin\up` (lista interna); "version B" existe; modo de atualização = segurar switch C ao ligar
+  - *Fonte:* fórum Musiquiatra
+  - *Estado / como validar:* modo C confirmado no código e no pedal (29/11); a janela "Firmware Update" não aparece para este pedal no CubeSuite V2.8.10 (29/11)
+- **27/11 23:00** · RELATO + coerente com `bin\up` · Correção: CubeSuite usa `.up` (não só `.dat`)
+  - *Fonte:* fórum
+- **27/11 23:00** · `VERIFICADO` · CubeSuite.zip atual (V2.8.10) traz só cubebaby_A_20220706.up, idêntico ao da V2.8.6
+  - *Fonte:* SHA256
+- **29/11** · `VERIFICADO (decompilado)` · CubeSuite atualiza achando a 1ª unidade removível e chamando rotina interna (ponteiro +0x64) com unidade + .up
+  - *Fonte:* `FUN_004870e0`, `FUN_004f2990`
+  - *Estado / como validar:* localizar a rotina

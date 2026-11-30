@@ -1,0 +1,73 @@
+# 13. Conclusões superadas
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
+
+Mantidas para registro; **não usar**. A coluna "Substituída por" diz o que vale hoje.
+
+- **27/11** · `SUPOSIÇÃO` · Constante 0x02DC6C00 = 48.000.000 em 0x844 (provável clock de 48 MHz)
+  - *Fonte:* valor numérico
+  - *Substituída por:* o núcleo roda a 192 MHz (seção 8)
+- **27/11** · `VERIFICADO (localização) / SUPOSIÇÃO (função)` · Motor de DSP provável em 0xC0C300-0xC0D700 (898 instruções VFP no bloco de 16 KB); outros em 0xC42F00, 0xC47300
+  - *Fonte:* `Dsp.java`, `Dsp2.java`
+  - *Substituída por:* o pico era afinador + modulação; o amp é `amp_processar` (0x8328F0, RAM)
+- **27/11** · `VERIFICADO (discrepância)` · mem0 @0x2100 do pedal é configuração, mas no .up (deslocamento 0x2200) há código: mem0 não é cópia direta do flash de código. Em 0x69000 o pedal tem IR no mesmo formato do .up (conteúdo diferente)
+  - *Fonte:* backup versus .up
+  - *Substituída por:* explicado pelo tratador SysEx: 0x2100 devolve uma constante; abaixo de 0x60000 a leitura não é da flash; os IRs são os de Gabriel
+- **27/11** · `SUPOSIÇÃO` · Tabelas de float 0xC60004-0xC68600 parecem curvas de parâmetros (rampas, tempos), com cópias duplicadas; `2.0, -1.97, 0.71` não é claramente um filtro
+  - *Fonte:* `Dsp2.java`
+  - *Substituída por:* são os blocos dos 9 amps (filtros, curva, ganhos)
+- **27/11** · `VERIFICADO` · 2042 de 3987 BL saem da imagem (ROM 0x0xxxx, 0x68xxx, RAM 0x804000-0x807FFF, 0xBE42xx)
+  - *Fonte:* `Ext.java`
+  - *Substituída por:* contagem feita com o mapa antigo; inventário refeito com o mapa correto (seção 3)
+- **27/11** · `SUPOSIÇÃO` · Amps na ROM do chip ou em código copiado para a RAM
+  - *Substituída por:* os amps são dados na flash (0x60000+) e o processador roda na RAM
+- **27/11** · `RELATO` · Nenhuma fonte lista os 9 amps nem os tipos de delay/reverb
+  - *Fonte:* relatório do subagente
+  - *Substituída por:* os nomes dos amps vieram do manual Sinco (seção 6); tipos de delay/reverb continuam sem lista
+- **27/11** · `RELATO` · Gabriel mexeu no notebook com o pedal conectado e pode ter esbarrado nos controles
+  - *Fonte:* Gabriel
+  - *Substituída por:* causa real: reset de fábrica no CubeSuite
+- **27/11** · `SUPOSIÇÃO (explicação parcial: mudaram A, B e C inteiros)` · Esbarrão explica a mudança dos 3 presets (inclusive amp e cabinet)
+  - *Substituída por:* idem
+- **27/11** · `VERIFICADO` · mem0 0x0/0x100/0x4CC = registros pequenos (ef, ee, 1f), não código
+  - *Fonte:* leitura SysEx
+  - *Substituída por:* era lixo do buffer de resposta (seção 4)
+- **27/11** · `SUPOSIÇÃO` · Motor de amp e tabelas de voz na ROM de máscara do chip
+  - *Fonte:* exclusão
+  - *Substituída por:* amps em dados na flash; a ROM foi lida (seção 3)
+- **27/11** · `SUPOSIÇÃO` · Mudar o amp exige código novo no .up (~64 KB livres)
+  - *Substituída por:* dá para mudar o amp gravando o setor de dados (fase 4)
+- **27/11** · `SUPOSIÇÃO` · Atualização por SysEx 0x21/0x22
+  - *Fonte:* cubecontrol (flags de escrita) + strings
+  - *Substituída por:* no modo normal, 0x21/0x22 só alcançam a flash >= 0x60000; o CubeSuite atualiza por unidade removível e o modo C grava a flash por SCSI (seção 9)
+- **27/11** · `VERIFICADO (referências) / SUPOSIÇÃO (tamanho da RAM)` · RAM usada ~250 KB de ~256 KB
+  - *Fonte:* `Free.java`
+  - *Substituída por:* uso real não medido; RAM termina perto de 0x838000 (seção 8)
+- **27/11 21:42** · `VERIFICADO` · 0x60000-0x68FFF = .up (+0x100) em 99-100%
+  - *Fonte:* `Cmp.java`
+  - *Substituída por:* 0 B diferentes; a diferença era artefato da leitura do amp 0 (seção 6)
+- **27/11 22:05** · `VERIFICADO` · 55 chamadas vão à biblioteca 0xB02xxx-0xBE5xxx (28 funções), fora do .up
+  - *Fonte:* `Ext2.java`
+  - *Substituída por:* falsos positivos; não há biblioteca faltando (seção 3)
+- **27/11 22:40** · `VERIFICADO (contra o CubeSuite) / SUPOSIÇÃO (que o pedal se comporta igual)` · cubecontrol está errado ao chamar 0x24 de "escrever registrador"
+  - *Fonte:* requests.ts vs decompilado
+  - *Substituída por:* o firmware normal não trata o 0x24 (nem escrita nem soma)
+- **27/11 22:35** · `SUPOSIÇÃO (inferida do ACK; o efeito real é desconhecido)` · 0x24 no modo normal se comporta como escrita (concorda com o cubecontrol), e NÃO como checksum
+  - *Substituída por:* idem: comando desconhecido, não fez nada
+- **28/11** · `SUPOSIÇÃO forte` · Bloco do amp: tabelas por ganho (8), filtros, curva de 256 pontos, filtros pós
+  - *Fonte:* `AmpF.java`
+  - *Substituída por:* confirmado e detalhado pelo código (`amp_processar`, seção 6)
+- **28/11** · `NÃO ACHADA` · Função de processamento de áudio / ordem dos efeitos
+  - *Substituída por:* achada: nós 0x17 e 0x13 (seção 7)
+- **28/11 08:30** · `NÃO validado (1/2 etapas fora do critério)` · Filtro de decimação do amp 1
+  - *Fonte:* `Biq.java`
+  - *Substituída por:* passo certo é 28 B: 18/18 estáveis (seção 6)
+- **28/11 08:30** · `VERIFICADO` · Funções de filtro (0x80A59C/0x80A5CE) não estão no arquivo (região da RAM sem código no .up)
+  - *Fonte:* decompilado v2
+  - *Substituída por:* estão na seção cifrada, lida da RAM do pedal (seção 3)
+- **28/11 08:30** · `VERIFICADO` · Tabela 0x830790 = LFOs + 6 processadores de modulação
+  - *Fonte:* `Ptr2.java` + decompilado
+  - *Substituída por:* a tabela não existe na RAM em funcionamento (é buffer); os processadores são os mesmos
+- **28/11** · `NÃO TESTADO` · Leitura do pedal pelo editor
+  - *Fonte:* —
+  - *Substituída por:* testada às 11:47 (seção 11)

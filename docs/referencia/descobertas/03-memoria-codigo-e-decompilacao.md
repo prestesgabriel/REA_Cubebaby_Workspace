@@ -1,0 +1,99 @@
+# 3. Mapa de memória, código e decompilação
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../estado-atual/memoria-up-boot-e-variantes.md), [decompilacao-e-funcoes.md](../estado-atual/decompilacao-e-funcoes.md).
+
+- **27/11** · `VERIFICADO` · Código é Thumb-2 com FPU de precisão simples, núcleo Cortex-M
+  - *Fonte:* padrões `70 47`, ~1000 destinos de BL, instruções VFP, 439 cargas de 0x40000000 e 37 de 0xE000xxxx
+  - *Estado / como validar:* Ghidra
+- **27/11** · `VERIFICADO` · **Base de carga = 0xBFFF00** (deslocamento 0x100 = endereço 0xC00000)
+  - *Fonte:* 66 ponteiros ímpares em PUSH (bases vizinhas 1 a 4); 11 ponteiros exatos em textos (vizinhas 0 a 1); Ghidra: 6 textos referenciados
+  - *Estado / como validar:* `ferramentas\analise\Val.java` e `gh1.bat 0xbfff00`. Vale para a parte que roda na flash; trechos do arquivo rodam na RAM (linhas de 28/11)
+- **27/11** · `VERIFICADO` · Bases 0x800000, 0x826200 e 0x0 não se confirmam (0 a 1 textos referenciados)
+  - *Fonte:* Ghidra, `CubeReport.java`
+  - *Estado / como validar:* idem
+- **27/11** · `VERIFICADO` · RAM em 0x00800000-0x00840000, flash em 0xC00000+, periféricos em 0x40000000, SCS em 0xE000xxxx
+  - *Fonte:* 3570 `ldr` literais (`Lit.java`, `Lit2.java`)
+  - *Estado / como validar:* Ghidra. A RAM real termina perto de 0x838000 (0x83A000 não é RAM, seção 8)
+- **27/11** · `VERIFICADO` · Flash >= 512 KB (0x7C000-0x7F000 = FF)
+  - *Fonte:* dump
+  - *Estado / como validar:* flash inteira de 512 KB lida pelo modo C em 29/11
+- **27/11** · `VERIFICADO` · Cadeia de módulos com manipuladores por comando (0x1000 aplicar, 0x1001 reiniciar...) e 9 funções de envio na tabela 0xC4C430
+  - *Fonte:* `decompilado-completo-20261127.c`
+- **27/11** · `VERIFICADO (leitura)` · FUN_00c3c4fc = EQ de 10 bandas (ganho int8, freq int16, Q = f/raiz 2, biquad 5 floats/banda)
+  - *Fonte:* idem
+  - *Estado / como validar:* nomeada `eq10_calcular_biquads` na v6
+- **27/11** · `VERIFICADO` · Tabelas e funções usadas por esse EQ (0x6731C, 0x67330, 0x5D068, 0x5F9F0, 0x68C24) não estão no .up nem aparecem como código no SysEx mem0
+  - *Fonte:* `Fq.java`, `Eq2.java`, `cube-read.ps1`
+  - *Estado / como validar:* estão na ROM do chip, lida em 28/11 (0x68C24 = memset)
+- **27/11** · `VERIFICADO (leitura)` · 0x806138/0x8060BC = registradores de energia (PMU), não parâmetros
+  - *Fonte:* FUN_00c262da
+- **27/11** · `VERIFICADO (leitura do decompilado) / SUPOSIÇÃO (nome)` · FUN_00c0d8f4 = afinador
+  - *Fonte:* `dsp-decompilado-20261127.txt`
+  - *Estado / como validar:* endereço lido com a base antiga; o real é 0x833BF4 (`afinador_achar_nota` na v6)
+- **27/11** · `VERIFICADO (leitura) / SUPOSIÇÃO (qual efeito)` · FUN_00c0cf28/00c0cff4/00c0c184 = modulação/atraso (linhas de 900 e 16384 amostras)
+  - *Fonte:* idem
+  - *Estado / como validar:* endereços reais 0x833228, 0x8332F4 (modulação) e 0x832484 (`delay_mod_processar`)
+- **27/11** · `VERIFICADO (leitura) / SUPOSIÇÃO (gate ou compressor)` · FUN_00c47670 = dinâmica (gate/compressor)
+  - *Fonte:* idem
+  - *Estado / como validar:* endereço na flash, correto
+- **27/11** · `VERIFICADO` · Pico de FPU em 0xC0C300 NÃO é o amp
+  - *Fonte:* idem
+- **27/11 22:05** · `VERIFICADO` · Primitivas de flash em RAM: ler 0x804030, gravar 0x804092, apagar 0x8040DA; e 0xBDDD92/0xBDDDDA
+  - *Fonte:* decompilado
+  - *Estado / como validar:* as 3 primeiras confirmadas com a RAM lida; 0xBDDD92/0xBDDDDA caem na faixa que a v5 mostrou ser falso positivo (SUPOSIÇÃO)
+- **27/11 22:05** · `VERIFICADO (existe a comparação) / SUPOSIÇÃO (valor do piso)` · Gravadores do app têm piso de endereço (não gravam no código)
+  - *Fonte:* FUN_00c2023c, c202c0, c23818
+  - *Estado / como validar:* ler as constantes (o piso do SysEx, >= 0x60000, está confirmado: seção 4)
+- **28/11** · `VERIFICADO` · Arquivo 0x2200-0xA200 roda em RAM 0x804000-0x80C000
+  - *Fonte:* `Ovl3.java`, `Ovl4.java`, `Ovl5.java`
+  - *Estado / como validar:* refinado com a RAM lida (linhas abaixo): 0x2200-0x2230 = cabeçalho TB20 não carregado; 0x5200-0x9200 cifrado
+- **28/11** · `VERIFICADO (base)` · Arquivo 0xA200-0x12100 roda em RAM 0x830400+ (limite superior aproximado)
+  - *Fonte:* `Ovl6.java`, `Ovl7.java`
+  - *Estado / como validar:* confirmado pela RAM lida (0x830C00-0x834000 = arquivo)
+- **28/11 08:40** · `VERIFICADO` · ROM 0x0-0xDF732: 163 funções / 942 chamadas fora do .up; biblioteca 0xB0xxxx: 14
+  - *Fonte:* `Miss.java`
+  - *Estado / como validar:* ROM lida (940/942 cobertas); a "biblioteca 0xB0xxxx" eram falsos positivos
+- **28/11 08:40** · `VERIFICADO` · Arquivo 0x5200-0x9200 (16 KB, RAM 0x807000-0x80B000) cifrado/comprimido (entropia 7,8)
+  - *Fonte:* `Ent.java`, `Slice.java`
+  - *Estado / como validar:* é cifrado (XOR, seção 2); lido decifrado na RAM
+- **28/11 08:40** · `VERIFICADO` · CORREÇÃO: funções do Ghidra em 0x807000-0x80B000 eram lixo
+  - *Fonte:* idem
+- **28/11 08:40** · `VERIFICADO (bytes) / SUPOSIÇÃO (função)` · Cabeçalho "TB20" em RAM 0x804000
+  - *Fonte:* .up 0x2200
+  - *Estado / como validar:* não é carregado na RAM (0x804000 lido = zeros); descreve as seções 0x806000 e 0x807000 (CRC 0x57D2 conferido)
+- **28/11 08:35** · `VERIFICADO 2x` · RAM1 lida 2x idêntica; código direto = arquivo; 0x807000-0x80B000 decifrado
+  - *Fonte:* `RamCmp.java`, dumps 082838/082908
+- **28/11 08:35** · `VERIFICADO 2x` · RAM2 código 0x830C00-0x834000 = arquivo em 2 leituras
+  - *Fonte:* dumps 082853/082923
+- **28/11 08:35** · `VERIFICADO` · CORREÇÃO: RAM 0x830400-0x830C00 é buffer em funcionamento; "tabela LFO 0x830790" não existe na RAM
+  - *Fonte:* idem
+- **28/11 08:35** · `VERIFICADO` · Decompilação v3: 1409 funções, 0 falhas
+  - *Fonte:* `decompilado-v3-com-secao-decifrada-20261128.c`
+  - *Estado / como validar:* substituída pela v6
+- **28/11 08:35** · `VERIFICADO 2x (código + dados)` · Biquad 5 coef. (y=b0x+b1x1+b2x2-a1y1-a2y2) e decimação 7 floats/etapa
+  - *Fonte:* FUN_0080a5ce, FUN_0080a59c
+- **28/11 09:10** · `VERIFICADO 2x` · ROM 0x0-0x70000 lida 2x idêntica (cada bloco de 64 KB 2x); conteúdo até 0x68DC0
+  - *Fonte:* `backup\rom`
+  - *Estado / como validar:* hashes reconferidos em 29/11
+- **28/11 09:10** · `VERIFICADO` · Tabela de vetores do Cortex-M na ROM: SP 0x806000, Reset 0x41
+  - *Fonte:* ROM 0x0
+- **28/11 09:10** · `VERIFICADO` · 940/942 chamadas à ROM cobertas
+  - *Fonte:* `Hi.java`
+- **28/11 09:10** · `VERIFICADO 2x` · Arquivo 0x410-0x2100 roda em RAM 0x810000 (cabeçalho HLKJ + 74 x 8 chamadas)
+  - *Fonte:* `Early.java`, cabeçalho
+- **28/11 09:10** · `VERIFICADO` · CORREÇÃO: não há biblioteca 0xB0xxxx faltando (eram falsos positivos)
+  - *Fonte:* decompilado v4/v5
+- **28/11 09:10** · `VERIFICADO` · Decompilação v5: 2799 funções, 0 falhas, 2 erros
+  - *Fonte:* `decompilado-v5-completo-20261128.c`
+  - *Estado / como validar:* substituída pela v6
+- **28/11 09:10** · `VERIFICADO` · Decompilação v6: 2819 funções, 0 falhas, 2 erros; 34 funções validadas nomeadas
+  - *Fonte:* `decompilado-v6-nomeado-20261128.c`
+  - *Estado / como validar:* **versão a usar**
+- **28/11 09:10** · `VERIFICADO (ausência) / SUPOSIÇÃO (carregado no boot)` · 6 chamadas para RAM 0x811DDC-0x814690 sem código em nenhum arquivo
+  - *Fonte:* `Mid.java`
+  - *Estado / como validar:* explicado: são para `sl_update_root.bin` carregado pelo boot (seção 9). A RAM 0x811CF0-0x815000 lida 2x é buffer (diferem)
+- **28/11** · `VERIFICADO` · FUN_0083568e = tarefa "tuner" (afinador), criada por FUN_00c4d748
+  - *Fonte:* decompilado v2, nome em 0xC492D0
+- **28/11 08:00** · `VERIFICADO (mudança) / SUPOSIÇÃO (firmware salva estado ao religar)` · Setor 0x7D030-0x7D03C mudou 5 bytes entre 27/11 22:29 e hoje, sem escrita nossa
+  - *Fonte:* `Y.java`
+  - *Estado / como validar:* repetiu-se em 29/11 (5 B e 4 B nas leituras do modo C)

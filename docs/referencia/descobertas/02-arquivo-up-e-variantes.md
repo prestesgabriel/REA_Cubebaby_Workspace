@@ -1,0 +1,45 @@
+# 2. Arquivo .up e firmwares A, B e C
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../estado-atual/memoria-up-boot-e-variantes.md).
+
+- **27/11** · `VERIFICADO` · 0xACDE não é soma simples de bytes nem de palavras de 16 bits
+  - *Fonte:* cálculo
+  - *Estado / como validar:* resolvido: é CRC-16 (linha abaixo)
+- **27/11** · `VERIFICADO (evidência forte, não prova)` · 0xACDE = CRC-16/CCITT-FALSE de [0x100, fim)
+  - *Fonte:* `Crc.java`, `Crc2.java`
+  - *Estado / como validar:* confirmado em 3 arquivos (A, B, C), 28/11
+- **27/11** · `VERIFICADO (zeros) / SUPOSIÇÃO (livre)` · ~68 KB livres em 0x4EFBC-0x60100 e ~43 KB em 0x70908-0x7B100
+  - *Fonte:* `Free.java`
+  - *Estado / como validar:* confirmar o que o bootloader grava; zeros reconferidos em 29/11
+- **27/11** · `SUPOSIÇÃO` · Patch binário do .up é o caminho realista; reescrita total é inviável sem SDK/ROM
+  - *Estado / como validar:* continua o plano (CLAUDE.md, "Firmware novo")
+- **28/11** · `VERIFICADO` · Zip de Gabriel "10. Firmwares 7.6.22 (A, B and C)" (SHA256 9B12F474…): A, B, C .up + PDF da fabricante. Extraído em `firmwares-zip-20261128\`
+  - *Fonte:* hashes; A = D99A9BC4… = .up do CubeSuite e do pedal
+  - *Estado / como validar:* `Get-FileHash`
+- **28/11** · `VERIFICADO (3 arquivos)` · B e C: mesmo formato (CONFIG, 9, tamanho 0x7B218); CRC-16/CCITT-FALSE confere nos 3 (0xACDE, 0xC873, 0x97D1)
+  - *Fonte:* `UpChk.java` (scratch)
+  - *Estado / como validar:* recalculado em 29/11 (igual)
+- **28/11** · `VERIFICADO` · A x B: 56.467 B diferentes; A x C: 61.496 B; só em código (RAM1 direto/cifrado, RAM2, flash) e config 0x2100-0x21FF (C). **Amps, IRs e dados (0x60100-fim) idênticos nos 3**; tabela de tone igual, só deslocada (0x489C0 / 0x48974 / 0x48C08)
+  - *Fonte:* `UpDiff.java`, `UpStr.java`
+  - *Estado / como validar:* rodar de novo
+- **28/11** · `RELATO (PDF da fabricante no zip)` · A/B/C = firmwares para hardwares diferentes (troca de chip por falta no mercado); gravar o errado deixa o pedal anormal, e a correção é gravar outro dos 3 até funcionar
+  - *Fonte:* CUBE_BABY.pdf
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO` · CORREÇÃO: a constante de config (`01 00 00 00 3e 4e …`) e a identidade são IGUAIS em A, B e C: não distinguem a variante. A prova de que o pedal roda A são os 3 dumps do código (0 B dif. de A; B e C diferem em dezenas de milhares de bytes)
+  - *Fonte:* dumps 0737/0748/0757 x A/B/C
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO 2x` · Seção cifrada (arquivo 0x5200-0x9200) = XOR com sequência fixa por posição (mesma em A e C); B guarda a seção EM CLARO. Sequência = A cifrado XOR RAM1 lida do pedal; C decifrado igual pelas 2 leituras de RAM1
+  - *Fonte:* `Cifra.java`, `MkRam1.java`
+  - *Estado / como validar:* rodar de novo
+- **28/11** · `VERIFICADO 3x (A, B, C)` · Campo TB20 0x2214 = CRC-16/CCITT-FALSE do arquivo 0x4200-0x5200 (seção 0x806000)
+  - *Fonte:* `SecCrc` (scratch)
+  - *Estado / como validar:* recalculado em 29/11 no A (0x57D2)
+- **28/11** · `VERIFICADO 2x (assinaturas de função + diferença de bytes concentrada em RAM2)` · B x A: mudam efeitos/controle (amp, mod, delay, reverb, cab, nó 0x17, aplicar preset, LEDs, salvar preset): B acrescenta rampas lineares de entrada/saída (anti-clique) ao ligar/desligar cada efeito e muda a lógica dos LEDs (sem o aviso "knob alcançou o valor salvo")
+  - *Fonte:* `sig_*.tsv`, `dec_A/B.c`
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO (decompilador)` · C x A: efeitos iguais; muda o gerenciamento de energia (FUN_00c262da e vizinhas, pmu_isr_bh, periférico 0x40085000): C tem um modo novo, escolhido por um flag, com outra tabela de tensões dos reguladores (2,7-3,3 V em passos fixos; 0,95 V + 50 mV)
+  - *Fonte:* `dec_C.c`
+  - *Estado / como validar:* ler o flag
+- **28/11** · `SUPOSIÇÃO` · B = chip sem decifrador da seção / C = revisão do chip com outro regulador interno
+  - *Fonte:* coerente com o PDF ("chip fora de produção")
+  - *Estado / como validar:* —

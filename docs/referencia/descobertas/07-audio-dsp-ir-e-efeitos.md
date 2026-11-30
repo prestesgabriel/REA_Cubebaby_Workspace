@@ -1,0 +1,41 @@
+# 7. Cadeia de áudio, DSP, IR e efeitos
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [dsp-amps-ir-efeitos.md](../estado-atual/dsp-amps-ir-efeitos.md).
+
+- **27/11** · `VERIFICADO` · Formato do IR no .up: u32 1 + float ganho + 512 float32, 8 blocos em 0xC69000...0xC70000
+  - *Fonte:* `Fl.java` (amostras múltiplas de 2^-15)
+  - *Estado / como validar:* comparar com um IR exportado pelo CubeSuite
+- **27/11** · `SUPOSIÇÃO` · Esses 8 blocos são as cabines de fábrica
+  - *Estado / como validar:* ouvir/exportar (exige escrita: pedir OK); iguais nos firmwares A, B e C
+- **27/11** · `VERIFICADO` · IR do pedal têm o mesmo formato do .up (flag + ganho + float), mas conteúdo diferente (3700-4040 bytes por slot); slots 3-5 flag 1, ganho 0,66-0,70; slots 0-2, 6, 7 flag 0, ganho 0,5/0,49
+  - *Fonte:* `cmp` entre backup e .up
+  - *Estado / como validar:* decidido: o .up é a imagem atual (dumps); os IRs do pedal são de Gabriel
+- **28/11** · `VERIFICADO` · Estado do DSP em 0x834660 (amp 0x10, mod 0x63C, delay 0x694, reverb 0x6E0, cab 0x764, volume 0xF6C)
+  - *Fonte:* FUN_00831e9c, FUN_008319cc
+- **28/11 08:30** · `VERIFICADO (ausência, 4 métodos) / SUPOSIÇÃO (onde está)` · Amp e delay não são referenciados no .up; ordem da cadeia fica fora do arquivo
+  - *Fonte:* `Any.java`, `Adr.java`, `MovW.java`, `Ptr2.java`
+  - *Estado / como validar:* a cadeia foi achada pelos nós de áudio (linha abaixo); só a ordem entre os 2 nós segue em aberto
+- **28/11** · `VERIFICADO` · Bloco de IR na flash = 2056 B (flag 4 + ganho 4 + 512 floats), não 2052
+  - *Fonte:* 8 slots do .up (zeros depois do byte 2056) + `ir_carregar_slot_flash` lê 0x807 B de +1
+  - *Estado / como validar:* `teste-protocolo.js`
+- **28/11** · `VERIFICADO (decompilador + instruções)` · Cadeia de áudio: nó 0x17 = passa-alta + amp + tone; nó 0x13 = modulação → delay → reverb → cab/IR → volume → limite
+  - *Fonte:* FUN_00c49934, FUN_00832c10, FUN_00832d24
+  - *Estado / como validar:* `ins-cadeia-audio-20261128.txt`
+- **28/11** · `VERIFICADO` · Tone = 2 biquads depois do amp (taxa base), tabela 0xC488C0
+  - *Fonte:* amp_processar 0x832A64 (coef. em 0x8173C8, escritos por preset_aplicar_no_dsp)
+  - *Estado / como validar:* idem
+- **28/11** · `VERIFICADO` · Cab/IR = convolução 512 pontos × (1 − ganho do bloco)
+  - *Fonte:* FUN_00833130 + FUN_0080a66a
+  - *Estado / como validar:* `ins-cab-ir-20261128.txt`
+- **28/11** · `SUPOSIÇÃO` · Ordem nó 0x17 antes do 0x13
+  - *Fonte:* ligação dos nós está na ROM/SDK
+  - *Estado / como validar:* ler o grafo de áudio na ROM
+- **28/11** · `VERIFICADO 2x` · Simulador JS = referência Java (dif. 0 em 9 casos, 2 rodadas)
+  - *Fonte:* `teste-simulador.js` + `AmpRender.java`
+  - *Estado / como validar:* rodar de novo
+- **28/11** · `VERIFICADO (desmontagem; pedal real 2x; pedal falso)` · Reverb: abafamento e ganho lidos com sinal (ldrsb) → limite 127; Tone do reverb (3ª etapa do filtro de saída); ajustes que o knob reescreve viraram deslocamentos reaplicados pelo Studio
+  - *Fonte:* `protocolo.js`, `studio.html`, `teste-fino.js` (51 OK 2x)
+  - *Estado / como validar:* Gabriel confirmou de ouvido que os ajustes continuam ao girar o knob de reverb (28/11)
+- **29/11** · `VERIFICADO` · Endereços das funções de áudio como literais na flash, logo depois de FUN_00c49934: arquivo 0x49A5C (CPU 0xC4995C) = 0x809E71 (nó 0x13) e arquivo 0x49A60 (CPU 0xC49960) = 0x809E81 (nó 0x17); cada valor aparece uma única vez no arquivo
+  - *Fonte:* busca no .up A + decompilado v6
+  - *Estado / como validar:* FUN_00c49934 (38 B, 1 chamador) lê os literais com ldr r3,[pc] e grava em nó+0x28; gancho previsto para o firmware novo (CLAUDE.md, "PRÓXIMOS PASSOS", Etapa 3)

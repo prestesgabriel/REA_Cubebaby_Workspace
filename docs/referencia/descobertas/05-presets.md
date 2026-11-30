@@ -1,0 +1,69 @@
+# 5. Presets
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../estado-atual/pedal-usb-sysex-presets.md).
+
+- **27/11** · `VERIFICADO` · Banco 1ª leitura: `01 03 0f 00 01 3b 00 00 08 01 01 00 01 00 00 00 / 05 03 09 00 28 2d 10 24 06 02 01 01 01 00 00 00 / 06 07 09 00 11 1a 10 00 06 02 01 00 01 00 00 00`; banco atual: `07 07 09 05 34 41 14 1e 07 04 01 01 01 00 00 00 / 04 02 05 05 2c 46 17 1e 07 05 01 01 01 00 00 00 / 01 07 07 05 34 6f 14 0c 05 02 01 01 01 00 00 00`
+  - *Fonte:* backups
+  - *Estado / como validar:* "atual" = 27/11 20:29. A 1ª leitura = presets personalizados de Gabriel; a segunda = padrão de fábrica (reset no CubeSuite, linhas abaixo)
+- **27/11** · `RELATO` · Layout do preset do cubecontrol (type, gain, tone, reverb, feedback, volume, time, mix, modulation, cabinet, 3 chaves de seção)
+  - *Fonte:* cubecontrol `preset.ts`/`live.ts`, lido por subagente
+  - *Estado / como validar:* confirmado pelo código (`preset_aplicar_no_dsp`) e por leitura/escrita no pedal (28/11)
+- **27/11** · `VERIFICADO` · Os 6 presets lidos respeitam todos os limites do mapa cubecontrol; o mapa do editor AC é violado em 5 de 6
+  - *Fonte:* `Dec.java` sobre `backup\20261127-185728` e `backup\20261127-203009`
+- **27/11** · `VERIFICADO (mudança) / SUPOSIÇÃO (causa)` · Os 3 presets mudaram inteiros (amp, cab, volume...) entre 18:57 e 20:29, com Gabriel negando ter mexido; sem escrita nossa
+  - *Fonte:* backups
+  - *Estado / como validar:* causa: reset de fábrica (linha de 21:42)
+- **27/11** · `VERIFICADO` · Bloco ao vivo 0x80000000 = zeros nas 3 leituras
+  - *Fonte:* backups
+  - *Estado / como validar:* explicado em 28/11: a leitura mem 5 não mascara o bit 31 e lê outro lugar
+- **27/11** · `VERIFICADO` · Teste 1: releitura sem tocar no pedal (20:42) idêntica à de 20:30 (banco, config, identidade, live, loopback)
+  - *Fonte:* `backup\20261127-204236` vs `20261127-203009`, SHA256
+  - *Estado / como validar:* feito o teste 2 (linha abaixo)
+- **27/11** · `VERIFICADO` · Teste 2: girar o ganho não altera banco nem bloco ao vivo (20:58, `backup\20261127-205814` vs `20261127-204236`)
+  - *Fonte:* SHA256
+  - *Estado / como validar:* explicado em 28/11: os knobs mudam só a RAM (0x80CB98 → 0x80CB74)
+- **27/11** · `VERIFICADO (knob não altera) / SUPOSIÇÃO (causa real desconhecida)` · Esbarrão em knob NÃO explica a mudança dos 3 presets; banco = presets salvos
+  - *Fonte:* testes 1 e 2
+  - *Estado / como validar:* causa real achada: reset de fábrica
+- **27/11** · `VERIFICADO` · Ganho girado em PRESET (20:58) e depois em LIVE com amp ativado (21:00): banco, live, config e loopback idênticos nas duas releituras
+  - *Fonte:* `backup\20261127-205814`, `20261127-205922`, `20261127-210033`
+  - *Estado / como validar:* explicado em 28/11: os knobs mudam só a RAM (0x80CB98 → 0x80CB74)
+- **27/11 21:42** · `VERIFICADO` · Presets em registros de 64 B no setor 0x72000, marca 0x12345678
+  - *Fonte:* `Find.java`, `Log.java`
+- **27/11 21:42** · `VERIFICADO` · 26 registros, 22 bancos distintos; banco das 20:29 = registro 0 = 3 = 25 (último)
+  - *Fonte:* `Log.java`
+- **27/11 21:42** · `SUPOSIÇÃO, depois RELATO (Gabriel confirmou)` · O registro 25 é restauração de fábrica. Causa: Gabriel clicou em "reset de fábrica" no CubeSuite
+  - *Fonte:* repetição do banco #1; Gabriel
+  - *Estado / como validar:* —
+- **27/11 21:42** · `VERIFICADO (conteúdo) + RELATO (origem)` · Banco #1 = padrão de fábrica do Cube Baby normal
+  - *Fonte:* log do setor 0x72000
+  - *Estado / como validar:* também está no .up (desl. 0x48E88, 29/11)
+- **27/11 22:05** · `VERIFICADO` · Salvar preset: registro de 64 B em 0x72000+idx*0x40, marca 0x12345678 em +0x3C, apaga o setor ao encher (64 registros)
+  - *Fonte:* FUN_00c49f1c, FUN_00c0b50c
+- **28/11** · `VERIFICADO` · Mapeamento preset->DSP (FUN_00831e9c): delay 2400+450*t amostras, fb e mix /128, tone = 16 conjuntos de 56 B em 0xC488C0
+  - *Fonte:* decompilado v2
+  - *Estado / como validar:* nomeado `preset_aplicar_no_dsp` na v6
+- **28/11** · `SUPOSIÇÃO forte` · FUN_008319cc controla os LEDs
+  - *Fonte:* máscara de 16 bits por seção
+  - *Estado / como validar:* nomeada `leds_atualizar` na v6
+- **28/11** · `VERIFICADO (decompilado + constantes do .up)` · Banco de presets na RAM 0x80CBB8; escrita mem 5 = memcpy sem limite; bit 31 = 0 salva registro no setor 0x72000, bit 31 = 1 só RAM (ao vivo); leitura mem 5 sem máscara (explica zeros em 0x80000000)
+  - *Fonte:* sysex_tratador, FUN_00832458, FUN_0083244c, FUN_0083180c
+  - *Estado / como validar:* testado no pedal (linhas abaixo)
+- **28/11 16:28** · `VERIFICADO (Gabriel ouviu + releitura)` · Ajuste ao vivo (mem 5 @0x80000000+campo) muda o som NA HORA; a leitura mem 5 @0 mostra a mudança
+  - *Fonte:* Studio no pedal real, 2026-11-28 16:28
+  - *Estado / como validar:* —
+- **28/11 16:33** · `VERIFICADO (RAM 2x + flash)` · Salvar presets (mem 5 @0, 48 B) grava registro novo no setor 0x72000 igual ao banco (registro 26)
+  - *Fonte:* Studio no pedal real, 2026-11-28 16:33
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO (Gabriel ouviu no pedal)` · Modulação (byte 8): intensidade cresce com a distância do meio (0 = chorus mais forte, 15 = phaser mais forte)
+  - *Fonte:* Studio ao vivo, 2026-11-28
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO (código + leitura 2x + Gabriel confirmou LIVE)` · RAM de estado: 0x80CB12 preset ativo, 0x80CB13 modo (0 LIVE, 1 PRESET), 0x80CB74 preset aplicado no LIVE, 0x80CB98 knobs, 0x80CB84 mult. de volume, 0x80CBB4 contador do log
+  - *Fonte:* controle_laco_live_preset; backup de leitura 2026-11-28
+  - *Estado / como validar:* PRESET confirmado (linha abaixo)
+- **28/11** · `VERIFICADO (código + leitura 2x com Gabriel em PRESET B, tudo em 100%)` · 0x80CB04+5 = knob físico de volume (master, 0-127); no PRESET o volume final = preset/128 × 1,4 × master/128 × 1,4 (0x80CB84 = 1,378 com master 126); modo PRESET = 0x80CB13 = 1 com índice em 0x80CB12
+  - *Fonte:* Studio no pedal real, 2026-11-28
+  - *Estado / como validar:* —
+- **28/11 17:36** · `VERIFICADO (RAM + ouvido)` · Edição no LIVE por escrita mem 4 em 0x80CB74+campo muda o som na hora (reverb 0 → 8: ACK, releitura = 8, Gabriel ouviu)
+  - *Fonte:* Studio v3 no pedal real, 2026-11-28 17:36
+  - *Estado / como validar:* —

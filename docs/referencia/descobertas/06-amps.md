@@ -1,0 +1,57 @@
+# 6. Amps
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [dsp-amps-ir-efeitos.md](../estado-atual/dsp-amps-ir-efeitos.md).
+
+- **28/11** · `VERIFICADO` · 9 amps = blocos em flash 0x60000 + n*0x1000, lidos 0x62B B a partir de +1 (FUN_00831504); IR em 0x69000 + n*0x1000 (FUN_00831528)
+  - *Fonte:* decompilado v2
+  - *Estado / como validar:* nomeadas `amp_carregar_bloco_flash` e `ir_carregar_slot_flash` na v6
+- **28/11** · `VERIFICADO` · CORREÇÃO 27/11: amps NÃO estão na ROM
+  - *Fonte:* idem
+- **28/11** · `VERIFICADO` · "Amp 0 diferente" era artefato da leitura mem 0 (bloco começando antes de 0x60000)
+  - *Fonte:* `X.java`
+- **28/11 08:05** · `VERIFICADO 2x (.up e cópia do pedal)` · Curva do amp começa em +0x11C (valor 0) nos 9 amps
+  - *Fonte:* `AmpRun.java`
+- **28/11 08:05** · `VERIFICADO (reprovação)` · CORREÇÃO: curva não é sempre 256 pontos crescentes; pré-ganho/compensação por posição não são regulares em todos os amps
+  - *Fonte:* `AmpChk.java`
+  - *Estado / como validar:* formato lido no código (linha abaixo)
+- **28/11 08:30** · `VERIFICADO 2x (código + dados)` · FUN_008328f0 = processador do amp (pré-ganho por knob, filtro 10 biquads, curva 256 pts com interpolação, filtro 10 biquads, saída, decimação, mistura, clipper suave; sobreamostragem 2x)
+  - *Fonte:* decompilado v2, `AmpVal.java`
+  - *Estado / como validar:* nomeado `amp_processar` na v6
+- **28/11 08:30** · `VERIFICADO 2x (90/90 estáveis; deslocado 25/81 e 9/81)` · Layout dos filtros 10x5 floats em +0x50 e +0x51C
+  - *Fonte:* `Biq.java` em .up e cópia do pedal
+- **28/11 08:30** · `VERIFICADO 2x` · Curva: escala 256, ponto 0 = 0, ponto 255 (+0x518) ~1 nos 9 amps
+  - *Fonte:* código + dados
+- **28/11 08:30** · `VERIFICADO 2x` · Limite automático (+0x4C) = 0 nos 9 amps
+  - *Fonte:* dados (.up e pedal)
+- **28/11 08:30** · `VERIFICADO 2x` · Decimação: 2 etapas de 7 floats (passo 28 B) em +0x5E8..+0x61F, 18/18 estáveis em .up e pedal
+  - *Fonte:* `Dec3.java`
+- **28/11 08:30** · `VERIFICADO` · CORREÇÃO: "amp 1 decimação fora" era leitura com passo errado
+  - *Fonte:* idem
+- **28/11 08:30** · `VERIFICADO 2x` · Simulador do amp (AmpSim.java): fórmula x impulso 0,0000 dB nos 9 amps; .up = pedal
+  - *Fonte:* `AmpSim.java`
+  - *Estado / como validar:* comparar com o som real do pedal
+- **28/11 08:30** · `VERIFICADO` · Curva do amp é espelhada no código (simétrica)
+  - *Fonte:* FUN_008327c8
+  - *Estado / como validar:* distorção assimétrica só com firmware novo
+- **28/11 08:30** · `VERIFICADO` · Pré-ganho efetivo por amp (amp7 até 500x; amps 0/1 limpos; 6/8 fase invertida)
+  - *Fonte:* `AmpSim.java`
+  - *Estado / como validar:* valores reconferidos no .up em 29/11
+- **28/11** · `VERIFICADO` · O amp é lido da flash sem checksum e recarregado quando o amp escolhido muda
+  - *Fonte:* `amp_carregar_bloco_flash` / `preset_aplicar_no_dsp` (v6)
+  - *Estado / como validar:* confirmado na fase 4
+- **28/11** · `VERIFICADO 2x (2 fontes)` · Amp 3 do .up = amp 3 do dump do pedal
+  - *Fonte:* `ferramentas\gravacao-teste`
+- **28/11** · `VERIFICADO` · Teste: +0x5E4 x 0,25 (-12,04 dB) muda 1 byte (+0x5E7 3C->3B)
+  - *Fonte:* idem
+- **28/11** · `RELATO + SUPOSIÇÃO` · Nomes e ordem dos 9 amps (US Gold 50 B ... Gas Station Clean) e os amps reais (Friedman, Marshall, Mesa Mark III, Koch Powertone, Mesa JP-2C, Diezel Hagen)
+  - *Fonte:* manual Sinco (manuals.plus), anúncios LEKATO, lista Micro Preamp da Mooer
+  - *Estado / como validar:* ouvir cada posição do seletor; comparar ganhos do firmware
+- **28/11** · `VERIFICADO 2x` · Fase 4: gravar setor por SysEx (0x21 + 0x22, mem 0) funciona; amp 3 -12 dB gravado e restaurado, cada etapa relida 2x = arquivo; área de amps/IRs final = referência 080038 (2 leituras, 0 B dif.)
+  - *Fonte:* `cube-write-sector.ps1`, `backup\gravacoes\20261128-1551..1556`, dumps 155625/155659
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO (ouvido por Gabriel)` · O pedal relê o amp da flash ao trocar de amp; 4ª posição do seletor = amp 3
+  - *Fonte:* teste da fase 4
+  - *Estado / como validar:* testar outras posições
+- **28/11** · `VERIFICADO 2x (pedal, só leitura)` · Amp tocando na RAM: byte k do setor = estado + 0x10 + k (k=1 = índice do ganho, do knob)
+  - *Fonte:* RAM x flash amp 0: 1 B dif. (k=1)
+  - *Estado / como validar:* —
