@@ -1,0 +1,6 @@
+{
+  "nome": "teste do compilador: contador no nó 0x17 (NÃO gravar)",
+  "fontes": ["gancho_teste.c"],
+  "base": "0xC50000",
+  "ganchos": { "no17": "gancho_no_17" }
+}

@@ -1,7 +1,7 @@
 # REA Cube Baby Firmware (privado)
 
 Engenharia reversa do pedal Cuvave/M-VAVE Cube Baby (versão normal, firmware `cubebaby_A_20220706.up`).
-Documentação completa em [CLAUDE.md](CLAUDE.md); registro datado das descobertas em [FINDINGS.md](FINDINGS.md). A versão anterior do CLAUDE.md, com conclusões antigas, está em [HISTORICO.md](HISTORICO.md). A versão cronológica anterior do FINDINGS.md está em [HISTORICO-FINDINGS.md](HISTORICO-FINDINGS.md).
+Documentação: [CLAUDE.md](CLAUDE.md) (índice, regras e estado atual) e [docs/referencia/](docs/referencia/) (detalhes técnicos por assunto); registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
 Cada afirmação lá é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação em 2026-11-29
@@ -10,10 +10,10 @@ Cada afirmação lá é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 |---|---|
 | Mapa de memória, dumps e decompilação | Feitos (2819 funções, 34 nomeadas) |
 | Cadeia de áudio, formato dos 9 amps e carga de CPU | Feitos |
-| Cube Baby Studio (editor web) | Presets e edição no LIVE validados no pedal; editor de curva/ganho e botões Salvar amp/IR só testados com pedal falso |
-| Recuperação pelo modo C (ROM) | Leitura da flash inteira, 1 setor de dados e 1 setor de código (0x50000) regravados com o mesmo conteúdo e conferidos. Falta confirmar o boot normal após o setor de código |
-| Regravação completa do firmware de fábrica | Não testada |
-| Firmware novo | Não iniciado |
+| Cube Baby Studio (editor web) | Presets e edição no LIVE validados no pedal. Painel "Firmware do pedal": backup completo validado no pedal; gravar patch, voltar e restaurar de fábrica testados no pedal simulado |
+| Recuperação pelo modo C (ROM) | Leitura da flash inteira, 1 setor de dados e 1 setor de código (0x50000) regravados e conferidos; o pedal liga normal depois |
+| Regravação completa do firmware de fábrica | Ferramenta pronta e testada no pedal simulado (inclusive corte de energia); não feita no pedal real (decisão: sem ensaio) |
+| Firmware novo | Infraestrutura pronta: compilador ARM, `patch.js`, gravação pelo Studio, 12 suítes de testes automatizados (`node ferramentas/testes/rodar-todos.js`). Primeiro patch ainda não gravado |
 
 ## Cube Baby Studio
 

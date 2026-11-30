@@ -1,0 +1,10 @@
+# Bluetooth (análise offline)
+
+> Parte do `CLAUDE.md` movida em 2026-11-29 **sem alteração de texto** (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+
+### Bluetooth (análise offline de 2026-11-29) [VERIFICADO]
+- **Como liga/desliga hoje:** no modo normal (modo `3` = `FUN_00c124ac`, tabela `0xC46F20`), `FUN_00c46c08()` sempre inicia `bt audio server` (`FUN_00c20adc`) e as 3 tarefas BT (`bt_isr_bh`, `task bth`, `task btc` em `FUN_00c124d0`). Não há botão/chave no firmware original. Ao sair do modo `3`, `FUN_00c12564()` encerra as 3 tarefas e desliga o bloco `0xb` (`FUN_00806294(0xb)`), e `FUN_00c20b7c()` para o `bt audio server`. Controles individuais existem: `FUN_00c12848(1/0)`, `FUN_00c12720()`, `FUN_00c126a4(3,1)`.
+- **O que transmite hoje:** apenas **Bluetooth Clássico** (nome `"CubeBaby"` em `0xC486A4`, `FUN_00c120c0`): áudio **A2DP** (`SL_A2DP`, `FUN_00c20d6e` → decodifica e mistura via `FUN_00c240c2`), **HFP/AT** (`FUN_00c1b35c`, incl. `AT+VGS=` → `FUN_00c484fc`) e teste `'slt'` (`FUN_00c12000`).
+- **Dados para o WebApp (Studio):**
+  - **BLE (`SL-BLE`):** string em `0x487AD` não tem nenhuma referência no `.up` nem na `RAM1`, e `FUN_00c12d54` / `FUN_00808fe8` não tratam eventos LE (`0x3E`) nem há GATT/BLE MIDI. Como Web Bluetooth no Chrome só fala BLE, o pedal original **não** conecta no WebApp por Web Bluetooth.
+  - **SPP (`SL_SPP`):** registro SDP em `0x10FA2` e roteamento em `FUN_00c1a010` → `FUN_00c1a1bc`, que chama o ponteiro em `0x0080DD00` (envio via `FUN_008073b8`). Porém `0x0080DD00` nunca é preenchido e vale `0x00000000` nas 2 leituras reais de RAM (`backup\ram-medicao-20261128\`); `sysex_tratador` só tem 1 chamador (`FUN_008316f4`, USB-MIDI). No firmware novo, se `SL_SPP` parear como porta serial COM, registrar um handler em `0x0080DD00` permite enviar/receber os quadros do Studio sem cabo USB (via Web Serial no desktop ou pela ponte `servidor.js`).

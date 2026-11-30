@@ -184,6 +184,14 @@ dialog::backdrop{background:oklch(8% .005 262 / .76)}dialog>div{display:flex;fle
 <style>
 /* complementos do projeto (design de Gabriel acima) */
 .mestre .dial{cursor:not-allowed}.mestre .k-cap{fill:var(--well)}
+#fwDlg{width:min(720px,94vw);max-width:none}#fwDlg h2{font:700 23px var(--display);margin-bottom:6px}#fwDlg h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.fwnote{font-size:13px;color:var(--mute);margin:6px 0 4px;text-wrap:pretty}.fwnote code{font-size:12px}
+#fwDlg>div.fwstep{display:block;margin-top:14px}#fwDlg .fwrow{justify-content:flex-start}.fwck{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);cursor:pointer}
+.fwstep{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}.fwrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.fwrow select{flex:1 1 240px;min-height:38px;background:var(--raise);color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:6px 10px}
+.fwst{font-size:13px;color:var(--mute)}.fwst.ok{color:var(--ok)}.fwst.bad{color:oklch(70% .15 29)}
+.fwpre{margin-top:8px;max-height:180px;overflow:auto;padding:8px 10px;background:oklch(12% .006 262);border:1px solid var(--edge);border-radius:6px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.fwpre:empty{display:none}.fwlog{max-height:220px}#fwDlg>div:last-child{display:flex;justify-content:flex-end;margin-top:14px}
 #dlg{width:min(460px,92vw)}#dlg h2{font:700 22px var(--display);margin-bottom:8px}#dlgText{font-size:14px}#dlgText ul{margin:8px 0 0 18px;color:var(--mute)}
 #dlgFrase{margin-top:12px;font-size:13px;color:var(--mute)}#dlgFrase b{color:var(--ink)}
 .tit-modelo{text-align:center;margin:0 0 16px;font-size:17px;letter-spacing:.02em}
@@ -219,6 +227,7 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
         <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
         <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
         <button id="btnFactory"><b>Restaurar de fábrica</b><small>Volta A, B e C aos valores de fábrica (os mesmos do reset do CubeSuite)</small></button>
+        <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
         <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
       </div>
     </div>
@@ -240,6 +249,21 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 </main>
 <dialog id="dlg"><h2 id="dlgTitle"></h2><div id="dlgText"></div><p id="dlgFrase" hidden>Para confirmar, digite exatamente: <b id="dlgFraseTxt"></b><input id="dlgInput" autocomplete="off"><small id="dlgAviso"></small></p>
   <div><button class="btn" id="dlgNo">Cancelar</button><button class="btn danger" id="dlgYes">Confirmar</button></div></dialog>
+<dialog id="fwDlg" aria-labelledby="fwTitle"><h2 id="fwTitle">Firmware do pedal</h2>
+  <p class="fwnote">Usa o <b>modo de gravação da ROM</b>: desligue o pedal e ligue <b>segurando o footswitch C</b> (ele aparece no PC como o disco "SMTLINK DEVICE"; <b>nunca formate esse disco</b>). Para sair, desligue e ligue sem segurar nada. Quem fala com o pedal é a ferramenta validada <code>cube-rom.ps1</code>, pelo servidor deste computador.</p>
+  <div class="fwstep"><h3>1. Modo de gravação</h3><div class="fwrow"><button class="btn" id="fwStatus">Verificar pedal</button><span id="fwStatusTxt" class="fwst">não verificado</span></div></div>
+  <div class="fwstep"><h3>2. Backup completo</h3><div class="fwrow"><button class="btn" id="fwBackup">Ler a flash inteira 2x</button><span class="fwst">só leitura; salva em backup\ no PC</span></div></div>
+  <div class="fwstep"><h3>3. Patch de firmware</h3>
+    <div class="fwrow"><select id="fwPatch" aria-label="Patch"></select><button class="btn" id="fwPlano">Ver plano</button></div>
+    <pre id="fwRel" class="fwpre" aria-label="Relatório do patch"></pre>
+    <div class="fwrow"><button class="btn danger" id="fwGravar">Gravar no pedal…</button><button class="btn" id="fwVoltar">Voltar ao de fábrica…</button></div>
+    <p class="fwnote">Grave um patch só depois do backup e da recuperação completa (Etapa 2 do plano). "Voltar ao de fábrica" regrava os setores deste patch com o conteúdo original.</p></div>
+  <div class="fwstep"><h3>4. Firmware de fábrica (recuperação)</h3>
+    <p class="fwnote">Regrava com o firmware original A (do .up de fábrica). Use para desfazer qualquer firmware novo ou consertar um pedal que não liga normal. Primeiro a área de código; o setor 0 (cabeçalho e boot) só por último.</p>
+    <div class="fwrow"><button class="btn" id="fwFabPlano">Ver plano</button><button class="btn danger" id="fwFabCodigo">Restaurar área de código…</button><button class="btn danger" id="fwFabSetor0">Regravar setor 0…</button></div>
+    <div class="fwrow"><label class="fwck"><input type="checkbox" id="fwFabForcar"> Ensaio: regravar também os setores que já estão iguais</label></div></div>
+  <pre id="fwLog" class="fwpre fwlog" aria-live="polite" aria-label="Registro"></pre>
+  <div><button class="btn" id="fwFechar">Fechar</button></div></dialog>
 <dialog id="saveDlg" aria-labelledby="saveTitle"><h2 id="saveTitle">Salvar ajustes no preset</h2>
   <label class="dd"><span>Preset de destino</span><select id="saveDest"></select></label>
   <label class="dd"><span>Nome do preset (fica só no editor)</span><input id="saveName" maxlength="28"></label>
@@ -1042,6 +1066,50 @@ $('#btnBackup').onclick = () => { if (!bankBackup) return; baixar(`presets_backu
 $('#btnRestore').onclick = () => { if (!precisaPedal() || !bankBackup) return; busy(async () => { if (await gravarBanco(bankBackup.slice(), 'Voltar ao estado da conexão', 'Regrava os 3 presets que estavam salvos no pedal quando ele foi conectado:', 'GRAVAR presets')) { render(); toast('Presets restaurados e conferidos.'); } }); };
 $('#btnFactory').onclick = () => { if (!precisaPedal()) return; busy(async () => { if (await gravarBanco(FABRICA.flat(), 'Restaurar presets de fábrica', 'Volta A, B e C aos valores de fábrica (os mesmos do reset do CubeSuite). <b>Os presets atuais serão substituídos</b>; a cópia deles é baixada antes.', 'GRAVAR fabrica')) { render(); toast('Presets de fábrica gravados e conferidos.'); } }); };
 $('#btnTecnico').onclick = () => { location.href = 'index.html'; };
+
+/* ---------- Firmware do pedal (modo C) — pela ponte do servidor local, que roda o cube-rom.ps1 validado ---------- */
+const fw = { token: null, patches: [], rodando: false };
+async function fwApi(nome, corpo) {
+  if (!fw.token) { const r = await fetch('/api/firmware/token'); if (!r.ok) throw new Error('o servidor do Studio não tem a ponte do firmware (atualize o servidor.js)'); fw.token = (await r.json()).token; }
+  const r = await fetch('/api/firmware/' + nome, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Studio-Token': fw.token }, body: JSON.stringify(corpo || {}) });
+  return r.json();
+}
+function fwLog(titulo, texto) { const l = $('#fwLog'); l.textContent = (l.textContent ? l.textContent + '\n\n' : '') + `[${new Date().toLocaleTimeString('pt-BR')}] ${titulo}\n${texto || ''}`.trim(); l.scrollTop = l.scrollHeight; }
+function fwTravar(sim) { fw.rodando = sim; ['#fwStatus', '#fwBackup', '#fwPlano', '#fwGravar', '#fwVoltar', '#fwPatch'].forEach((s) => { $(s).disabled = sim || (s !== '#fwStatus' && s !== '#fwBackup' && !fw.patches.length); });
+  ['#fwFabPlano', '#fwFabCodigo', '#fwFabSetor0', '#fwFabForcar'].forEach((s) => { $(s).disabled = sim; }); $('#fwFechar').disabled = sim; }
+async function fwRodar(titulo, nome, corpo) {
+  if (fw.rodando) return null; fwTravar(true); fwLog(titulo + '…');
+  try { const r = await fwApi(nome, corpo); fwLog(titulo + (r.ok ? ': OK' : ': NÃO concluído'), r.saida || ''); return r; }
+  catch (e) { fwLog(titulo + ': erro', e.message); return null; } finally { fwTravar(false); }
+}
+const fwPatchSel = () => fw.patches.find((p) => p.nome === $('#fwPatch').value);
+async function fwCarregar() {
+  try { const r = await fwApi('patches'); fw.patches = r.patches || []; } catch (e) { fw.patches = []; fwLog('Lista de patches: erro', e.message); }
+  const s = $('#fwPatch'); s.innerHTML = ''; if (!fw.patches.length) s.append(el('option', { value: '' }, 'nenhum patch em ferramentas\\firmware-novo\\saidas'));
+  fw.patches.forEach((p) => s.append(el('option', { value: p.nome }, `${p.nome} (${p.sha8})`))); fwMostrarRel(); fwTravar(false);
+}
+function fwMostrarRel() { const p = fwPatchSel(); $('#fwRel').textContent = p ? p.relatorio : ''; }
+$('#fwPatch').onchange = fwMostrarRel;
+$('#btnFirmware').onclick = () => { $('#fwDlg').showModal(); fwCarregar(); };
+$('#fwFechar').onclick = () => { if (!fw.rodando) $('#fwDlg').close(); };
+$('#fwDlg').oncancel = (e) => { if (fw.rodando) e.preventDefault(); };
+$('#fwStatus').onclick = async () => { const r = await fwRodar('Verificar pedal', 'status'); const t = $('#fwStatusTxt');
+  if (r && r.ok) { t.textContent = 'pedal no modo de gravação (SMTLINK DEVICE)'; t.className = 'fwst ok'; } else { t.textContent = 'modo de gravação não encontrado: ligue o pedal segurando o C'; t.className = 'fwst bad'; } };
+$('#fwBackup').onclick = () => fwRodar('Backup completo (2 leituras)', 'backup');
+$('#fwPlano').onclick = () => { const p = fwPatchSel(); if (p) fwRodar('Plano do patch ' + p.nome, 'plano', { patch: p.nome }); };
+$('#fwGravar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.rodando) return; const frase = 'GRAVAR PATCH ' + p.sha8;
+  if (!await ask('Gravar patch no pedal', `<p>Patch <b>${p.nome}</b>. A ferramenta confere de novo o firmware, grava o código novo e por último o setor do gancho, relê cada setor 2x e a área de código inteira 2x.</p><ul><li>Faça o backup completo antes.</li><li>Se algo falhar, use "Voltar ao de fábrica" (o modo C continua disponível).</li><li>Não desligue o pedal durante a gravação.</li></ul>`, 'Gravar', frase)) return;
+  fwRodar('Gravar patch ' + p.nome, 'gravar', { patch: p.nome, frase }); };
+$('#fwFabPlano').onclick = () => fwRodar('Plano da restauração de fábrica', 'restaurar', { parte: 'codigo', forcar: $('#fwFabForcar').checked });
+$('#fwFabCodigo').onclick = async () => { if (fw.rodando) return; const forcar = $('#fwFabForcar').checked, frase = 'RESTAURAR CODIGO DE FABRICA';
+  if (!await ask('Restaurar área de código de fábrica', `<p>Regrava a área de código (flash 0x1000-0x5FFFF, 95 setores) com o firmware original A${forcar ? ', <b>inclusive os setores que já estão iguais (ensaio)</b>' : '; os setores já iguais são só lidos 2x'}.</p><ul><li>Faça o backup completo antes.</li><li>Não desligue o pedal durante a gravação; se for interrompida, rode de novo (o modo C continua disponível).</li><li>No fim, a área 0x0-0x60000 é lida 2x e comparada com o original.</li></ul>`, 'Restaurar', frase)) return;
+  fwRodar('Restaurar área de código de fábrica' + (forcar ? ' (ensaio)' : ''), 'restaurar', { parte: 'codigo', forcar, frase }); };
+$('#fwFabSetor0').onclick = async () => { if (fw.rodando) return; const forcar = $('#fwFabForcar').checked, frase = 'GRAVAR SETOR 0 DE FABRICA';
+  if (!await ask('Regravar o setor 0 (cabeçalho e boot)', `<p>Regrava só o setor 0 da flash com o original A${forcar ? ' (mesmo se já estiver igual: ensaio)' : ' (se já estiver igual, nada é gravado)'}.</p><ul><li>É o setor mais sensível: se a gravação for interrompida, o pedal não liga normal até ser regravado pelo modo C (ligar segurando C).</li><li>Faça o backup completo antes.</li></ul>`, 'Regravar', frase)) return;
+  fwRodar('Regravar setor 0 de fábrica' + (forcar ? ' (ensaio)' : ''), 'restaurar', { parte: 'setor0', forcar, frase }); };
+$('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.rodando) return; const frase = 'VOLTAR FABRICA ' + p.sha8;
+  if (!await ask('Voltar ao firmware de fábrica', `<p>Regrava os setores do patch <b>${p.nome}</b> com o conteúdo original do firmware A (setor do gancho primeiro), relendo cada um 2x.</p>`, 'Voltar', frase)) return;
+  fwRodar('Voltar ao de fábrica (' + p.nome + ')', 'voltar', { patch: p.nome, frase }); };
 
 /* ---------- início: amps e IRs de fábrica do .up até o pedal ser lido ---------- */
 (async () => { try { const up = await obterUp(); const o = P.MAP.upOffset;

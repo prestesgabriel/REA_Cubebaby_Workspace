@@ -16,3 +16,8 @@ ferramentas/analise/ins-*.txt
 ferramentas/analise/instrucoes-*.txt
 ferramentas/editor/design-studio-*.html
 .claude/
+# saidas de compilacao do firmware novo
+*.o
+*.elf
+# saidas do patch.js (firmware modificado = derivado do .up da fabricante)
+ferramentas/firmware-novo/saidas/

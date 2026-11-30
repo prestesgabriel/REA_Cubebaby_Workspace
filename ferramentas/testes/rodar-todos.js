@@ -1,0 +1,49 @@
+// Roda TODAS as suítes de testes automatizados do projeto, em ordem, e mostra um resumo. Nenhum hardware é acessado:
+// os testes de gravação usam o pedal SIMULADO (cube-rom.ps1 -Simulador) e os de recusa nunca usam a frase certa.
+// Uso: node ferramentas/testes/rodar-todos.js            (código de saída 0 = tudo OK)
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync, spawn } = require('child_process');
+const RAIZ = path.resolve(__dirname, '..', '..'), F = path.join(RAIZ, 'ferramentas'), NODE = process.execPath;
+const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
+const UP = achar(path.join(RAIZ, 'firmwares-zip-20261128'), 'cubebaby_A_20220706.up');
+const JAVA = ['C:/Users/prest/tools/jdk21/bin/java.exe'].find((p) => fs.existsSync(p));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cube-testes-'));
+const t = (nome) => { const d = path.join(TMP, nome); fs.mkdirSync(d, { recursive: true }); return d; };
+
+const PATCH_TESTE = path.join(TMP, 'patch-teste');
+const suites = [
+  ['protocolo do editor (SysEx, amps, IRs)', [path.join(F, 'editor', 'teste-protocolo.js'), UP, path.join(RAIZ, 'relatorios', 'amps-dados.json')]],
+  ['gravação de setores pelo editor (quadros, travas, flash falsa)', [path.join(F, 'editor', 'teste-gravacao.js'), UP, t('gravacao')]],
+  ['ajuste fino de efeitos', [path.join(F, 'editor', 'teste-fino.js')]],
+  ['simulador de áudio x referência Java', JAVA ? [path.join(F, 'editor', 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
+  ['ferramenta de patch (patch.js) e recusas', [path.join(F, 'firmware-novo', 'teste-patch.js'), t('patch')]],
+  ['gerar o patch de teste', [path.join(F, 'firmware-novo', 'patch.js'), path.join(F, 'firmware-novo', 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
+  ['gravar-patch: plano e recusas', [path.join(F, 'firmware-novo', 'teste-gravar-patch.js'), PATCH_TESTE, t('gravar-patch')]],
+  ['restaurar-fabrica: plano e recusas', [path.join(F, 'firmware-novo', 'teste-restaurar.js')]],
+  ['ponte do Studio: acesso, nomes e frases (servidor real, sem pedal)', 'ponte'],
+  ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
+  ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
+  ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],
+];
+
+function contar(saida) { const okN = (saida.match(/^OK\b/gm) || []).length; const m = saida.match(/(\d+) OK, (\d+) falhas/); return m ? +m[1] : okN; }
+async function ponte() {
+  const srv = spawn(NODE, [path.join(F, 'editor', 'servidor.js'), '', '8799'], { stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
+  for (let i = 0; i < 50 && !/localhost/.test(s); i++) await new Promise((r) => setTimeout(r, 100));
+  const r = spawnSync(NODE, [path.join(F, 'editor', 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
+}
+(async () => {
+  const resumo = []; const t0 = Date.now();
+  for (const [nome, args] of suites) {
+    if (!args) { resumo.push([nome, 'PULADA', 0, '(java não encontrado)']); continue; }
+    const ini = Date.now(); const r = args === 'ponte' ? await ponte() : spawnSync(NODE, args, { encoding: 'utf8', cwd: path.dirname(args[0]) });
+    const saida = (r.stdout || '') + (r.stderr || ''); const passou = r.status === 0;
+    resumo.push([nome, passou ? 'OK' : 'FALHOU', contar(saida), ((Date.now() - ini) / 1000).toFixed(0) + ' s']);
+    if (!passou) { console.log('\n----- saída de "' + nome + '" -----\n' + saida.split('\n').filter((l) => /FALHOU|Error|ERRO|erro/.test(l)).slice(0, 15).join('\n')); }
+  }
+  console.log('\nRESUMO DOS TESTES AUTOMATIZADOS');
+  for (const [n, st, q, tempo] of resumo) console.log(`  ${st.padEnd(7)} ${String(q).padStart(4)} verificações  ${String(tempo).padStart(6)}  ${n}`);
+  const falhou = resumo.filter((x) => x[1] === 'FALHOU').length; const total = resumo.reduce((a, x) => a + x[2], 0);
+  console.log(`\n${falhou ? falhou + ' SUÍTE(S) FALHARAM' : 'TODAS AS SUÍTES OK'}: ${total} verificações em ${((Date.now() - t0) / 1000).toFixed(0)} s. Temporários em ${TMP}`);
+  process.exit(falhou ? 1 : 0);
+})();
