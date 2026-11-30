@@ -25,3 +25,7 @@ ferramentas/firmware-novo/saidas/
 ferramentas/analise/obsoletos/decompilado*
 ferramentas/analise/somas16-up-por-bloco.txt
 ferramentas/editor/studio-v1.html
+
+# motor de amp: audios, medicoes e executaveis gerados no PC
+ferramentas/firmware-novo/motor/saidas/
+*.exe

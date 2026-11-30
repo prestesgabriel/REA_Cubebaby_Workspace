@@ -31,6 +31,13 @@ const INTOCAVEIS = [                            // trechos conferidos pelo boot 
 ];
 const OPCOES_GCC = ['-mcpu=cortex-m4', '-mthumb', '-mfloat-abi=soft', '-Os', '-ffreestanding', '-nostdlib', '-fno-builtin',
   '-fno-common', '-Wall', '-Wextra', '-Werror'];
+// "fpu": true no projeto: FPU de precisão simples por hardware (o firmware já usa VFP e o FreeRTOS da ROM salva s16-s31;
+// VERIFICADO 30/11). Proíbe double (-Wdouble-promotion + -Werror), raiz por instrução (vsqrt) e laços virando memset/memcpy.
+// -ffp-contract=off: sem fusão a*b+c (vfma), para o pedal fazer as mesmas contas do PC e da cópia em JS (conferível).
+const OPCOES_FPU = ['-mfloat-abi=hard', '-mfpu=fpv4-sp-d16', '-fno-math-errno', '-fno-tree-loop-distribute-patterns', '-ffp-contract=off', '-Wdouble-promotion'];
+// "ram": { "inicio": "0x...", "tamanho": n } no projeto: estado do código numa sobra de RAM comprovada (zerada no .up e na RAM, sem
+// referências; cpu-e-ram.md). O código usa RAM_INICIO/RAM_TAMANHO (passados ao gcc) e se inicializa sozinho; .data/.bss seguem proibidos.
+const RAM_LIVRE = [[0x80BC7C, 0x80C000], [0x805DA8, 0x806000]];
 
 function falhar(msg) { throw new Error(msg + ' Nada foi gerado.'); }
 function hex(v, n = 0) { return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(n, '0'); }
@@ -55,9 +62,20 @@ function gerar(projetoPath, saida, upPath) {
   if (!(base >= AREA_LIVRE[0] && base < AREA_LIVRE[1] && base % 4 === 0)) falhar('base ' + proj.base + ' fora da área livre ' + hex(AREA_LIVRE[0]) + '-' + hex(AREA_LIVRE[1] - 1) + ' ou desalinhada.');
   if (!Array.isArray(proj.fontes) || !proj.fontes.length) falhar('projeto sem fontes.');
   const ganchos = proj.ganchos || {}; for (const k of Object.keys(ganchos)) if (!GANCHOS[k]) falhar('gancho desconhecido: ' + k + ' (permitidos: ' + Object.keys(GANCHOS).join(', ') + ').');
+  // opções: FPU e RAM do projeto
+  let opcoes = [...OPCOES_GCC];
+  if (proj.fpu === true) opcoes = [...opcoes.filter((o) => o !== '-mfloat-abi=soft'), ...OPCOES_FPU];
+  else if (proj.fpu !== undefined) falhar('"fpu" deve ser true ou ausente.');
+  let ram = null;
+  if (proj.ram !== undefined) {
+    const ini = parseInt(proj.ram.inicio, 16), tam = proj.ram.tamanho;
+    if (!(Number.isInteger(ini) && Number.isInteger(tam) && tam > 0 && ini % 4 === 0)) falhar('"ram" inválida (inicio em hex alinhado a 4, tamanho inteiro).');
+    if (!RAM_LIVRE.some(([a, b]) => ini >= a && ini + tam <= b)) falhar('RAM ' + hex(ini) + '+' + tam + ' fora das sobras comprovadas (' + RAM_LIVRE.map(([a, b]) => hex(a) + '-' + hex(b - 1)).join(', ') + ').');
+    ram = { ini, tam }; opcoes.push('-DRAM_INICIO=' + hex(ini) + 'u', '-DRAM_TAMANHO=' + tam + 'u');
+  }
   // 2. compilar e ligar (numa pasta temporária dentro da saída)
   const obj = path.join(saida, 'obj'); fs.mkdirSync(obj, { recursive: true });
-  const objs = proj.fontes.map((f, i) => { const o = path.join(obj, i + '_' + path.basename(f).replace(/\.c$/, '.o')); ferramenta('gcc', [...OPCOES_GCC, '-c', path.join(dirProj, f), '-o', o]); return o; });
+  const objs = proj.fontes.map((f, i) => { const o = path.join(obj, i + '_' + path.basename(f).replace(/\.c$/, '.o')); ferramenta('gcc', [...opcoes, '-c', path.join(dirProj, f), '-o', o]); return o; });
   const elf = path.join(obj, 'firmware.elf');
   ferramenta('ld', ['-Ttext=' + hex(base), '--no-undefined', '-e', '0', '-o', elf, ...objs]);
   // 3. só código e constantes (nada em RAM)
@@ -108,7 +126,8 @@ function gerar(projetoPath, saida, upPath) {
     'CRC CONFIG (0x14): ' + hex(crcAnt, 4) + ' -> ' + hex(crcNovo, 4),
     'Bytes mudados: ' + mudados.length + ' (todos dentro do permitido); intocáveis iguais: ' + INTOCAVEIS.map((x) => x[0]).join(', '),
     'Setores de flash a gravar (' + setores.length + '):', ...linhasSet,
-    'Opções do gcc: ' + OPCOES_GCC.join(' '),
+    'RAM do código: ' + (ram ? hex(ram.ini) + ' a ' + hex(ram.ini + ram.tam - 1) + ' (' + ram.tam + ' B)' : 'nenhuma'),
+    'Opções do gcc: ' + opcoes.join(' '),
   ].join('\r\n') + '\r\n';
   fs.writeFileSync(path.join(saida, 'relatorio.txt'), rel);
   return { rel, novo, setores, simbolos, codigo };

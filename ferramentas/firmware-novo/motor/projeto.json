@@ -1,0 +1,8 @@
+{
+  "nome": "motor de amp novo: Fender Twin na posição 1 (amp 0) - NÃO gravar sem a prova de recuperação e OK de Gabriel",
+  "fontes": ["gancho_motor.c", "motor.c", "perfil_twin.c"],
+  "base": "0xC50000",
+  "fpu": true,
+  "ram": { "inicio": "0x805DA8", "tamanho": 600 },
+  "ganchos": { "no17": "motor_no_17" }
+}

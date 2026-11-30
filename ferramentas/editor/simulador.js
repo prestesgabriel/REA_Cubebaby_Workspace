@@ -48,7 +48,8 @@
     const OUT = f32(amp, 0x5e4), MP = f32(amp, 0x620), MO = f32(amp, 0x624), TH = f32(amp, 0x628);
     const tc = tone ? readCoefs(tone, 0, 2, 28) : null;
     let h = null, irG = 0;
-    if (ir) { const flag = ir[0] | (ir[1] << 8) | (ir[2] << 16) | (ir[3] << 24); if (flag !== 0) { irG = f32(ir, 4); h = new Float64Array(512); for (let i = 0; i < 512; i++) h[i] = f32(ir, 8 + i * 4); } }
+    // o firmware copia o bloco a partir do byte 1 e liga o gabinete sempre que o cab != 0: o 1o campo do bloco ('flag') não é lido (ir_carregar_slot_flash, VERIFICADO 30/11)
+    if (ir) { irG = f32(ir, 4); h = new Float64Array(512); for (let i = 0; i < 512; i++) h[i] = f32(ir, 8 + i * 4); }
     const sH = new Float64Array(4), sPre = new Float64Array(40), sPost = new Float64Array(40), sDec = new Float64Array(8), sTone = new Float64Array(8);
     const hist = new Float64Array(512); let hp = 0; let prev = 0; let g = T; // ganho ja no valor final (regime)
     const vol = volume === undefined ? 1 : volume;

@@ -23,6 +23,8 @@ const suites = [
   ['ponte do Studio: acesso, nomes e frases (servidor real, sem pedal)', 'ponte'],
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
+  ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(F, 'firmware-novo', 'motor', 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
+  ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(F, 'firmware-novo', 'motor', 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],

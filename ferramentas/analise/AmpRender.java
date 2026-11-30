@@ -25,7 +25,8 @@ public class AmpRender {
     double target = fl(B + 0x0C + knob*4) * fl(B + 0x118), post = fl(B + 0x2C + knob*4);
     double lvl = fl(B + 0x5E4), mixP = fl(B + 0x620), mixO = fl(B + 0x624), thr = fl(B + 0x628);
     double[] ir = null; double irGain = 0;
-    if (cab > 0) { int I = 0x100 + 0x69000 + (cab - 1) * 0x1000; if (up.getInt(I) != 0) { irGain = fl(I + 4); ir = new double[512]; for (int k = 0; k < 512; k++) ir[k] = fl(I + 8 + 4*k); } }
+    // o 1o campo do bloco (flag) não é lido pelo firmware: cab > 0 = gabinete ligado (ir_carregar_slot_flash, VERIFICADO 30/11)
+    if (cab > 0) { int I = 0x100 + 0x69000 + (cab - 1) * 0x1000; irGain = fl(I + 4); ir = new double[512]; for (int k = 0; k < 512; k++) ir[k] = fl(I + 8 + 4*k); }
     ByteBuffer inb = ByteBuffer.wrap(Files.readAllBytes(Paths.get(a[5]))).order(ByteOrder.LITTLE_ENDIAN);
     int n = inb.capacity() / 4; ByteBuffer outb = ByteBuffer.allocate(n * 4).order(ByteOrder.LITTLE_ENDIAN);
     double[] sh = new double[4], si = new double[40], so = new double[40], sd = new double[8], st = new double[8];

@@ -75,6 +75,7 @@ Ler o arquivo do assunto **antes** de mexer nele. Texto movido do CLAUDE.md sem 
 | Arquivo | Seções |
 |---|---|
 | `docs/referencia/estado-atual/plano-firmware-novo.md` | Firmware novo (fase 7) |
+| `docs/referencia/estado-atual/motor-amp.md` | Motor de amp novo (Gain/Bass/Mid/Treble/Presence/Master; Twin no slot 1): viabilidade, arquitetura, perfil |
 | `docs/referencia/estado-atual/memoria-up-boot-e-variantes.md` | Mapa de memória (cubebaby_A_20220706.up) [VERIFICADO]; Arquivo `.up` [VERIFICADO]; Cadeia de boot e verificações; Firmwares A, B e C |
 | `docs/referencia/estado-atual/decompilacao-e-funcoes.md` | Decompilação: usar a v6; Funções e módulos úteis; Anexo: outros códigos descobertos; Funções e filtros; Gravação de flash e configuração pelo app; Scripts de análise (`ferramentas\analise\`) |
 | `docs/referencia/estado-atual/software-da-fabricante.md` | Software da fabricante; CubeSuite (laço de atualização ainda não lido); Guias de terceiros [RELATO] |
