@@ -14,3 +14,6 @@
 - **29/11** · `VERIFICADO 2x (código + 2 dumps reais de RAM)` · **SPP (`SL_SPP`) tem pilha e roteador, mas o callback de dados é NULO:** registro SDP `SL_SPP` (`0x10FA2`), `FUN_00c1a010` chama `FUN_00c1a1bc` para o canal SPP (`+0x66`), que salta para `*0x0080DD00`; esse ponteiro nunca é escrito no código e vale `0x00000000` nas 2 leituras reais de RAM do pedal
   - *Fonte:* `decompilado-v6`, `ram1`/`ram2_0x800000-0x83F000.bin`
   - *Estado / como validar:* `sysex_tratador` só tem 1 chamador (`FUN_008316f4`, USB-MIDI). Para usar o Studio por BT no firmware novo, candidato mais viável é registrar handler SysEx em `0x0080DD00` via SPP (acessado por porta COM / Web Serial / `servidor.js`), pendente testar conexão RFCOMM real
+- **30/11** · `VERIFICADO (código + pedal)` · Existe liga/desliga do Bluetooth pelo pedal: segurar B+A alterna o flag 0x80C04A (1 no .up e nas 2 leituras); ao mudar, o laço de controle derruba as conexões (`FUN_00c12720`) e chama `FUN_00c4d6fc(0,0)` ou `(1,2)` (valor 0 ou 3, como o HCI Write_Scan_Enable)
+  - *Fonte:* `FUN_00c13b04` (argumento 1), `controle_laco_live_preset` (DAT_0083240c = 0x80C04A), `FUN_00c4d6fc`
+  - *Estado / como validar:* confirmado no pedal por Gabriel (30/11)
