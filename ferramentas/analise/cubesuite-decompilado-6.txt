@@ -1,0 +1,184 @@
+
+//#### FUNC 503b20 FUN_00503b20 size=67
+// chamadores: FUN_00502560 FUN_00502430 
+
+undefined4 __thiscall
+FUN_00503b20(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int param_5)
+
+{
+  undefined4 uVar1;
+  
+  param_5 = FUN_005036a0(param_1 + 0x1c864,param_2,param_3,param_4,param_5);
+  if (param_5 == 0) {
+    return 0;
+  }
+  uVar1 = FUN_00503ed0(param_1 + 0x1c864,param_5,&param_5,1);
+  return uVar1;
+}
+
+
+
+//#### FUNC 503b70 FUN_00503b70 size=64
+// chamadores: FUN_00502560 FUN_005021f0 
+
+undefined4 __thiscall FUN_00503b70(int param_1,undefined4 param_2,undefined4 param_3,int param_4)
+
+{
+  undefined4 uVar1;
+  
+  param_4 = FUN_00503550(param_1 + 0x1c864,param_2,param_3,param_4);
+  if (param_4 == 0) {
+    return 0;
+  }
+  uVar1 = FUN_00503ed0(param_1 + 0x1c864,param_4,&param_4,1);
+  return uVar1;
+}
+
+
+
+//#### FUNC 503980 FUN_00503980 size=102
+// chamadores: FUN_00502240 FUN_00502560 FUN_00502430 FUN_005023e0 
+
+undefined4 __thiscall FUN_00503980(int param_1,uint *param_2,undefined4 param_3)
+
+{
+  char cVar1;
+  int local_8;
+  
+  local_8 = 0;
+  cVar1 = FUN_00503e10(param_1 + 0xc864,8,&local_8,param_3);
+  if (cVar1 != '\0') {
+    if (local_8 == 8) {
+      if (*(char *)(param_1 + 0xc866) == '\0') {
+        *param_2 = (uint)*(byte *)(param_1 + 0xc86a);
+        return 1;
+      }
+    }
+    else {
+      FUN_00486c20(&DAT_0058e214,8,local_8);
+    }
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 503810 FUN_00503810 size=211
+// chamadores: FUN_00502560 FUN_005021f0 
+
+/* WARNING: Function: __security_check_cookie replaced with injection: security_check_cookie */
+
+uint FUN_00503810(uint *param_1,undefined4 *param_2,undefined4 *param_3,undefined4 *param_4,
+                 undefined4 param_5)
+
+{
+  uint uVar1;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined1 local_1c [2];
+  char local_1a;
+  undefined2 local_19;
+  undefined1 local_17;
+  byte local_16;
+  undefined4 local_15;
+  undefined2 local_11;
+  undefined1 local_f;
+  undefined2 local_d;
+  undefined4 local_8;
+  
+  local_8 = DAT_00753a34 ^ (uint)(local_1c + 0x18);
+  local_24 = 0;
+  uVar1 = FUN_00503e10(local_1c,0x12,&local_24,param_5);
+  if (((char)uVar1 != '\0') && (local_1a == '$')) {
+    local_20 = (uint)CONCAT12(local_17,local_19);
+    uVar1 = FUN_005037c0(&local_16,local_20,local_1c[local_20 + 6]);
+    if ((char)uVar1 != '\0') {
+      *param_1 = (uint)local_16;
+      *param_2 = local_15;
+      *param_3 = 0;
+      *(undefined2 *)param_3 = local_11;
+      *(undefined1 *)((int)param_3 + 2) = local_f;
+      *param_4 = 0;
+      *(undefined2 *)param_4 = local_d;
+      return CONCAT31((uint3)(byte)((ushort)local_d >> 8),1);
+    }
+  }
+  return uVar1 & 0xffffff00;
+}
+
+
+
+//#### FUNC 5039f0 FUN_005039f0 size=303
+// chamadores: FUN_00502290 
+
+undefined4 __thiscall
+FUN_005039f0(int param_1,void *param_2,uint param_3,uint *param_4,undefined4 *param_5,
+            size_t *param_6,undefined4 param_7)
+
+{
+  char cVar1;
+  char *pcVar2;
+  QMessageLogger *this;
+  QMessageLogger *this_00;
+  int iVar3;
+  QMessageLogger local_1c [20];
+  int local_8;
+  
+  local_8 = 0;
+  iVar3 = param_3 + 0xf;
+  cVar1 = FUN_00503e10(param_1 + 0xc864,iVar3,&local_8,param_7);
+  if (cVar1 != '\0') {
+    if (*(char *)(param_1 + 0xc866) == '#') {
+      if (iVar3 != local_8) {
+        FUN_00486c20("Data length error,need %d bytes,got %d bytes",iVar3,local_8);
+        return 0;
+      }
+      param_3 = (uint)*(uint3 *)(param_1 + 0xc867);
+      cVar1 = FUN_005037c0((byte *)(param_1 + 0xc86a),param_3,
+                           *(undefined1 *)(param_3 + 0xc86a + param_1));
+      if (cVar1 == '\0') {
+        pcVar2 = (char *)QMessageLogger::QMessageLogger(local_1c,(char *)0x0,0,(char *)0x0);
+        QMessageLogger::debug(this_00,pcVar2);
+        return 0;
+      }
+      *param_4 = (uint)*(byte *)(param_1 + 0xc86a);
+      *param_5 = *(undefined4 *)(param_1 + 0xc86b);
+      *param_6 = 0;
+      *(undefined2 *)param_6 = *(undefined2 *)(param_1 + 0xc86f);
+      *(undefined1 *)((int)param_6 + 2) = *(undefined1 *)(param_1 + 0xc871);
+      memcpy(param_2,(void *)(param_1 + 0xc872),*param_6);
+      return 1;
+    }
+    pcVar2 = (char *)QMessageLogger::QMessageLogger(local_1c,(char *)0x0,0,(char *)0x0);
+    QMessageLogger::debug(this,pcVar2);
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 5038f0 FUN_005038f0 size=131
+// chamadores: FUN_00502870 FUN_00502750 
+
+undefined4 FUN_005038f0(uint param_1,int param_2,int param_3,int *param_4,uint param_5)
+
+{
+  char cVar1;
+  
+  cVar1 = FUN_00503e10(param_2,param_3,param_4,param_5);
+  if ((cVar1 != '\0') && (*param_4 == param_3)) {
+    if (*(byte *)(param_2 + 2) == param_1) {
+      param_5 = (uint)*(uint3 *)(param_2 + 3);
+      cVar1 = FUN_005037c0(param_2 + 6,param_5,*(undefined1 *)(param_5 + 6 + param_2));
+      if (cVar1 != '\0') {
+        return 1;
+      }
+    }
+    else {
+      FUN_00486c20("Cmd type error");
+    }
+  }
+  return 0;
+}
+
+

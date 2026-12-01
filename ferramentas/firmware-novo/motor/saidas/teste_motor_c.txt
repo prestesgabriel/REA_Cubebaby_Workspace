@@ -1,0 +1,1 @@
+timeout: can't execute './teste_motor.exe': Invalid argument

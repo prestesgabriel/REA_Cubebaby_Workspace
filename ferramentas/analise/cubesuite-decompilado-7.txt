@@ -1,0 +1,652 @@
+
+//#### FUNC 503550 FUN_00503550 size=108
+// chamadores: FUN_00503b70 
+
+int FUN_00503550(undefined2 *param_1,undefined1 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  char cVar1;
+  byte *pbVar2;
+  byte *pbVar3;
+  byte bVar4;
+  char *pcVar5;
+  
+  *param_1 = DAT_00750a28;
+  pcVar5 = (char *)(param_1 + 3);
+  *(undefined1 *)(param_1 + 1) = 0x24;
+  *(undefined2 *)((int)param_1 + 3) = 9;
+  *(undefined1 *)((int)param_1 + 5) = 0;
+  *(undefined1 *)(param_1 + 3) = param_2;
+  *(undefined4 *)((int)param_1 + 7) = param_3;
+  *(undefined4 *)((int)param_1 + 0xb) = param_4;
+  pbVar3 = (byte *)((int)param_1 + 0xf);
+  pbVar2 = pbVar3 + (-6 - (int)param_1);
+  if (pbVar2 != (byte *)0x0) {
+    bVar4 = 0;
+    do {
+      cVar1 = *pcVar5;
+      pcVar5 = pcVar5 + 1;
+      bVar4 = bVar4 + cVar1;
+      pbVar2 = pbVar2 + -1;
+    } while (pbVar2 != (byte *)0x0);
+    *pbVar3 = ~bVar4;
+    pbVar3 = (byte *)(param_1 + 8);
+  }
+  return (int)pbVar3 - (int)param_1;
+}
+
+
+
+//#### FUNC 5036a0 FUN_005036a0 size=126
+// chamadores: FUN_00503b20 
+
+int FUN_005036a0(undefined2 *param_1,undefined1 param_2,undefined4 param_3,void *param_4,
+                size_t param_5)
+
+{
+  char cVar1;
+  undefined2 *puVar2;
+  byte *pbVar3;
+  byte bVar4;
+  char *pcVar5;
+  byte *pbVar6;
+  
+  puVar2 = param_1;
+  *param_1 = DAT_00750a28;
+  *(undefined1 *)(param_1 + 1) = 0x22;
+  *(short *)((int)param_1 + 3) = (short)(param_5 + 8);
+  param_1._2_1_ = (undefined1)(param_5 + 8 >> 0x10);
+  *(undefined1 *)((int)puVar2 + 5) = param_1._2_1_;
+  *(undefined1 *)(puVar2 + 3) = param_2;
+  *(undefined4 *)((int)puVar2 + 7) = param_3;
+  *(short *)((int)puVar2 + 0xb) = (short)param_5;
+  *(undefined1 *)((int)puVar2 + 0xd) = param_5._2_1_;
+  memcpy(puVar2 + 7,param_4,param_5);
+  pbVar6 = (byte *)((int)(puVar2 + 7) + param_5);
+  pcVar5 = (char *)(puVar2 + 3);
+  pbVar3 = pbVar6 + (-6 - (int)puVar2);
+  if (pbVar3 != (byte *)0x0) {
+    bVar4 = 0;
+    do {
+      cVar1 = *pcVar5;
+      pcVar5 = pcVar5 + 1;
+      bVar4 = bVar4 + cVar1;
+      pbVar3 = pbVar3 + -1;
+    } while (pbVar3 != (byte *)0x0);
+    *pbVar6 = ~bVar4;
+    pbVar6 = pbVar6 + 1;
+  }
+  return (int)pbVar6 - (int)puVar2;
+}
+
+
+
+//#### FUNC 503ed0 FUN_00503ed0 size=214
+// chamadores: FUN_00503cb0 FUN_00503bf0 FUN_00503bb0 FUN_00503b20 FUN_00503b70 FUN_00503c30 FUN_00501f40 FUN_00503c70 
+
+/* WARNING: Function: __security_check_cookie replaced with injection: security_check_cookie */
+
+undefined4 __thiscall
+FUN_00503ed0(int param_1,undefined4 param_2,int param_3,int *param_4,char param_5)
+
+{
+  uint uVar1;
+  int iVar2;
+  uint local_20;
+  undefined4 uStack_1c;
+  undefined4 uStack_18;
+  undefined4 uStack_14;
+  undefined4 local_10;
+  undefined4 uStack_c;
+  undefined4 local_8;
+  
+  local_8 = DAT_00753a34 ^ (int)register0x00000010 - 4U;
+  if (*(int *)(param_1 + 0xc844) != 3) {
+    if (param_5 != '\0') {
+      FUN_004867c0();
+    }
+    if ((*(int *)(param_1 + 0xc844) == 1) || (*(int *)(param_1 + 0xc844) == 2)) {
+      iVar2 = FUN_00486af0(param_2,param_3);
+      *param_4 = iVar2;
+    }
+    if (*param_4 == param_3) {
+      return 1;
+    }
+    FUN_00489eb0(param_1 + 0xc828);
+    if ((uint *)(param_1 + 0xc848) != &local_20) {
+      FUN_00483b20();
+      uVar1 = local_20;
+      local_20 = local_20 & 0xffffff00;
+      *(uint *)(param_1 + 0xc848) = uVar1;
+      *(undefined4 *)(param_1 + 0xc84c) = uStack_1c;
+      *(undefined4 *)(param_1 + 0xc850) = uStack_18;
+      *(undefined4 *)(param_1 + 0xc854) = uStack_14;
+      *(ulonglong *)(param_1 + 0xc858) = CONCAT44(uStack_c,local_10);
+      local_10 = 0;
+      uStack_c = 0xf;
+    }
+    FUN_00483b20();
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 5021f0 FUN_005021f0 size=69
+// chamadores: FUN_0050e240 
+
+undefined4 FUN_005021f0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  char cVar1;
+  
+  cVar1 = FUN_00503b70(param_1,param_2,param_3);
+  if (cVar1 != '\0') {
+    cVar1 = FUN_00503810(&param_1,&param_2,&param_3,param_4,30000);
+    if (cVar1 != '\0') {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 502240 FUN_00502240 size=73
+// chamadores: FUN_0050d830 FUN_004911c0 FUN_00491760 FUN_00496b80 FUN_00497290 FUN_004989b0 FUN_00498f50 FUN_0049e350 FUN_0049e970 FUN_004a38a0 FUN_004a3ed0 FUN_004a6170 FUN_004a6490 
+
+undefined4 FUN_00502240(undefined4 param_1,undefined4 param_2)
+
+{
+  char cVar1;
+  int local_8;
+  
+  local_8 = 2;
+  cVar1 = FUN_00503bb0(param_1,param_2);
+  if (cVar1 != '\0') {
+    cVar1 = FUN_00503980(&local_8,30000);
+    if ((cVar1 != '\0') && (local_8 == 0)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 5023e0 FUN_005023e0 size=73
+// chamadores: FUN_004ed690 FUN_004f33e0 FUN_004f5690 
+
+undefined4 FUN_005023e0(undefined4 param_1,undefined4 param_2)
+
+{
+  char cVar1;
+  int local_8;
+  
+  local_8 = 1;
+  cVar1 = FUN_00503c70(param_1,param_2);
+  if (cVar1 != '\0') {
+    cVar1 = FUN_00503980(&local_8,10000);
+    if ((cVar1 != '\0') && (local_8 == 0)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 502430 FUN_00502430 size=303
+// chamadores: FUN_00496590 FUN_00491930 FUN_00491980 FUN_004919d0 FUN_00491a20 FUN_004923d0 FUN_004964b0 FUN_004964b0 FUN_00496960 FUN_00496960 FUN_00496b80 FUN_00496ef0 FUN_00496ef0 
+
+undefined4 FUN_00502430(undefined4 param_1,int param_2,int param_3,uint param_4,QObject *param_5)
+
+{
+  uint uVar1;
+  QObject *pQVar2;
+  char cVar3;
+  uint uVar4;
+  QEvent *pQVar5;
+  uint uVar6;
+  uint uVar7;
+  uint uVar8;
+  uint uVar9;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  uVar1 = DAT_00750a24;
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_00549994;
+  local_10 = ExceptionList;
+  uVar4 = DAT_00753a34 ^ (int)register0x00000010 - 4U;
+  ExceptionList = &local_10;
+  uVar9 = 0;
+  uVar6 = (uint)(param_4 % DAT_00750a24 != 0) + param_4 / DAT_00750a24;
+  uVar7 = param_4;
+  if (uVar6 != 0) {
+    do {
+      param_4 = 1;
+      uVar8 = uVar7;
+      if (uVar1 < uVar7) {
+        uVar8 = uVar1;
+      }
+      cVar3 = FUN_00503b20(param_1,param_2,param_3,uVar8);
+      if (((cVar3 == '\0') ||
+          (cVar3 = FUN_00503980(&param_4,10000), pQVar2 = param_5, cVar3 == '\0')) || (param_4 != 0)
+         ) {
+        ExceptionList = local_10;
+        return 0;
+      }
+      param_3 = param_3 + uVar8;
+      uVar7 = uVar7 - uVar8;
+      param_2 = param_2 + uVar8;
+      if (param_5 != (QObject *)0x0) {
+        operator_new(0x20);
+        local_8 = 0;
+        pQVar5 = (QEvent *)FUN_0050bd10(0x3f0,uVar9 + 1,uVar6);
+        local_8 = 0xffffffff;
+        QCoreApplication::postEvent(pQVar2,pQVar5,0);
+      }
+      uVar9 = uVar9 + 1;
+      FUN_00487020(uVar4);
+    } while (uVar9 < uVar6);
+  }
+  ExceptionList = local_10;
+  return 1;
+}
+
+
+
+//#### FUNC 502750 FUN_00502750 size=209
+// chamadores: FUN_00502870 FUN_00501f40 
+
+/* WARNING: Function: __security_check_cookie replaced with injection: security_check_cookie */
+
+undefined4 FUN_00502750(undefined4 *param_1,undefined4 *param_2,undefined4 param_3)
+
+{
+  char cVar1;
+  undefined4 *puVar2;
+  int iVar3;
+  undefined1 local_40 [4];
+  undefined1 local_3c [6];
+  char acStack_36 [46];
+  undefined4 local_8;
+  
+  local_8 = DAT_00753a34 ^ (uint)(acStack_36 + 0x32);
+  cVar1 = FUN_00503c30(0x11);
+  if (cVar1 != '\0') {
+    cVar1 = FUN_005038f0(0x11,local_3c,0x22,local_40,param_3,0);
+    if (cVar1 != '\0') {
+      puVar2 = param_1;
+      if (0xf < (uint)param_1[5]) {
+        puVar2 = (undefined4 *)*param_1;
+      }
+      param_1[4] = 0;
+      iVar3 = 0;
+      *(undefined1 *)puVar2 = 0;
+      do {
+        FUN_00502f00(acStack_36[iVar3]);
+        iVar3 = iVar3 + 1;
+      } while (iVar3 < 0x10);
+      puVar2 = param_2;
+      if (0xf < (uint)param_2[5]) {
+        puVar2 = (undefined4 *)*param_2;
+      }
+      param_2[4] = 0;
+      iVar3 = 8;
+      *(undefined1 *)puVar2 = 0;
+      do {
+        FUN_00502f00(acStack_36[iVar3] + '0');
+        iVar3 = iVar3 + 1;
+      } while (iVar3 < 0x13);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
+
+//#### FUNC 502870 FUN_00502870 size=1666
+// chamadores: FUN_004db800 FUN_004febd0 
+
+/* WARNING: Function: __security_check_cookie replaced with injection: security_check_cookie */
+
+undefined4 __thiscall FUN_00502870(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  char cVar1;
+  uint uVar2;
+  int iVar3;
+  QRegularExpression *pQVar4;
+  QString *pQVar5;
+  QString *this;
+  int iVar6;
+  uint uVar7;
+  undefined4 uVar8;
+  undefined4 uVar9;
+  undefined4 in_stack_ffffff68;
+  undefined4 in_stack_ffffff6c;
+  undefined4 uVar10;
+  undefined4 uVar11;
+  char *pcVar12;
+  undefined4 uVar13;
+  undefined1 local_70 [8];
+  QTypedArrayData<unsigned_short> *local_68;
+  basic_string<char,std::char_traits<char>,std::allocator<char>_> local_64 [4];
+  QRegularExpression local_60 [4];
+  int *local_5c;
+  int local_58 [4];
+  undefined4 local_48;
+  uint local_44;
+  uint local_40 [4];
+  undefined4 local_30;
+  uint local_2c;
+  undefined1 local_28 [6];
+  char local_22;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_00549a41;
+  local_10 = ExceptionList;
+  uVar2 = DAT_00753a34 ^ (uint)(local_28 + 0x24);
+  ExceptionList = &local_10;
+  local_14 = uVar2;
+  cVar1 = FUN_00503fd0(param_2,1,param_3);
+  if (cVar1 == '\0') goto LAB_00502ecb;
+  local_30 = 0;
+  local_2c = 0xf;
+  local_40[0] = 0;
+  local_48 = 0;
+  local_44 = 0xf;
+  local_58[0] = 0;
+  local_8 = 1;
+  uVar10 = 0x502903;
+  cVar1 = FUN_00502750(local_40,local_58,1000);
+  if (cVar1 != '\0') {
+    iVar3 = FUN_005020d0("looperpro1",0);
+    if (iVar3 == -1) {
+      iVar3 = FUN_005020d0("Cuvave-IR",0);
+      if (iVar3 == -1) {
+        uVar13 = 0;
+        pcVar12 = "LooperMini_";
+        uVar11 = 0x50296e;
+        iVar3 = FUN_005020d0("LooperMini_",0);
+        if (iVar3 == -1) {
+          uVar13 = 0;
+          pcVar12 = "LPCBA_";
+          uVar11 = 0x502986;
+          iVar3 = FUN_005020d0("LPCBA_",0);
+          if (iVar3 != -1) goto LAB_00502da6;
+          uVar13 = 0;
+          pcVar12 = "LooperPro_";
+          uVar11 = 0x50299e;
+          iVar3 = FUN_005020d0("LooperPro_",0);
+          if (iVar3 == -1) {
+            uVar13 = 0;
+            pcVar12 = "LooperProX_";
+            uVar11 = 0x5029cf;
+            iVar3 = FUN_005020d0("LooperProX_",0);
+            if (iVar3 == -1) {
+              uVar13 = 0;
+              pcVar12 = "LooperAutoX_";
+              uVar11 = 0x502a00;
+              iVar3 = FUN_005020d0("LooperAutoX_",0);
+              if (iVar3 == -1) {
+                uVar13 = 0;
+                pcVar12 = "LooperAuto_";
+                uVar11 = 0x502a31;
+                iVar3 = FUN_005020d0("LooperAuto_",0);
+                if (iVar3 == -1) {
+                  uVar13 = 0;
+                  pcVar12 = "LooperDrum_";
+                  uVar11 = 0x502a62;
+                  iVar3 = FUN_005020d0("LooperDrum_",0);
+                  if (iVar3 == -1) {
+                    uVar13 = 0;
+                    pcVar12 = "LooperDrumX2_";
+                    uVar11 = 0x502a7a;
+                    iVar3 = FUN_005020d0("LooperDrumX2_",0);
+                    if (iVar3 == -1) {
+                      uVar13 = 0;
+                      pcVar12 = "LooperDrumX_";
+                      uVar11 = 0x502a92;
+                      iVar3 = FUN_005020d0("LooperDrumX_",0);
+                      if (iVar3 == -1) {
+                        uVar13 = 0;
+                        pcVar12 = "DrumBuddy_";
+                        uVar11 = 0x502aaa;
+                        iVar3 = FUN_005020d0("DrumBuddy_",0);
+                        if (iVar3 == -1) {
+                          uVar13 = 0;
+                          pcVar12 = "LooperDrumV2_";
+                          uVar11 = 0x502ac2;
+                          iVar3 = FUN_005020d0("LooperDrumV2_",0);
+                          if (iVar3 == -1) {
+                            uVar13 = 0;
+                            pcVar12 = "DrumBuddyV2_";
+                            uVar11 = 0x502ada;
+                            iVar3 = FUN_005020d0("DrumBuddyV2_",0);
+                            if (iVar3 == -1) {
+                              uVar13 = 0;
+                              pcVar12 = "IR-BOX";
+                              uVar11 = 0x502af2;
+                              iVar3 = FUN_005020d0("IR-BOX",0);
+                              if (iVar3 == -1) {
+                                uVar13 = 0;
+                                pcVar12 = "Micphone";
+                                uVar11 = 0x502b23;
+                                iVar3 = FUN_005020d0("Micphone",0);
+                                if (iVar3 == -1) {
+                                  uVar13 = 0;
+                                  pcVar12 = "IRCAB_";
+                                  uVar11 = 0x502b54;
+                                  iVar3 = FUN_005020d0("IRCAB_",0);
+                                  if (iVar3 == -1) {
+                                    QString::fromStdString(local_64);
+                                    local_8._0_1_ = 2;
+                                    local_68 = QString::fromAscii_helper("[\\x00-\\x1F]",0xb);
+                                    local_8._0_1_ = 3;
+                                    pQVar4 = (QRegularExpression *)
+                                             QRegularExpression::QRegularExpression
+                                                       (local_60,&local_68,0);
+                                    local_8._0_1_ = 4;
+                                    pQVar5 = QString::remove((QString *)local_64,pQVar4);
+                                    QString::operator=((QString *)local_64,pQVar5);
+                                    QRegularExpression::~QRegularExpression(local_60);
+                                    local_8._0_1_ = 2;
+                                    QString::~QString((QString *)&local_68);
+                                    local_68 = QString::fromAscii_helper("_",1);
+                                    local_8._0_1_ = 5;
+                                    QString::split((QString *)local_64,&local_5c,&local_68,0,1);
+                                    local_8 = CONCAT31(local_8._1_3_,7);
+                                    QString::~QString((QString *)&local_68);
+                                    uVar2 = 0;
+                                    pQVar5 = (QString *)&DAT_0075f9e8;
+                                    do {
+                                      if ((*local_5c != 1) && (*local_5c != 0)) {
+                                        FUN_004875a0(local_5c[1]);
+                                      }
+                                      this = (QString *)QListData::at((QListData *)&local_5c,0);
+                                      iVar3 = QString::compare(this,pQVar5,0);
+                                      if (iVar3 == 0) {
+                                        *(undefined4 *)(param_1 + 0x2caa0) = 1;
+                                        pQVar5 = (QString *)FUN_00501ed0(0);
+                                        QString::operator=((QString *)(param_1 + 0x2ca90),pQVar5);
+                                        iVar3 = QListData::size((QListData *)&local_5c);
+                                        if (iVar3 < 3) {
+                                          QString::operator=((QString *)(param_1 + 0x2ca94),"unknow"
+                                                            );
+                                        }
+                                        else {
+                                          pQVar5 = (QString *)FUN_00501ed0(1);
+                                          QString::operator=((QString *)(param_1 + 0x2ca94),pQVar5);
+                                        }
+                                        QString::operator=((QString *)(param_1 + 0x2ca98),
+                                                           (QString *)(&DAT_0075f9f0 + uVar2 * 0x10)
+                                                          );
+                                        DAT_00750a20 = (&DAT_0075f9f4)[uVar2 * 4];
+                                        *(undefined4 *)(param_1 + 0x2ca9c) = DAT_00750a20;
+                                        DAT_00750a24 = DAT_00750a20;
+                                        FUN_00486b10();
+                                        QString::~QString((QString *)local_64);
+                                        if (local_44 < 0x10) goto LAB_00502d54;
+                                        uVar2 = local_44 + 1;
+                                        iVar3 = local_58[0];
+                                        if (uVar2 < 0x1000) goto LAB_00502d4a;
+                                        iVar3 = *(int *)(local_58[0] + -4);
+                                        iVar6 = local_58[0] - iVar3;
+                                        goto joined_r0x00502d48;
+                                      }
+                                      uVar2 = uVar2 + 1;
+                                      pQVar5 = pQVar5 + 0x10;
+                                    } while (uVar2 < 0xe);
+                                    *(undefined4 *)(param_1 + 0x2ca8c) = 0x2100;
+                                    FUN_00503050();
+                                    FUN_00486b10();
+                                    local_8 = CONCAT31(local_8._1_3_,1);
+                                    QString::~QString((QString *)local_64);
+                                    goto LAB_00502dc5;
+                                  }
+                                  FUN_00489eb0(local_40);
+                                  uVar9 = 0x400;
+                                  uVar8 = 0x2a4b;
+                                }
+                                else {
+                                  FUN_00489eb0(local_40);
+                                  uVar9 = 0x400;
+                                  uVar8 = 0x2a4d;
+                                }
+                              }
+                              else {
+                                FUN_00489eb0(local_40);
+                                uVar9 = 0x400;
+                                uVar8 = 0x29e5;
+                              }
+                              goto LAB_00502dbe;
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  FUN_00489eb0(local_40);
+                  uVar9 = 0x400;
+                  uVar8 = 0x2982;
+                }
+                else {
+                  FUN_00489eb0(local_40);
+                  uVar9 = 0x400;
+                  uVar8 = 0x2981;
+                }
+              }
+              else {
+                FUN_00489eb0(local_40);
+                uVar9 = 0x100f;
+                uVar8 = 0x291f;
+              }
+            }
+            else {
+              FUN_00489eb0(local_40);
+              uVar9 = 0x100f;
+              uVar8 = 0x291e;
+            }
+          }
+          else {
+            FUN_00489eb0(local_40);
+            uVar9 = 0x400;
+            uVar8 = 0x291d;
+          }
+        }
+        else {
+LAB_00502da6:
+          FUN_00489eb0(local_40);
+          uVar9 = 0x400;
+          uVar8 = 0x28b9;
+        }
+LAB_00502dbe:
+        FUN_00503240(uVar8,uVar9,in_stack_ffffff68,in_stack_ffffff6c,uVar10,uVar11,pcVar12,uVar13);
+      }
+      else {
+        *(undefined4 *)(param_1 + 0x2ca8c) = 0x180;
+        FUN_00503050(uVar2);
+      }
+    }
+    else {
+      *(undefined4 *)(param_1 + 0x2ca8c) = 0x4180;
+      FUN_00503050(uVar2);
+    }
+LAB_00502dc5:
+    cVar1 = FUN_00503c30(0x12);
+    if ((cVar1 != '\0') && (cVar1 = FUN_005038f0(0x12,local_28,0xd,local_70,200,1), cVar1 != '\0'))
+    {
+      *(uint *)(param_1 + 0x2caa4) = (uint)(local_22 == '\0');
+      if (0xf < local_44) {
+        uVar2 = local_44 + 1;
+        iVar3 = local_58[0];
+        if (0xfff < uVar2) {
+          iVar3 = *(int *)(local_58[0] + -4);
+          iVar6 = local_58[0] - iVar3;
+joined_r0x00502d48:
+          uVar2 = local_44 + 0x24;
+          if (0x1f < iVar6 - 4U) goto LAB_00502d86;
+        }
+LAB_00502d4a:
+        FUN_00515136(iVar3,uVar2);
+      }
+LAB_00502d54:
+      if (0xf < local_2c) {
+        uVar7 = local_2c + 1;
+        uVar2 = local_40[0];
+        if (0xfff < uVar7) {
+          uVar2 = *(uint *)(local_40[0] - 4);
+          uVar7 = local_2c + 0x24;
+          if (0x1f < (local_40[0] - uVar2) - 4) goto LAB_00502d86;
+        }
+        FUN_00515136(uVar2,uVar7);
+      }
+      ExceptionList = local_10;
+      return 1;
+    }
+  }
+  local_8 = local_8 & 0xffffff00;
+  if (0xf < local_44) {
+    uVar2 = local_44 + 1;
+    iVar3 = local_58[0];
+    if (0xfff < uVar2) {
+      iVar3 = *(int *)(local_58[0] + -4);
+      uVar2 = local_44 + 0x24;
+      if (0x1f < (local_58[0] - iVar3) - 4U) goto LAB_00502d86;
+    }
+    FUN_00515136(iVar3,uVar2);
+  }
+  local_8 = 0xffffffff;
+  if (0xf < local_2c) {
+    uVar7 = local_2c + 1;
+    uVar2 = local_40[0];
+    if (0xfff < uVar7) {
+      uVar2 = *(uint *)(local_40[0] - 4);
+      uVar7 = local_2c + 0x24;
+      if (0x1f < (local_40[0] - uVar2) - 4) {
+LAB_00502d86:
+                    /* WARNING: Subroutine does not return */
+        _invalid_parameter_noinfo_noreturn();
+      }
+    }
+    FUN_00515136(uVar2,uVar7);
+  }
+  local_30 = 0;
+  local_2c = 0xf;
+  local_40[0] = local_40[0] & 0xffffff00;
+LAB_00502ecb:
+  FUN_00503fb0();
+  ExceptionList = local_10;
+  return 0;
+}
+
+

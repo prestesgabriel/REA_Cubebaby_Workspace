@@ -1,0 +1,168 @@
+
+//#### FUNC 4fcd80 FUN_004fcd80 size=751
+// chamadores: FUN_004fd380 
+
+undefined4 __thiscall FUN_004fcd80(QString *param_1,QString *param_2)
+
+{
+  void *pvVar1;
+  int *piVar2;
+  bool bVar3;
+  uint uVar4;
+  int iVar5;
+  char *_Memory;
+  QString *pQVar6;
+  QString *pQVar7;
+  uint uVar8;
+  int *piVar9;
+  undefined4 uVar10;
+  uint unaff_EDI;
+  void *_Dst;
+  uint uVar11;
+  void *pvVar12;
+  int local_24 [2];
+  QString local_1c [4];
+  int local_18;
+  QString *local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_005475b7;
+  local_10 = ExceptionList;
+  uVar4 = DAT_00753a34 ^ (uint)(local_1c + 0x18);
+  ExceptionList = &local_10;
+  local_14 = param_1;
+  QFile::QFile((QFile *)local_24,param_2);
+  local_8 = 0;
+  QString::QString(local_1c);
+  local_8 = CONCAT31(local_8._1_3_,1);
+  uVar11 = 1;
+  bVar3 = QFile::open((QFile *)local_24);
+  if (!bVar3) {
+    QString::operator=(param_1,"Open file failed");
+    uVar10 = 0;
+    goto LAB_004fd047;
+  }
+  QIODevice::read((QIODevice *)local_24,(char *)(param_1 + 0xc),(ulonglong)uVar11 << 0x20);
+  uVar11 = 7;
+  pQVar6 = param_1 + 0x7c;
+  piVar2 = (int *)"Data Number";
+  do {
+    piVar9 = piVar2;
+    pQVar7 = pQVar6;
+    if (*(int *)pQVar7 != *piVar9) goto LAB_004fd01d;
+    bVar3 = 3 < uVar11;
+    uVar11 = uVar11 - 4;
+    pQVar6 = pQVar7 + 4;
+    piVar2 = piVar9 + 1;
+  } while (bVar3);
+  if ((*(short *)(pQVar7 + 4) == (short)piVar9[1]) && (pQVar7[6] == *(QString *)((int)piVar9 + 6)))
+  {
+    QFileDevice::seek((QFileDevice *)local_24,0x7b);
+    pQVar6 = param_1 + 4;
+    *(uint *)pQVar6 = 0;
+    QIODevice::read((QIODevice *)local_24,(char *)pQVar6,(ulonglong)uVar4 << 0x20);
+    QFileDevice::seek((QFileDevice *)local_24,0x7c);
+    QIODevice::read((QIODevice *)local_24,(char *)&local_18,(ulonglong)unaff_EDI << 0x20);
+    uVar4 = 0x4fce96;
+    iVar5 = FUN_004fcd10(local_24,0,0x7c);
+    if (local_18 == iVar5) {
+      pvVar12 = (void *)0x4fcece;
+      QFileDevice::seek((QFileDevice *)local_24,0x80);
+      pvVar1 = *(void **)(param_1 + 0x8c);
+      _Dst = *(void **)(param_1 + 0x90);
+      if (pvVar1 != *(void **)(param_1 + 0x90)) {
+        *(void **)(param_1 + 0x90) = pvVar1;
+        _Dst = pvVar1;
+      }
+      uVar11 = *(uint *)pQVar6;
+      if (uVar11 < 100) {
+        uVar8 = (int)_Dst - (int)pvVar1 >> 7;
+        if (uVar11 < uVar8) {
+          *(void **)(param_1 + 0x90) = (void *)(uVar11 * 0x80 + (int)pvVar1);
+        }
+        else if (uVar8 < uVar11) {
+          if ((uint)(*(int *)(param_1 + 0x94) - (int)pvVar1 >> 7) < uVar11) {
+            pvVar12 = (void *)0x4fcf1e;
+            FUN_004fcaf0(uVar11,(int)&param_2 + 3);
+          }
+          else {
+            iVar5 = uVar11 - uVar8;
+            if (iVar5 != 0) {
+              uVar4 = 0x4fcf32;
+              pvVar12 = _Dst;
+              memset(_Dst,0,iVar5 * 0x80);
+              _Dst = (void *)((int)_Dst + iVar5 * 0x80);
+            }
+            *(void **)(param_1 + 0x90) = _Dst;
+          }
+        }
+      }
+      uVar8 = 0;
+      uVar11 = 0;
+      if (*(int *)(local_14 + 4) != 0) {
+        iVar5 = 0;
+        do {
+          QIODevice::read((QIODevice *)local_24,(char *)(*(int *)(param_1 + 0x8c) + iVar5),
+                          (ulonglong)uVar4 << 0x20);
+          uVar8 = uVar8 + 1;
+          iVar5 = iVar5 + 0x80;
+          uVar11 = *(uint *)(local_14 + 4);
+        } while (uVar8 < uVar11);
+      }
+      uVar4 = 0;
+      if (uVar11 != 0) {
+        do {
+          uVar8 = (uVar4 + 1) * 0x80;
+          QFileDevice::seek((QFileDevice *)local_24,(ulonglong)(uVar8 + 0x7c));
+          QIODevice::read((QIODevice *)local_24,(char *)&local_18,ZEXT48(pvVar12) << 0x20);
+          pvVar12 = (void *)0x4fcfb1;
+          uVar11 = (**(code **)(local_24[0] + 0x3c))();
+          if (uVar8 < uVar11) {
+            _Memory = (char *)FUN_00515144(0x7c);
+            uVar11 = 0;
+            (**(code **)(local_24[0] + 0x40))(uVar8);
+            QIODevice::read((QIODevice *)local_24,_Memory,(ulonglong)uVar11 << 0x20);
+            iVar5 = FUN_00486d80(_Memory,0x7c);
+            free(_Memory);
+          }
+          else {
+            iVar5 = 0;
+          }
+          uVar4 = uVar4 + 1;
+          if (local_18 != iVar5) {
+            pQVar6 = (QString *)
+                     QString::asprintf((char *)&param_2,"Data%ul header checksum Error",uVar4);
+            param_1 = local_14;
+            goto LAB_004fcea7;
+          }
+        } while (uVar4 < *(uint *)(local_14 + 4));
+      }
+      goto LAB_004fd039;
+    }
+    param_2 = (QString *)&DAT_00750780;
+    pQVar6 = (QString *)&param_2;
+LAB_004fcea7:
+    QString::operator=(param_1,pQVar6);
+    QString::~QString((QString *)&param_2);
+    uVar10 = 0;
+  }
+  else {
+LAB_004fd01d:
+    param_2 = (QString *)&DAT_0075074c;
+    QString::operator=(param_1,(QString *)&param_2);
+    QString::~QString((QString *)&param_2);
+LAB_004fd039:
+    uVar10 = 1;
+  }
+  QFileDevice::close((QFileDevice *)local_24);
+LAB_004fd047:
+  QString::~QString(local_1c);
+  QFile::~QFile((QFile *)local_24);
+  ExceptionList = local_10;
+  return uVar10;
+}
+
+

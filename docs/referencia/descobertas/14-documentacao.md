@@ -27,3 +27,6 @@
 - **01/12** · `DECISÃO de Gabriel` · Item "Formato e checksums" do checklist antes de gravar firmware modificado dado por resolvido: o campo 0x81E6 não é conferido no boot (`descobertas/02`, 01/12) e o atualizador do CubeSuite não é usado para gravar
   - *Fonte:* conversa de 01/12
   - *Estado / como validar:* fechado; marcado no CLAUDE.md
+- **01/12** · `DECISÃO de Gabriel` · O projeto inteiro vai para o GitHub, no repositório privado atual, renomeado para `REA_Cubebaby_Workspace` (backups, dumps, arquivos da fabricante e decompilados incluídos), para trabalhar online com outras ferramentas e LLMs. A pasta do projeto passou a ser o próprio repositório git (antes era uma cópia filtrada em `C:\Users\prest\repos\REA_Cubebaby_Firmware`, agora obsoleta). O firmware para publicar irá num repositório separado e limpo, criado por Gabriel
+  - *Fonte:* conversa de 01/12; regras 6, 7 e 8 do CLAUDE.md, `.gitignore`, `.gitattributes`, `AGENTS.md`
+  - *Estado / como validar:* em vigor; o nome do repositório é trocado por Gabriel no site do GitHub (Settings → Repository name)

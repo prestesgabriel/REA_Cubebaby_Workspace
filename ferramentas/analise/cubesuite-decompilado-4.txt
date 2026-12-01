@@ -1,0 +1,636 @@
+
+//#### FUNC 500b60 FUN_00500b60 size=1621
+// chamadores: 0058dcb0 
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void __thiscall FUN_00500b60(QObject *param_1,uint param_2)
+
+{
+  QMessageLogger *this;
+  void *pvVar1;
+  char cVar2;
+  undefined1 uVar3;
+  undefined4 uVar4;
+  QVariant *this_00;
+  char *pcVar5;
+  CheckState CVar6;
+  int *piVar7;
+  int iVar8;
+  QString *pQVar9;
+  undefined4 uVar10;
+  QMessageLogger *this_01;
+  undefined4 uStack_54;
+  undefined4 uStack_50;
+  undefined4 uStack_4c;
+  undefined8 local_48;
+  QMessageLogger local_40 [4];
+  QVariant local_3c [16];
+  QString local_2c [4];
+  QString local_28 [4];
+  QString local_24 [4];
+  QObject *local_20;
+  QTypedArrayData<unsigned_short> *local_1c;
+  int local_18;
+  char local_11;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  pvVar1 = ExceptionList;
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_005489b5;
+  local_10 = ExceptionList;
+  iVar8 = *(int *)(param_2 + 0xc);
+  local_20 = param_1;
+  if (*(int *)(param_1 + 0x10c) == iVar8) {
+    if (*(int *)(param_1 + 0x108) != 0) {
+      ExceptionList = &local_10;
+      *(undefined4 *)(param_1 + 0x108) = 0;
+      if (param_1[0x105] != (QObject)0x0) {
+        FUN_004fe880();
+        ExceptionList = local_10;
+        return;
+      }
+    }
+    ExceptionList = pvVar1;
+    return;
+  }
+  if (*(int *)(param_1 + 0x110) != iVar8) {
+    if (*(int *)(param_1 + 0x114) != iVar8) {
+      return;
+    }
+    if (DAT_0075c7bc == '\0') {
+      return;
+    }
+    if (*(int *)(*(int *)(param_1 + 0x4c) + 0xc844) != 3) {
+      DAT_0075c7bc = '\0';
+      ExceptionList = &local_10;
+      cVar2 = FUN_00501f40();
+      if (cVar2 == '\0') {
+        thunk_FUN_00503fb0();
+        FUN_004872d0(10);
+        _DAT_0075c7b8 = 0;
+        (**(code **)(*(int *)param_1 + 200))(0);
+        pcVar5 = (char *)QMessageLogger::QMessageLogger
+                                   ((QMessageLogger *)&uStack_54,(char *)0x0,0,(char *)0x0);
+        QMessageLogger::debug(this_01,pcVar5);
+        ExceptionList = local_10;
+        return;
+      }
+      ExceptionList = local_10;
+      return;
+    }
+    ExceptionList = &local_10;
+    cVar2 = FUN_004febd0(DAT_00753a34 ^ (uint)(local_24 + 0x20));
+    if ((cVar2 != '\0') ||
+       (iVar8 = *(int *)(param_1 + 0x118), *(int *)(param_1 + 0x118) = iVar8 + 1, 2 < iVar8 + 1)) {
+      DAT_0075c7bc = '\0';
+      *(undefined4 *)(param_1 + 0x118) = 0;
+    }
+    if (*(int *)(*(int *)(param_1 + 0x4c) + 0xc844) == 3) {
+      ExceptionList = local_10;
+      return;
+    }
+    (**(code **)(*(int *)param_1 + 200))(1);
+    pcVar5 = (char *)QMessageLogger::QMessageLogger(local_40,(char *)0x0,0,(char *)0x0);
+    this = *(QMessageLogger **)(param_1 + 0x4c);
+    uStack_54 = *(undefined4 *)(this + 0x2ca78);
+    uStack_50 = *(undefined4 *)(this + 0x2ca7c);
+    uStack_4c = *(undefined4 *)(this + 0x2ca80);
+    local_48 = *(undefined8 *)(this + 0x2ca84);
+    QMessageLogger::debug(this,pcVar5);
+    ExceptionList = local_10;
+    return;
+  }
+  ExceptionList = &local_10;
+  QObject::killTimer(param_1,*(int *)(param_1 + 0x110));
+  *(undefined4 *)(param_1 + 0x110) = 0xffffffff;
+  if (*(int *)(param_1 + 0x124) != 1) {
+    if (*(int *)(param_1 + 0x124) != 2) {
+      ExceptionList = local_10;
+      return;
+    }
+    uVar4 = QVariant::QVariant((QVariant *)&uStack_50);
+    local_8 = 0xd;
+    local_1c = QString::fromAscii_helper("/Config/UpdateNotFinishedPath",0x1d);
+    local_8._0_1_ = 0xe;
+    this_00 = (QVariant *)FUN_00487a10(local_3c,&local_1c,uVar4);
+    piVar7 = &local_18;
+    local_8._0_1_ = 0xf;
+    QVariant::toString(this_00);
+    QVariant::~QVariant(local_3c);
+    QString::~QString((QString *)&local_1c);
+    local_8 = CONCAT31(local_8._1_3_,0x13);
+    QVariant::~QVariant((QVariant *)&uStack_50);
+    cVar2 = FUN_004878d0(&local_18,piVar7);
+    if (cVar2 == '\0') {
+      FUN_00486c20(
+                  "The last updating file is inexist, you need select a local update file, if you do not have, please contact the sales!"
+                  );
+      QString::~QString((QString *)&local_18);
+      ExceptionList = local_10;
+      return;
+    }
+    cVar2 = FUN_005013d0(&local_18,1);
+    param_2._3_1_ = cVar2;
+    if (cVar2 != '\0') {
+      FUN_00503050();
+      FUN_00501ba0();
+    }
+    pcVar5 = "Successful!";
+    if (param_2._3_1_ == '\0') {
+      pcVar5 = "Failed!";
+    }
+    FUN_00486c20(pcVar5);
+    QWidget::hide(*(QWidget **)(param_1 + 0x34));
+    *(undefined4 *)(param_1 + 0x50) = 3;
+    QString::~QString((QString *)&local_18);
+    ExceptionList = local_10;
+    return;
+  }
+  if (*(int *)(param_1 + 0x58) == *(int *)(param_1 + 0x5c)) {
+    ExceptionList = local_10;
+    return;
+  }
+  if (*(int *)(param_1 + 0x50) != 3) {
+    ExceptionList = local_10;
+    return;
+  }
+  param_2 = CONCAT13(1,(undefined3)param_2);
+  CVar6 = QCheckBox::checkState(*(QCheckBox **)(param_1 + 0x24));
+  if (CVar6 == 2) {
+    pcVar5 = (char *)&param_2;
+    piVar7 = (int *)QLineEdit::text(*(QLineEdit **)(param_1 + 0x20));
+    iVar8 = *(int *)(*piVar7 + 4);
+    QString::~QString((QString *)&param_2);
+    if (iVar8 != 0) {
+      uVar4 = QLineEdit::text(*(QLineEdit **)(param_1 + 0x20));
+      local_8 = 0;
+      uVar3 = FUN_005013d0(uVar4,0);
+      param_2 = CONCAT13(uVar3,(undefined3)param_2);
+      pQVar9 = local_24;
+      goto LAB_00500f6c;
+    }
+  }
+  else {
+    iVar8 = QComboBox::currentIndex(*(QComboBox **)(param_1 + 0x2c));
+    if (*(int *)(param_1 + 0x58) == *(int *)(param_1 + 0x5c)) {
+      ExceptionList = local_10;
+      return;
+    }
+    if (iVar8 == -1) {
+      ExceptionList = local_10;
+      return;
+    }
+    uVar4 = FUN_00486cd0(&local_1c);
+    local_8 = 1;
+    pQVar9 = (QString *)FUN_004f2790(local_24,uVar4,"~webfirmware.dat");
+    local_8 = CONCAT31(local_8._1_3_,2);
+    local_11 = QFile::exists(pQVar9);
+    QString::~QString(local_24);
+    local_8 = 0xffffffff;
+    QString::~QString((QString *)&local_1c);
+    if (local_11 == '\0') {
+      QByteArray::QByteArray((QByteArray *)&local_18);
+      local_1c = (QTypedArrayData<unsigned_short> *)&DAT_00750834;
+      local_8 = 4;
+      FUN_004f2720(local_24,&local_1c,*(int *)(param_1 + 0x58) + iVar8 * 4);
+      local_8._0_1_ = 6;
+      QString::~QString((QString *)&local_1c);
+      FUN_0050c870();
+      cVar2 = FUN_0050c730(local_24,&local_18);
+      if (cVar2 == '\0') {
+        FUN_00486c20("Download firmware failed !");
+        param_2 = param_2 & 0xffffff;
+      }
+      else {
+        uVar4 = *(undefined4 *)(local_18 + 4);
+        pcVar5 = QByteArray::data((QByteArray *)&local_18);
+        uVar10 = FUN_00486cd0(local_2c);
+        local_8._0_1_ = 7;
+        uVar10 = FUN_004f2790(local_28,uVar10,"~webfirmware.dat");
+        local_8._0_1_ = 8;
+        iVar8 = FUN_00487330(uVar10,pcVar5,uVar4);
+        QString::~QString(local_28);
+        local_8._0_1_ = 6;
+        QString::~QString(local_2c);
+        if (iVar8 == 0) {
+          param_1 = local_20;
+        }
+        else {
+          uVar4 = FUN_00486cd0(local_28);
+          local_8._0_1_ = 9;
+          uVar4 = FUN_004f2790(local_2c,uVar4,"~webfirmware.dat");
+          param_1 = local_20;
+          local_8._0_1_ = 10;
+          uVar3 = FUN_005013d0(uVar4,0);
+          param_2 = CONCAT13(uVar3,(undefined3)param_2);
+          QString::~QString(local_2c);
+          QString::~QString(local_28);
+        }
+      }
+      QString::~QString(local_24);
+      local_8 = 0xffffffff;
+      QByteArray::~QByteArray((QByteArray *)&local_18);
+    }
+    else {
+      uVar4 = FUN_00486cd0(local_28);
+      local_8 = 0xb;
+      uVar4 = FUN_004f2790(local_2c,uVar4,"~webfirmware.dat");
+      local_8 = CONCAT31(local_8._1_3_,0xc);
+      uVar3 = FUN_005013d0(uVar4,0);
+      param_2 = CONCAT13(uVar3,(undefined3)param_2);
+      QString::~QString(local_2c);
+      pQVar9 = local_28;
+LAB_00500f6c:
+      local_8 = 0xffffffff;
+      QString::~QString(pQVar9);
+    }
+    if ((param_1[0x104] != (QObject)0x0) && (param_1[0x105] != (QObject)0x0)) {
+      if (param_2._3_1_ == '\0') {
+        QWidget::hide(*(QWidget **)(param_1 + 0x40));
+        QWidget::show(*(QWidget **)(param_1 + 0x3c));
+        QWidget::hide(*(QWidget **)(param_1 + 0x34));
+        *(undefined4 *)(param_1 + 0x50) = 3;
+        ExceptionList = local_10;
+        return;
+      }
+      QWidget::hide(*(QWidget **)(param_1 + 0x3c));
+      QWidget::show(*(QWidget **)(param_1 + 0x40));
+      QWidget::hide(*(QWidget **)(param_1 + 0x34));
+      *(undefined4 *)(param_1 + 0x50) = 3;
+      ExceptionList = local_10;
+      return;
+    }
+    cVar2 = '\0';
+    if (param_2._3_1_ != '\0') {
+      FUN_00503050();
+      FUN_00501ba0();
+      cVar2 = param_2._3_1_;
+    }
+    iVar8 = *(int *)(param_1 + 0x4c);
+    uStack_54 = *(undefined4 *)(iVar8 + 0x2ca78);
+    uStack_50 = *(undefined4 *)(iVar8 + 0x2ca7c);
+    uStack_4c = *(undefined4 *)(iVar8 + 0x2ca80);
+    local_48 = *(undefined8 *)(iVar8 + 0x2ca84);
+    if (*(int *)(iVar8 + 0x2ca68) == 0x272a) goto LAB_00501056;
+    pcVar5 = "Successful!";
+    if (cVar2 == '\0') {
+      pcVar5 = "Failed!";
+    }
+  }
+  FUN_00486c20(pcVar5);
+LAB_00501056:
+  QWidget::hide(*(QWidget **)(param_1 + 0x34));
+  *(undefined4 *)(param_1 + 0x50) = 3;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+//#### FUNC 501a00 FUN_00501a00 size=416
+// chamadores: FUN_004fdcc0 FUN_004fe4a0 
+
+/* WARNING: Function: __security_check_cookie replaced with injection: security_check_cookie */
+
+void __fastcall FUN_00501a00(int param_1)
+
+{
+  char cVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  char *pcVar4;
+  QString *this;
+  QString local_28 [4];
+  QString local_24 [4];
+  undefined *local_20;
+  short local_1c [2];
+  char local_18;
+  char local_17;
+  char local_16;
+  char local_15;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_00548b2b;
+  local_10 = ExceptionList;
+  uVar2 = DAT_00753a34 ^ (uint)(local_1c + 0xc);
+  ExceptionList = &local_10;
+  local_14 = uVar2;
+  cVar1 = FUN_00502290(1,0xfffffff0,local_1c,8,0);
+  if (cVar1 == '\0') {
+    pcVar4 = "Read NAND ID failed!";
+  }
+  else {
+    if ((((local_18 == '\x12') && (local_17 == '4')) && (local_16 == 'V')) && (local_15 == 'x')) {
+      if (local_1c[0] == -0x2ae4) {
+        local_20 = &DAT_007509a8;
+        local_8 = 0;
+        uVar3 = FUN_00486cd0(local_28);
+        local_8._0_1_ = 1;
+        uVar3 = FUN_004f2720(local_24,uVar3,&local_20);
+        local_8 = CONCAT31(local_8._1_3_,2);
+        cVar1 = FUN_005013d0(uVar3,1);
+        QString::~QString(local_24);
+        this = local_28;
+      }
+      else {
+        local_20 = &DAT_007509e4;
+        local_8 = 3;
+        uVar3 = FUN_00486cd0(local_24);
+        local_8._0_1_ = 4;
+        uVar3 = FUN_004f2720(local_28,uVar3,&local_20);
+        local_8 = CONCAT31(local_8._1_3_,5);
+        cVar1 = FUN_005013d0(uVar3,1);
+        QString::~QString(local_28);
+        this = local_24;
+      }
+      QString::~QString(this);
+      local_8 = 0xffffffff;
+      QString::~QString((QString *)&local_20);
+      if (cVar1 != '\0') {
+        FUN_00503050();
+        FUN_00501ba0();
+      }
+      pcVar4 = "Successful!";
+      if (cVar1 == '\0') {
+        pcVar4 = "Failed!";
+      }
+      FUN_00486c20(pcVar4);
+      QWidget::hide(*(QWidget **)(param_1 + 0x34));
+      *(undefined4 *)(param_1 + 0x50) = 3;
+      ExceptionList = local_10;
+      return;
+    }
+    pcVar4 = "NAND ID check failed!";
+  }
+  FUN_00486c20(pcVar4,uVar2);
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+//#### FUNC 4fe880 FUN_004fe880 size=842
+// chamadores: FUN_00500b60 00511705 005117da 
+
+void __fastcall FUN_004fe880(int param_1)
+
+{
+  char cVar1;
+  uint uVar2;
+  CheckState CVar3;
+  int *piVar4;
+  undefined4 uVar5;
+  int iVar6;
+  QString *pQVar7;
+  undefined4 uVar8;
+  char *pcVar9;
+  code *pcVar10;
+  QString local_2c [4];
+  QString local_28 [4];
+  QString local_24 [4];
+  int local_20;
+  undefined *local_1c;
+  int local_18;
+  char local_12;
+  char local_11;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_00548411;
+  local_10 = ExceptionList;
+  uVar2 = DAT_00753a34 ^ (uint)(local_24 + 0x20);
+  if (*(int *)(param_1 + 0x50) != 3) {
+    return;
+  }
+  local_11 = '\x01';
+  ExceptionList = &local_10;
+  local_20 = param_1;
+  CVar3 = QCheckBox::checkState(*(QCheckBox **)(param_1 + 0x24));
+  if (CVar3 == 2) {
+    pcVar9 = (char *)local_24;
+    piVar4 = (int *)QLineEdit::text(*(QLineEdit **)(param_1 + 0x20));
+    iVar6 = *(int *)(*piVar4 + 4);
+    QString::~QString(local_24);
+    if (iVar6 != 0) {
+      uVar5 = QLineEdit::text(*(QLineEdit **)(param_1 + 0x20));
+      local_8 = 0;
+      local_11 = FUN_005013d0(uVar5,0);
+      pQVar7 = local_24;
+      goto LAB_004feaf7;
+    }
+LAB_004feb9f:
+    FUN_00486c20(pcVar9);
+  }
+  else {
+    iVar6 = QComboBox::currentIndex(*(QComboBox **)(param_1 + 0x2c));
+    if (*(int *)(param_1 + 0x58) == *(int *)(param_1 + 0x5c)) {
+      ExceptionList = local_10;
+      return;
+    }
+    if (iVar6 == -1) {
+      ExceptionList = local_10;
+      return;
+    }
+    uVar5 = FUN_00486cd0(&local_1c,uVar2);
+    local_8 = 1;
+    pQVar7 = (QString *)FUN_004f2790(local_24,uVar5,"~webfirmware.dat");
+    local_8 = CONCAT31(local_8._1_3_,2);
+    local_12 = QFile::exists(pQVar7);
+    QString::~QString(local_24);
+    local_8 = 0xffffffff;
+    QString::~QString((QString *)&local_1c);
+    if (local_12 == '\0') {
+      QByteArray::QByteArray((QByteArray *)&local_18);
+      local_1c = &DAT_00750834;
+      local_8 = 4;
+      FUN_004f2720(local_24,&local_1c,*(int *)(param_1 + 0x58) + iVar6 * 4);
+      local_8._0_1_ = 6;
+      QString::~QString((QString *)&local_1c);
+      FUN_0050c870();
+      cVar1 = FUN_0050c730(local_24,&local_18);
+      if (cVar1 == '\0') {
+        FUN_00486c20("Download firmware failed !");
+        local_11 = '\0';
+      }
+      else {
+        uVar5 = *(undefined4 *)(local_18 + 4);
+        pcVar9 = QByteArray::data((QByteArray *)&local_18);
+        uVar8 = FUN_00486cd0(local_2c);
+        local_8._0_1_ = 7;
+        uVar8 = FUN_004f2790(local_28,uVar8,"~webfirmware.dat");
+        local_8._0_1_ = 8;
+        iVar6 = FUN_00487330(uVar8,pcVar9,uVar5);
+        QString::~QString(local_28);
+        local_8._0_1_ = 6;
+        QString::~QString(local_2c);
+        if (iVar6 == 0) {
+          param_1 = local_20;
+        }
+        else {
+          uVar5 = FUN_00486cd0(local_28);
+          local_8._0_1_ = 9;
+          uVar5 = FUN_004f2790(local_2c,uVar5,"~webfirmware.dat");
+          param_1 = local_20;
+          local_8._0_1_ = 10;
+          local_11 = FUN_005013d0(uVar5,0);
+          QString::~QString(local_2c);
+          QString::~QString(local_28);
+        }
+      }
+      QString::~QString(local_24);
+      local_8 = 0xffffffff;
+      QByteArray::~QByteArray((QByteArray *)&local_18);
+    }
+    else {
+      uVar5 = FUN_00486cd0(local_28);
+      local_8 = 0xb;
+      uVar5 = FUN_004f2790(local_2c,uVar5,"~webfirmware.dat");
+      local_8 = CONCAT31(local_8._1_3_,0xc);
+      local_11 = FUN_005013d0(uVar5,0);
+      QString::~QString(local_2c);
+      pQVar7 = local_28;
+LAB_004feaf7:
+      local_8 = 0xffffffff;
+      QString::~QString(pQVar7);
+    }
+    pcVar10 = hide_exref;
+    if ((*(char *)(param_1 + 0x104) != '\0') && (*(char *)(param_1 + 0x105) != '\0')) {
+      if (local_11 == '\0') {
+        QWidget::hide(*(QWidget **)(param_1 + 0x40));
+        QWidget::show(*(QWidget **)(param_1 + 0x3c));
+      }
+      else {
+        QWidget::hide(*(QWidget **)(param_1 + 0x3c));
+        QWidget::show(*(QWidget **)(param_1 + 0x40));
+      }
+      goto LAB_004febad;
+    }
+    if (local_11 != '\0') {
+      FUN_00503050();
+      FUN_00501ba0();
+    }
+    if (*(int *)(*(int *)(param_1 + 0x4c) + 0x2ca68) != 0x272a) {
+      pcVar9 = "Successful!";
+      if (local_11 == '\0') {
+        pcVar9 = "Failed!";
+      }
+      goto LAB_004feb9f;
+    }
+  }
+  pcVar10 = hide_exref;
+LAB_004febad:
+  (*pcVar10)();
+  *(undefined4 *)(param_1 + 0x50) = 3;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+//#### FUNC 5011c0 FUN_005011c0 size=506
+// chamadores: FUN_005013d0 
+
+undefined4 __thiscall FUN_005011c0(int param_1,int param_2,int param_3,uint param_4)
+
+{
+  uint uVar1;
+  int iVar2;
+  char cVar3;
+  int iVar4;
+  QString *this;
+  uint uVar5;
+  undefined4 uVar6;
+  int *local_28;
+  uint local_1c;
+  QString local_18 [8];
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_00548a11;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_0050bf30(DAT_00753a34 ^ (uint)(local_18 + 0x14));
+  local_8 = 0;
+  cVar3 = FUN_0050c140(param_2);
+  uVar5 = param_4;
+  if (cVar3 == '\0') {
+    QString::QString((QString *)&param_3,local_18);
+    local_8 = CONCAT31(local_8._1_3_,1);
+    FUN_00486bb0(&param_3);
+    QString::~QString((QString *)&param_3);
+    FUN_0050bfd0();
+    ExceptionList = local_10;
+    return 0;
+  }
+  if (local_1c < param_4) {
+    FUN_00486c20("Space not enough !");
+    FUN_0050bfd0();
+    ExceptionList = local_10;
+    return 0;
+  }
+  local_8 = 0xffffffff;
+  param_4 = local_28[1];
+  uVar1 = local_28[2];
+  param_2 = *local_28;
+  FUN_0050bfd0();
+  iVar2 = param_4;
+  if ((param_2 == 1) || (uVar5 <= uVar1)) {
+LAB_005012b2:
+    iVar4 = FUN_00502560(param_2,iVar2,param_3,uVar5,param_1);
+  }
+  else {
+    iVar4 = FUN_00502560(param_2,uVar1 + param_4,param_3 + uVar1,uVar5 - uVar1,param_1);
+    if (iVar4 == 1) {
+      uVar5 = uVar1;
+      goto LAB_005012b2;
+    }
+  }
+  switch(iVar4) {
+  case 0:
+    QProgressBar::setValue(*(QProgressBar **)(param_1 + 0x34),100);
+    uVar6 = 0xffffffff;
+    QMetaObject::tr((QMetaObject *)&PTR_DAT_006f2058,(char *)&param_3,"Write data failed !",0);
+    local_8 = 2;
+    FUN_00486bb0(&param_3,uVar6);
+    this = (QString *)&param_3;
+    break;
+  case 1:
+    QProgressBar::setValue(*(QProgressBar **)(param_1 + 0x34),100);
+    ExceptionList = local_10;
+    return 1;
+  default:
+    goto switchD_005012ca_caseD_2;
+  case 3:
+    QProgressBar::setValue(*(QProgressBar **)(param_1 + 0x34),100);
+    uVar6 = 0xffffffff;
+    QMetaObject::tr((QMetaObject *)&PTR_DAT_006f2058,(char *)&param_3,"Verify data failed",0);
+    local_8 = 3;
+    FUN_00486bb0(&param_3,uVar6);
+    this = (QString *)&param_3;
+    break;
+  case 4:
+    QProgressBar::setValue(*(QProgressBar **)(param_1 + 0x34),100);
+    uVar6 = 0xffffffff;
+    QMetaObject::tr((QMetaObject *)&PTR_DAT_006f2058,(char *)&param_2,"Write data timeout !",0);
+    local_8 = 4;
+    FUN_00486bb0(&param_2,uVar6);
+    this = (QString *)&param_2;
+  }
+  QString::~QString(this);
+switchD_005012ca_caseD_2:
+  ExceptionList = local_10;
+  return 0;
+}
+
+

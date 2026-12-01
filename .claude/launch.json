@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "editor-cube-baby",
+      "runtimeExecutable": "C:/Users/prest/tools/node/node.exe",
+      "runtimeArgs": ["ferramentas/editor/servidor.js"],
+      "port": 8765
+    }
+  ]
+}

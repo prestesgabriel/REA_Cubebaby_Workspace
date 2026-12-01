@@ -1,31 +1,10 @@
-# Nada da fabricante nem extraído do pedal entra no repositório (regra 6 do CLAUDE.md)
-backup/
-firmwares*/
-relatorios/
-*.bin
-*.up
-*.upd2
-*.dat
-*.exe
-*.zip
-*.pdf
-*.wav
-ferramentas/analise/decompilado-*
-ferramentas/analise/*decompilado*.txt
-ferramentas/analise/ins-*.txt
-ferramentas/analise/instrucoes-*.txt
-ferramentas/editor/design-studio-*.html
-.claude/
-# saidas de compilacao do firmware novo
-*.o
-*.elf
-# saidas do patch.js (firmware modificado = derivado do .up da fabricante)
-ferramentas/firmware-novo/saidas/
-# decompilados antigos, somas derivadas do .up e versao velha do Studio (fora do repositorio)
-ferramentas/analise/obsoletos/decompilado*
-ferramentas/analise/somas16-up-por-bloco.txt
-ferramentas/editor/studio-v1.html
-
-# motor de amp: audios, medicoes e executaveis gerados no PC
-ferramentas/firmware-novo/motor/saidas/
-*.exe
+# Repositório PRIVADO de trabalho (REA_Cubebaby_Workspace): entra o projeto inteiro,
+# inclusive backups, dumps, .up/.bin da fabricante e decompilados (decisão de Gabriel, 01/12/2026).
+# NUNCA tornar este repositório público. O firmware para publicar vai num repositório separado e limpo.
+# Fica de fora só lixo do sistema e de ferramentas:
+desktop.ini
+Thumbs.db
+.DS_Store
+~$*
+*.tmp
+node_modules/

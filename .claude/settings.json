@@ -1,0 +1,17 @@
+{
+  "enabledPlugins": {},
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/prest/tools/node/node.exe",
+            "args": ["${CLAUDE_PROJECT_DIR}/ferramentas/testes/checar-docs.js", "--hook"]
+          }
+        ]
+      }
+    ]
+  }
+}

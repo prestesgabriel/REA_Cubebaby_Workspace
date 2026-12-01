@@ -1,0 +1,18 @@
+Backup antes do teste de recuperação (regravar o firmware de fábrica cubebaby_A_20220706.up pelo CubeSuite)
+Data: 2026-11-29 08:06-08:08. Tudo lido do pedal 2 vezes (área 0x60000-0x80000: 2 leituras com 0 B diferentes; IRs = backup 20261129-080816).
+
+Arquivos (hashes em SHA256.txt):
+- area_dados_0x60000-0x80000.bin  área de dados inteira (9 amps, 9 IRs, presets, sistema)
+- amp0_setor_0x60000.bin          TYPE 1 com o Bass/Presence salvo por Gabriel (difere da fábrica em 37 B: filtros de entrada/saída)
+- ir0..ir8_setor_*.bin            os 9 slots de IR do pedal (todos os 8 primeiros diferem dos de fábrica do .up)
+- presets_setor_0x72000.bin       registro de presets (28 registros; o último = banco atual)
+- banco_ABC_48B.bin               banco atual A/B/C (= último registro do setor 0x72000)
+
+O que a atualização deve trocar pelos de fábrica (comparação com o .up): amp 0, IR 0-7 e o setor de presets 0x72000.
+Amps 1-8, IR 8 e setores 0x73000-0x7B218 já são iguais ao .up.
+
+Restauração depois (cada uma só com OK de Gabriel; ferramentas já validadas no pedal):
+  cd ferramentas
+  powershell -File cube-write-sector.ps1 -Kind amp -N 0 -File ..\backup\pre-atualizacao-20261129\amp0_setor_0x60000.bin -Send -Confirm "GRAVAR amp 0"
+  powershell -File cube-write-sector.ps1 -Kind ir  -N 0 -File ..\backup\pre-atualizacao-20261129\ir0_setor_0x69000.bin -Send -Confirm "GRAVAR ir 0"   (repetir 1..7 com o arquivo do slot)
+  powershell -File cube-restore-bank.ps1 -File ..\backup\pre-atualizacao-20261129\banco_ABC_48B.bin -Send -Confirm "GRAVAR presets"

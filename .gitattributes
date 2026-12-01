@@ -1,0 +1,14 @@
+# Binários: sem conversão de fim de linha e sem diff de texto
+*.bin binary
+*.up binary
+*.upd2 binary
+*.dat binary
+*.exe binary
+*.zip binary
+*.pdf binary
+*.wav binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.o binary
+*.elf binary

@@ -1,0 +1,17 @@
+Patch: motor Twin LEVE (48 kHz, sem sobreamostragem): parte fria na flash 0x50000, sem gancho e sem RAM própria; a parte quente vai na RAM pelo cube-twin-ram.ps1
+Gerado em: 2026-12-01T02:00:38.359Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\firmwares-zip-20261128\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 4993086c2b49008c92bd66257bddcf3a0e71a2a633952eddee3456e4ce7e2512
+Código: 4236 B em 0xC50000 (arquivo 0x50100), SHA256 a13024dee3a75de2
+Símbolos: cadeia = 0xC509FA, coef_exp.constprop.0 = 0xC5055C, leve_controle = 0xC501B4, leve_iniciar = 0xC502F8, leve_knobs = 0xC50028, lv_coef.constprop.0 = 0xC50000, motor_iniciar = 0xC50C16, motor_knobs = 0xC50BB8, motor_knobs_ja = 0xC50BF4, motor_processar = 0xC50CEC, motor_taper = 0xC50594, mt_db = 0xC50584, mt_exp2 = 0xC5053E, mt_exp2.part.0 = 0xC50468, triodo = 0xC504FC, ts_amostra = 0xC5097C, ts_analogico = 0xC505F4, ts_atualizar = 0xC50920, ts_preparar = 0xC50824
+Ganchos:
+  nenhum
+CRC CONFIG (0x14): 0xACDE -> 0x282B
+Bytes mudados: 4066 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (2):
+  flash 0x50000: setor_50000.bin  CRC-16 0x6B1B  SHA256 098aff5999e75044
+  flash 0x51000: setor_51000.bin  CRC-16 0xC765  SHA256 3e6fe0238006238c
+RAM do código: nenhuma
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion
