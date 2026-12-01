@@ -31,22 +31,25 @@ button,input,select,summary{transition:background-color .16s var(--ease),border-
 .btn.small{min-height:30px;padding:3px 10px;font-size:13px}
 
 /* topo: linha 1 = app e arquivos; linha 2 = o que se usa tocando */
-.top{--side:max(16px,calc((100% - 1148px)/2));display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 0 0;background:var(--rail);border-bottom:1px solid var(--line)}
-.brand b{display:block;font:700 22px/1 var(--display)}.brand small{color:var(--mute);font-size:13px}
-.conn{display:flex;align-items:center;gap:10px}
-.status{font-size:13px;color:var(--demo);display:flex;align-items:center;gap:7px;max-width:230px}
+.top{--side:max(16px,calc((100% - 1148px)/2));display:flex;flex-wrap:wrap;background:var(--rail);border-bottom:1px solid var(--line)}
+.topo{width:100%;max-width:1180px;min-height:68px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px}
+.brand{font:700 26px/1 var(--display);white-space:nowrap}
+.acoes{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.conn{display:flex;align-items:center;gap:12px}
+.sep{width:1px;height:28px;background:var(--line)}
+.status{font-size:13px;color:var(--demo);display:flex;align-items:center;gap:8px;max-width:260px}
 .status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .status.on{color:var(--ok)}
-.actions{display:flex;gap:6px;margin-left:auto}.actions .btn{padding-inline:11px;font-size:14px}.actions .btn.primary{order:1}
-.cfg{position:relative;order:2;flex:none}.actions .btn.gear{display:grid;place-items:center;width:44px;height:100%;min-height:38px;padding:0}
+.conn .btn,.actions .btn{height:44px}
+.actions{display:flex;align-items:center;gap:8px}.actions .btn{padding-inline:16px}.actions .btn.primary{font-weight:600}
+.cfg{position:relative;flex:none}.actions .btn.gear{display:grid;place-items:center;width:44px;padding:0;background:transparent}.actions .btn.gear:hover{background:var(--raise)}
 .gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.gear[aria-expanded=true]{border-color:var(--ink)}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(290px,calc(100vw - 20px));padding:6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;box-shadow:0 12px 28px oklch(8% .005 262 / .55)}
 .menu button{display:block;width:100%;min-height:48px;padding:8px 10px;text-align:left;background:none;border:0;border-radius:5px;cursor:pointer}
 .menu button[hidden]{display:none}.menu button:hover:not(:disabled){background:var(--raise)}.menu button:disabled{cursor:not-allowed}.menu button:disabled b{opacity:.45}
 .menu b{display:block;font-weight:600;font-size:14px}.menu small{display:block;margin-top:2px;color:var(--mute);font-size:12px;line-height:1.35}
 #factoryDlg h2{margin:0 0 10px;font:700 22px var(--display)}#factoryDlg p+p{margin-top:10px}
-.brand{margin-left:var(--side)}.actions{margin-right:var(--side)}
-.playbar{flex-basis:100%;min-width:0;display:flex;align-items:center;gap:14px;margin-top:2px;padding:10px var(--side);border-top:1px solid var(--line);background:var(--panel)}
+.playbar{flex-basis:100%;min-width:0;display:flex;align-items:center;gap:14px;padding:10px var(--side);border-top:1px solid var(--line);background:var(--panel)}
 .modes,.presets{display:flex;gap:4px;flex:none}
 .modes{background:var(--well);border:1px solid var(--line);border-radius:7px;padding:3px}
 .modes button{background:none;border:0;border-radius:5px;min-height:36px;padding:0 15px;cursor:pointer;font:700 17px var(--display);color:var(--mute)}
@@ -66,6 +69,7 @@ button,input,select,summary{transition:background-color .16s var(--ease),border-
 .level b{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:3px}
 
 main{max-width:1180px;margin:0 auto;padding:12px 16px 16px}
+.modenote:empty{display:none}
 .modenote{color:var(--mute);font-size:13px;text-align:center;margin:0 auto 10px;text-wrap:balance}
 .modenote.warn{width:fit-content;max-width:100%;color:var(--demo);background:oklch(30% .045 82);border-radius:6px;padding:6px 14px}
 
@@ -121,6 +125,27 @@ main{max-width:1180px;margin:0 auto;padding:12px 16px 16px}
 .dd select{cursor:pointer;text-align-last:center}
 .dd select:hover,.dd input:hover{border-color:var(--c,var(--mute))}
 
+/* listas suspensas proprias (redesign 2026-12-01) */
+.sel{position:relative}
+.sel .gat{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:44px;padding:0 12px;background:var(--well);color:var(--ink);border:1px solid var(--edge);border-radius:6px;font-size:15px;text-align:left;cursor:pointer}
+.sel .gat:hover,.sel.aberto .gat{border-color:var(--c,var(--amp));background:oklch(19% .01 262)}
+.gat .seta-campo{flex:none;transition:transform .18s var(--ease)}.sel.aberto .seta-campo{transform:rotate(180deg)}
+.pop,.sub .caixa{padding:6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;box-shadow:0 12px 28px oklch(8% .005 262 / .55)}
+.pop{position:absolute;top:100%;left:0;right:0;min-width:180px;z-index:15;margin-top:4px;animation:cair .18s var(--ease)}
+.grp{position:relative}
+.sub{position:absolute;top:-7px;left:100%;width:270px;padding-left:10px;animation:lado .18s var(--ease)}
+.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;background:transparent;color:var(--ink);border:0;border-radius:5px;font-size:15px;text-align:left;cursor:pointer;transition:background-color .15s var(--ease),transform .1s var(--ease)}
+.mi:hover,.mi[aria-expanded=true]{background:oklch(34% .018 262)}.mi:active{transform:translateY(1px)}.mi:focus-visible,.gat:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.mi[aria-pressed=true]{background:color-mix(in oklch,var(--c,var(--amp)) 28%,transparent)}.mi[aria-pressed=true]:hover{background:color-mix(in oklch,var(--c,var(--amp)) 40%,transparent)}
+.mi .tx{flex:1}.mi .num{width:14px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}.mi.pai{font-weight:600}
+.mi .seta{flex:none;transition:transform .15s var(--ease)}.mi:hover .seta,.mi[aria-expanded=true] .seta{transform:translateX(3px)}
+.mi .ponto{width:8px;height:8px;border-radius:50%;background:var(--c,var(--amp))}
+.mi .ok{flex:none}.mi[aria-pressed=false] .ok{display:none}
+@keyframes cair{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes lado{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.ficha{display:grid;gap:10px;font-size:14px}.ficha small{display:block;font-size:12px;color:var(--mute)}.ficha b{font-weight:600}
+#saveDestBox{display:block}#saveDlg .pop{position:static}
+
 .knobs{display:flex;flex-wrap:wrap;gap:20px 30px;justify-content:center}
 .knob{width:96px;text-align:center;user-select:none}
 .dial{width:78px;height:78px;margin:0 auto;touch-action:none;cursor:ns-resize;border-radius:50%}
@@ -156,13 +181,14 @@ dialog::backdrop{background:oklch(8% .005 262 / .76)}dialog>div{display:flex;fle
 
 @media(max-width:1100px){.playbar{flex-wrap:wrap;justify-content:center}.levels{order:3;flex-basis:100%;justify-content:center}}
 @media(max-width:900px){.chain{--art:84px}
- .module{grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:18px}.params{padding-left:18px}
+ .module{grid-template-columns:minmax(0,1fr);gap:16px}.params{border-left:0;padding:16px 0 0;border-top:1px solid var(--line)}
 .playbar{flex-wrap:wrap;justify-content:center}#presetName{order:1;flex:1 1 240px}.master{order:2}}
 @media(max-width:760px){
- .top{--side:10px;padding-top:10px;gap:8px 10px}
- .conn{margin-inline:var(--side)}.brand{margin-right:var(--side)}
- .brand{flex:1 0 auto}.brand small{display:none}.conn{gap:8px}.status{max-width:120px;line-height:1.2}
- .actions{order:0;margin:0;width:100%;padding-inline:var(--side);flex-wrap:wrap}.actions .btn{flex:1;white-space:nowrap;padding:6px 8px}.actions .btn.primary{order:-1;flex:1.5 1 150px}
+ .top{--side:10px}
+ .topo{padding:10px;gap:10px}
+ .acoes{width:100%;flex-direction:column;align-items:stretch;gap:8px}
+ .conn{justify-content:space-between}.sep{display:none}
+ .actions .btn.primary{flex:1}
  .playbar{gap:8px 10px;padding-block:8px;justify-content:space-between}
  .modes button{padding:0 12px}.presets button{width:44px;height:42px}
  #presetName{flex:1 1 130px;font-size:18px;height:42px;padding:0 10px}
@@ -179,7 +205,9 @@ dialog::backdrop{background:oklch(8% .005 262 / .76)}dialog>div{display:flex;fle
  .dd select,.dd input,#presetName{font-size:16px}
 }
 @media(pointer:coarse){.btn{min-height:44px}.btn.small{min-height:36px}.foot,.modes button{min-height:44px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:900px){.sub{position:static;width:auto;padding:2px 0 4px 12px}.mi[aria-expanded=true] .seta{transform:rotate(90deg)}}
+@media(max-width:760px){.row label{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style>
 /* complementos do projeto (design de Gabriel acima) */
@@ -217,20 +245,25 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 </head>
 <body>
 <header class="top">
-  <div class="brand"><b>Cube Baby Studio</b><small>editor não oficial</small></div>
-  <div class="conn"><button id="btnConnect" class="btn">Conectar pedal</button><span id="status" class="status" role="status">Sem pedal</span></div>
+  <div class="topo">
+  <h1 class="brand">Cube Baby Studio</h1>
+  <div class="acoes">
+  <div class="conn"><span id="status" class="status" role="status">Sem pedal</span><button id="btnConnect" class="btn">Conectar pedal</button></div>
+  <span class="sep" aria-hidden="true"></span>
   <div class="actions">
     <button class="btn primary" id="btnSave">Salvar no preset…</button>
     <div class="cfg">
       <button class="btn gear" id="btnMenu" aria-label="Configurações" title="Configurações" aria-expanded="false" aria-controls="cfgMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
         <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
-        <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
+
         <button id="btnFactory"><b>Restaurar de fábrica</b><small>Volta A, B e C aos valores de fábrica (os mesmos do reset do CubeSuite)</small></button>
         <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
         <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
       </div>
     </div>
+  </div>
+  </div>
   </div>
   <div class="playbar">
     <div class="modes" id="modeSel" role="radiogroup" aria-label="Modo do pedal"></div>
@@ -265,7 +298,7 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
   <pre id="fwLog" class="fwpre fwlog" aria-live="polite" aria-label="Registro"></pre>
   <div><button class="btn" id="fwFechar">Fechar</button></div></dialog>
 <dialog id="saveDlg" aria-labelledby="saveTitle"><h2 id="saveTitle">Salvar ajustes no preset</h2>
-  <label class="dd"><span>Preset de destino</span><select id="saveDest"></select></label>
+  <span id="saveDestBox"></span>
   <label class="dd"><span>Nome do preset (fica só no editor)</span><input id="saveName" maxlength="28"></label>
   <p id="saveInfo"></p><div><button class="btn" id="saveNo">Cancelar</button><button class="btn primary" id="saveYes">Continuar</button></div></dialog>
 <div id="toast" role="alert"></div>
@@ -284,7 +317,20 @@ const FIELDS = ['type', 'gain', 'tone', 'reverb', 'feedback', 'volume', 'time', 
 const MAX = Object.fromEntries(FIELDS.map((f, i) => [f, P.LIMITES[i]]));
 /* Nomes do manual Sinco (RELATO); 4ª posição = TYPE 4 = amp 3 do firmware VERIFICADA de ouvido. */
 const AMPS = [['US Gold 50 B', 'od'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
-const KIND = { clean: 'Clean', od: 'Crunch', dist: 'Distorção' };
+const KIND = { clean: 'Clean', od: 'Crunch', dist: 'Hi-Gain' };
+/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Nenhuma está confirmada
+   (RELATO/SUPOSIÇÃO, ver "Nomes dos amps" em docs/referencia/estado-atual/dsp-amps-ir-efeitos.md); não é análise do som do pedal. */
+const FICHAS = [
+  ['Friedman de 50 W', 'Crunch britânico moderno: graves firmes e médios presentes.'],
+  ['Um Marshall (modelo não identificado)', 'Limpo britânico, com médios presentes e brilho.'],
+  ['Mesa/Boogie Mark III', 'Limpo encorpado, com agudos claros.'],
+  ['Koch Powertone', 'Distorção encorpada, com bastante sustain.'],
+  ['Koch Powertone', 'Limpo cheio e quente.'],
+  ['Friedman BE-100', 'Limpo com corpo e brilho.'],
+  ['Mesa/Boogie JP-2C, assinatura de John Petrucci', 'Alto ganho, com graves firmes e médios focados.'],
+  ['Mesa/Boogie JP-2C, assinatura de John Petrucci', 'Alto ganho, com graves firmes e médios focados. Bom para bases pesadas e solos com sustain.'],
+  ['Diezel Hagen', 'Limpo definido, com graves firmes e agudos claros.']];
+const fichaAmp = (t) => el('div', { class: 'ficha' }, el('div', {}, el('small', {}, 'Baseado em (provável, não confirmado)'), el('b', {}, FICHAS[t][0])), el('div', {}, el('small', {}, 'Perfil de timbre (esperado pela referência)'), el('span', {}, FICHAS[t][1])));
 /* presets de fábrica (reset do CubeSuite, registro 0 e 25 do setor 0x72000, VERIFICADO) */
 const FABRICA = [[7, 7, 9, 5, 0x34, 0x41, 0x14, 0x1e, 7, 4, 1, 1, 1, 0, 0, 0], [4, 2, 5, 5, 0x2c, 0x46, 0x17, 0x1e, 7, 5, 1, 1, 1, 0, 0, 0], [1, 7, 7, 5, 0x34, 0x6f, 0x14, 0x0c, 5, 2, 1, 1, 1, 0, 0, 0]];
 const fromBytes = (b, name) => { const p = { name, livres: [b[13] || 0, b[14] || 0, b[15] || 0] }; FIELDS.forEach((f, i) => p[f] = b[i]); return p; };
@@ -436,7 +482,7 @@ function showConn() {
   const s = $('#status'); s.className = 'status' + (conectado() ? ' on' : '');
   s.textContent = conectado() ? 'Conectado' + (state.pedal ? ' · ' + nomeModo(state.pedal) : '') : 'Sem pedal';
   $('#btnConnect').textContent = conectado() ? 'Desconectar' : 'Conectar pedal';
-  $('#btnBackup').disabled = !bankBackup; $('#btnRestore').hidden = !bankBackup || !conectado();
+  $('#btnBackup').disabled = !bankBackup;
   $('#backupHint').textContent = bankBackup ? 'Os 3 presets salvos lidos ao conectar (sem os IRs)' : 'Conecte o pedal para baixar';
 }
 async function busy(fn) { if (working) { toast('Aguarde a operação atual terminar.', true); return; } working = true; document.body.setAttribute('aria-busy', 'true'); try { await run(fn); } catch (e) { fail(e); } finally { working = false; document.body.removeAttribute('aria-busy'); } }
@@ -580,10 +626,57 @@ function drawChain() {
 }
 
 /* ---------- painéis (layout do design) ---------- */
-function dropdown(label, groups, value, pick) {
-  const opt = ([v, t]) => { const o = el('option', { value: v }, t); o.selected = String(v) === String(value); return o; };
-  const sel = el('select', { 'data-k': 'dd', onchange: (ev) => { pick(ev.target.value); render(); $('[data-k=dd]')?.focus({ preventScroll: true }); } }, ...groups.flatMap(([g, items]) => g ? [el('optgroup', { label: g }, ...items.map(opt))] : items.map(opt)));
-  return el('label', { class: 'dd' }, el('span', {}, label), sel);
+/* Lista suspensa própria. grupos = [[nome|null, [[valor, texto, número?, textoNaLista?]]]]; com nome, cada grupo abre um submenu. */
+let editorPendente = false;
+const listasAbertas = new Set();
+document.addEventListener('pointerdown', (ev) => { for (const l of [...listasAbertas]) if (!l.box.contains(ev.target) || !l.box.isConnected) l.fechar(); });
+const ICONE = { campo: '<svg class="seta-campo" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l5 5 5-5"/></svg>',
+  lado: '<svg class="seta" aria-hidden="true" width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 1.5L6.5 6l-5 4.5"/></svg>',
+  ok: '<svg class="ok" aria-hidden="true" width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 5.5L5 9l7.5-7.5"/></svg>' };
+function dropdown(label, groups, value, pick, { key = 'dd', redesenhar = true } = {}) {
+  const todos = groups.flatMap(([, itens]) => itens), igualA = (v) => String(v) === String(value);
+  const atual = todos.find(([v]) => igualA(v)) || todos[0];
+  const gat = el('button', { type: 'button', class: 'gat', 'data-k': key, 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': label + ': ' + atual[1] }, el('span', {}, atual[1]));
+  gat.insertAdjacentHTML('beforeend', ICONE.campo);
+  const painel = el('div', { class: 'pop', role: 'group', 'aria-label': label, hidden: '' });
+  const box = el('div', { class: 'dd sel' }, el('span', {}, label), gat, painel);
+  let tFechar = 0, tGrupo = 0;
+  const abrirGrupo = (g) => { clearTimeout(tGrupo); for (const x of painel.querySelectorAll('.grp')) { x.querySelector('.sub').hidden = x !== g; x.querySelector('[data-nivel=grupo]').setAttribute('aria-expanded', String(x === g)); } };
+  const lista = { box, fechar() { clearTimeout(tFechar); clearTimeout(tGrupo); listasAbertas.delete(lista); if (painel.hidden) return; painel.hidden = true; abrirGrupo(null); box.classList.remove('aberto'); gat.setAttribute('aria-expanded', 'false');
+    if (editorPendente) { editorPendente = false; setTimeout(drawEditor); } } };
+  const abrir = () => { painel.hidden = false; box.classList.add('aberto'); gat.setAttribute('aria-expanded', 'true'); listasAbertas.add(lista); };
+  const item = ([v, texto, numero, curto]) => { const b = el('button', { type: 'button', class: 'mi', 'data-nivel': 'item', 'aria-pressed': String(igualA(v)), onclick: () => { const adiado = editorPendente; editorPendente = false; lista.fechar(); pick(v);
+        if (redesenhar) { render(); $('[data-k="' + key + '"]')?.focus({ preventScroll: true }); } else if (adiado) drawEditor(); } },
+      numero != null ? el('span', { class: 'num' }, String(numero)) : null, el('span', { class: 'tx' }, curto ?? texto)); b.insertAdjacentHTML('beforeend', ICONE.ok); return b; };
+  for (const [nome, itens] of groups) {
+    if (!nome) { painel.append(...itens.map(item)); continue; }
+    const pai = el('button', { type: 'button', class: 'mi pai', 'data-nivel': 'grupo', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, el('span', { class: 'tx' }, nome), itens.some(([v]) => igualA(v)) ? el('span', { class: 'ponto', role: 'img', 'aria-label': 'contém o item escolhido' }) : null);
+    pai.insertAdjacentHTML('beforeend', ICONE.lado);
+    const sub = el('div', { class: 'sub', hidden: '' }, el('div', { class: 'caixa', role: 'group', 'aria-label': nome }, ...itens.map(item)));
+    const g = el('div', { class: 'grp' }, pai, sub);
+    pai.onclick = pai.onfocus = () => abrirGrupo(g);
+    /* pequena espera ao trocar de grupo: não muda o submenu quando o mouse vai na diagonal até um item */
+    g.onpointerenter = (ev) => { if (ev.pointerType !== 'mouse') return; clearTimeout(tGrupo); tGrupo = setTimeout(() => abrirGrupo(g), painel.querySelector('.sub:not([hidden])') ? 140 : 0); };
+    sub.onpointerenter = () => clearTimeout(tGrupo);
+    painel.append(g);
+  }
+  gat.onclick = () => (painel.hidden ? abrir() : lista.fechar());
+  box.onpointerenter = () => clearTimeout(tFechar);
+  box.onpointerleave = (ev) => { if (ev.pointerType !== 'mouse') return; clearTimeout(tFechar); tFechar = setTimeout(lista.fechar, 300); };
+  box.onkeydown = (ev) => {
+    if (ev.key === 'Escape') { if (painel.hidden) return; ev.preventDefault(); ev.stopPropagation(); gat.focus(); lista.fechar(); return; }
+    if (ev.key === 'Tab') { lista.fechar(); return; }
+    if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ev.key)) return;
+    const nivel = ev.target.dataset.nivel;
+    if (!nivel) { if (ev.key !== 'ArrowDown') return; ev.preventDefault(); abrir(); painel.querySelector('[data-nivel]')?.focus(); return; }
+    ev.preventDefault();
+    const grp = ev.target.closest('.grp');
+    if (ev.key === 'ArrowRight') { if (nivel === 'grupo') grp.querySelector('.sub [data-nivel=item]')?.focus(); return; }
+    if (ev.key === 'ArrowLeft') { if (nivel === 'item' && grp) grp.querySelector('[data-nivel=grupo]').focus(); return; }
+    const area = nivel === 'item' && grp ? grp : painel, itens = [...area.querySelectorAll('[data-nivel=' + nivel + ']')], i = itens.indexOf(ev.target);
+    itens[ev.key === 'Home' ? 0 : ev.key === 'End' ? itens.length - 1 : (i + (ev.key === 'ArrowDown' ? 1 : -1) + itens.length) % itens.length]?.focus();
+  };
+  return box;
 }
 function paintPower(box) { const on = BLOCKS.find((b) => b.id === state.block).on(cur()); box.querySelector('button').setAttribute('aria-checked', String(on)); box.querySelector('output').textContent = on ? 'ON' : 'OFF'; }
 function powerSwitch() { const n = el('button', { class: 'power', role: 'switch', 'data-k': 'power', 'aria-label': `Ligar ou desligar ${BLOCKS.find((b) => b.id === state.block).name}`, onclick: () => { toggle(state.block); $('[data-k=power]')?.focus({ preventScroll: true }); } });
@@ -593,10 +686,12 @@ const panel = (title, side, main) => { const row = main.find((n) => n && n.class
   return [el('h2', {}, title), el('div', { class: 'module' + (side.length ? '' : ' solo') }, side.length ? el('div', { class: 'side' }, ...side) : null, el('div', { class: 'params' }, ...main))]; };
 const btn = (t, fn, cls = '') => el('button', { class: 'btn ' + cls, onclick: fn }, t);
 function drawEditor() {
+  if (document.querySelector('#editor .sel.aberto')) { editorPendente = true; return; }
+  for (const l of [...listasAbertas]) if (!l.box.isConnected) listasAbertas.delete(l);
   const p = cur(), e = $('#editor'), b = BLOCKS.find((x) => x.id === state.block); e.style.setProperty('--c', b.c); e.replaceChildren();
   if (b.id === 'amp') e.append(...panel('Amp', [
-    dropdown('Tipo de amp', Object.keys(KIND).map((k) => [KIND[k], AMPS.map(([n, kk], i) => [i, n, kk]).filter((a) => a[2] === k).map(([i, n]) => [i, `TYPE ${i + 1}: ${n}`])]), p.type, (v) => setP('type', Number(v))),
-    el('p', { class: 'cap', style: 'text-align:left' }, 'Gain e Tone são do preset. Range, Volume, Bass, Presence, Mix e Comp mudam o próprio amp (TYPE) e valem para todos os presets que usam este TYPE.')],
+    dropdown('Tipo de amp', Object.keys(KIND).map((k) => [KIND[k], AMPS.map(([nome, kk], i) => [i, `TYPE ${i + 1}: ${nome}`, i + 1, nome, kk]).filter((a) => a[4] === k)]), p.type, (v) => setP('type', Number(v))),
+    fichaAmp(p.type)],
     painelAmp(p)));
   if (b.id === 'mod') { const m = p.modulation, lado = modLado(m), it = modIntens(m);
     e.append(...panel('Mod', [
@@ -769,28 +864,26 @@ function ampAoVivo(n, quais) {
 /* depois de restaurar/gravar arquivo: manda o bloco inteiro (k = 2..0x62B) se o amp estiver tocando */
 function ampAoVivoBloco(n) { if (ampAtivo() !== n || !state.amps[n]) return; const b = state.amps[n];
   run(async () => { try { for (let k = 2; k < 0x62c; k += 64) { const r = await xfer(P.ampRamWriteRequest(k, b.slice(k, Math.min(k + 64, 0x62c))), P.isAck, 1500); if (!P.ackOk(r)) throw new Error('recusado'); } } catch (e) { fail(e); } }); }
-/* Pedido de Gabriel (2026-11-28): nada de gravar sozinho. Knob = só RAM (some ao trocar de amp ou desligar); "Salvar amp" grava na flash. */
-function marcarAmpRam(n) { ampEd[n].ver = (ampEd[n].ver || 0) + 1; if (ampEd[n].estado !== 'salvando') ampEd[n].estado = 'ram'; pintarEstadoAmp(n); atualizarBotaoSave(); }
+/* Knob = só RAM (some ao trocar de amp ou desligar); "Salvar no preset…" grava na flash o amp que o preset usa. */
+function marcarAmpRam(n) { ampEd[n].ver = (ampEd[n].ver || 0) + 1; if (ampEd[n].estado !== 'salvando') ampEd[n].estado = 'ram'; atualizarBotaoSave(); }
 async function salvarAmp(n) {
-  const ed = ampEd[n]; if (!conectado() || !ed) return; const ver = ed.ver; ed.estado = 'salvando'; pintarEstadoAmp(n);
+  const ed = ampEd[n]; if (!conectado() || !ed) return; const ver = ed.ver; ed.estado = 'salvando';
   try {
     await run(async () => {
-      const antes = await lerSetor2x('amp', n), novo = aplicarCampos(antes, camposAmp(ed)); if (igual(antes, novo)) return;
+      /* se a gravação anterior falhou, o setor pode ter ficado pela metade: parte da cópia boa guardada antes de apagar */
+      const antes = await lerSetor2x('amp', n), novo = aplicarCampos(ed.falhou && ed.backup ? ed.backup : antes, camposAmp(ed)); if (igual(antes, novo)) { ed.falhou = false; return; }
+      if (!ed.falhou) ed.backup = antes.slice(); /* cópia boa = setor de antes deste apagar */
       if (!ed.backupBaixado) { baixar(`antes_amp${n}_${carimbo()}.bin`, Uint8Array.from(antes), 'application/octet-stream'); ed.backupBaixado = true; }
-      const { quadros } = P.quadrosSetor('amp', n, novo); const r0 = await xfer(quadros[0].frame, P.isAck, 30000); if (!P.ackOk(r0)) throw new Error('apagar recusado');
+      const { quadros } = P.quadrosSetor('amp', n, novo); ed.falhou = true; /* vale até as 2 releituras conferirem */ const r0 = await xfer(quadros[0].frame, P.isAck, 30000); if (!P.ackOk(r0)) throw new Error('apagar recusado');
       for (let i = 1; i < quadros.length; i++) { const r = await xfer(quadros[i].frame, P.isAck, 10000); if (!P.ackOk(r)) throw new Error(quadros[i].desc + ' recusado'); }
       const d1 = await ler(0, P.setorAlvo('amp', n), P.SETOR), d2 = await ler(0, P.setorAlvo('amp', n), P.SETOR);
-      if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('as releituras não batem; use "Restaurar fábrica"');
-      state.amps[n] = d1.slice(0, P.MAP.ampLen); mon('info', null, `amp ${n}: GRAVADO E CONFERIDO`);
+      if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('as releituras não batem');
+      ed.falhou = false; state.amps[n] = d1.slice(0, P.MAP.ampLen); mon('info', null, `amp ${n}: GRAVADO E CONFERIDO`);
     });
     eqCache[n] = { grave: ed.v.grave, presenca: ed.v.presenca, curva: { forma: ed.v.forma, mistura: ed.v.misturaCurva } }; try { localStorage.setItem('cbstudio-ampeq', JSON.stringify(eqCache)); } catch (e) {}
-    ed.estado = ed.ver === ver ? 'salvo' : 'ram'; pintarEstadoAmp(n); atualizarBotaoSave(); return true;
-  } catch (e) { ed.estado = 'erro'; pintarEstadoAmp(n); atualizarBotaoSave(); fail(new Error(`TYPE ${n + 1} não foi gravado: ${e.message}`)); return false; }
+    ed.estado = ed.ver === ver ? 'salvo' : 'ram'; atualizarBotaoSave(); return true;
+  } catch (e) { ed.estado = 'erro'; atualizarBotaoSave(); fail(new Error(`TYPE ${n + 1} não foi gravado: ${e.message}. Não desligue o pedal; use "Salvar no preset…" para tentar de novo. A cópia do setor anterior foi baixada (antes_….bin).`)); return false; }
 }
-function pintarEstadoAmp(n) { const t = document.getElementById('ampEstado'), ed = ampEd[n]; if (!t || !ed || cur().type !== n) return;
-  t.textContent = !conectado() ? 'Sem pedal: nada é gravado.' : ed.estado === 'salvando' ? 'Gravando o modelo no pedal…' : ed.estado === 'ram' ? 'Ajustes só na memória do pedal: somem ao trocar de amp ou desligar. Clique em "Salvar amp" para gravar.' : ed.estado === 'erro' ? 'Não gravado (veja a mensagem).' : `TYPE ${n + 1} igual ao salvo no pedal ✓`;
-  t.className = 'cap ' + (ed.estado === 'erro' ? 'bad' : ed.estado === 'salvo' ? 'ok' : 'warn');
-  const b = document.getElementById('btnSalvarAmp'); if (b) { b.disabled = !conectado() || ed.estado === 'salvo' || ed.estado === 'salvando'; b.textContent = ed.estado === 'ram' || ed.estado === 'erro' ? 'Salvar amp ●' : 'Salvar amp'; } }
 /* Painel do amp (pedido de Gabriel, 2026-11-28): grupo GAIN = Gain (knob do preset) + Range (quanto o knob alcança, do modelo),
    como o grupo "Overdrive" de um amp; depois Volume, Bass, Tone, Presence; Mix e Comp em "Avançado". */
 function painelAmp(p) {
@@ -799,7 +892,7 @@ function painelAmp(p) {
     return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3)), pk('tone', 'Tone', 8)), el('p', { class: 'cap' }, 'Carregando o modelo…')]; }
   const m = knobsModelo(n);
   /* grupos pedidos por Gabriel (2026-11-28): GAIN [Gain, Range] | EQ [Bass, Tone, Presence] | VOLUME [Volume, Mix, Comp] */
-  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ', m.bass, pk('tone', 'Tone', 8), m.presence), grupo('Volume', m.volume, m.mix, m.comp)), painelCurva(n), painelPosicoes(n, p.gain), painelModelo(n)];
+  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ', m.bass, pk('tone', 'Tone', 8), m.presence), grupo('Volume', m.volume, m.mix, m.comp)), painelCurva(n)];
 }
 function knobsModelo(n) {
   const ed = ampEd[n];
@@ -825,43 +918,15 @@ function painelCurva(n) {
   const ed = ampEd[n], v = ed.v, cv = el('canvas', { class: 'curva', 'aria-label': 'Curva de distorção: fábrica tracejada, nova em laranja' });
   const redesenha = () => setTimeout(() => desenharCurva(cv, ed));
   const ops = Object.keys(FORMAS).filter((k) => k !== 'atual' || !ed.curvaAtual.every((x, i) => Math.abs(x - ed.curvaFab[i]) < 1e-7));
-  const sel = el('select', { onchange: (e) => { v.forma = e.target.value; mudouAmp(n, 'curva'); drawEditor(); } }, ...ops.map((k) => el('option', { value: k, selected: v.forma === k ? '' : false }, FORMAS[k])));
+  const sel = dropdown('Forma', [[null, ops.map((k) => [k, FORMAS[k]])]], v.forma, (k) => { v.forma = k; mudouAmp(n, 'curva'); }, { key: 'forma' });
   const fixa = !FORMA_FN[v.forma];
   const kmix = knob({ label: 'Mistura', min: 0, max: 100, step: 1, value: v.misturaCurva, def: 100, fmt: (x) => (fixa ? '—' : x + '%'), onChange: (x) => { if (fixa) { toast('Escolha uma forma (Suave, Média, Dura ou Cúbica) para misturar com a de fábrica.', true); return; } v.misturaCurva = x; mudouAmp(n, 'curva'); redesenha(); } });
   if (fixa) kmix.style.opacity = '.4';
   redesenha();
   return el('div', { class: 'secao-amp' }, el('div', { class: 'grupo' }, el('div', { class: 'gl' }, 'Curva de distorção')),
-    el('div', { class: 'curva-linha' }, el('label', { class: 'dd' }, el('span', {}, 'Forma'), sel), kmix, cv),
+    el('div', { class: 'curva-linha' }, sel, kmix, cv),
     el('p', { class: 'cap' }, 'Tracejado = fábrica; laranja = nova. "Dura" = distorção mais agressiva e comprimida; "Suave" = mais aberta e dinâmica. A curva é sempre simétrica (o firmware espelha), por isso não gera o "calor" assimétrico de válvula.'));
 }
-function painelPosicoes(n, posAtual) {
-  const ed = ampEd[n], v = ed.v, sinal = (d) => (d > 0 ? '+' : '') + d;
-  const linha = (nome, campo, min, max) => el('div', { class: 'posicoes' }, el('span', { class: 'pl' }, nome), ...v[campo].map((d, g) => {
-    const out = el('output', {}, sinal(d));
-    const inp = el('input', { type: 'range', class: 'vert', min, max, step: 0.5, value: d, 'aria-label': nome + ' na posição ' + (g + 1), oninput: (e) => { v[campo][g] = Number(e.target.value); out.textContent = sinal(v[campo][g]); mudouAmp(n, campo); } });
-    return el('div', { class: 'pos' + (g === posAtual ? ' atual' : '') }, inp, out, el('small', {}, String(g + 1)));
-  }));
-  return el('div', { class: 'secao-amp' }, el('div', { class: 'grupo' }, el('div', { class: 'gl' }, 'Ganho por posição do knob Gain (dB)')),
-    linha('Gain', 'pre', -18, 18), linha('Nível', 'pos', -18, 12),
-    el('div', { class: 'row', style: 'justify-content:center' },
-      btn('Tudo de fábrica', () => { v.pre = v.pre.map(() => 0); v.pos = v.pos.map(() => 0); mudouAmp(n, 'pre'); mudouAmp(n, 'pos'); drawEditor(); }, 'small'),
-      btn('Compensar volume', () => { v.pos = v.pre.map((d) => Math.max(-18, Math.min(12, -Math.round(d * 2) / 2))); mudouAmp(n, 'pos'); drawEditor(); }, 'small')),
-    el('p', { class: 'cap' }, 'Valores em relação à fábrica (0 = fábrica). "Gain" = quanto cada posição empurra a distorção; "Nível" = volume depois dela. A coluna destacada (' + (posAtual + 1) + ') é a posição atual do knob. "Compensar volume" põe em cada "Nível" o inverso do "Gain".'));
-}
-function painelModelo(n) {
-  const box = el('div', { class: 'modelo' }), ed = ampEd[n];
-  const ativo = ampAtivo() === n;
-  box.append(el('p', { class: 'cap', style: 'text-align:left' }, conectado() ? (ativo ? 'O pedal está usando este amp: os ajustes do modelo mudam o som na hora (só na memória). "Salvar amp" grava no pedal.' : `O pedal não está usando este amp: os ajustes só soam ao escolher o TYPE ${n + 1} no pedal. "Salvar amp" grava.`) : ''),
-    el('p', { class: 'cap', id: 'ampEstado' }),
-    el('div', { class: 'row sep' },
-      Object.assign(btn('Salvar amp', () => { if (!precisaPedal()) return; if (working) return toast('Aguarde a operação atual terminar.', true); salvarAmp(n).then((ok) => ok && toast(`TYPE ${n + 1} gravado no pedal e conferido (2 releituras).`)); }, 'small primary'), { id: 'btnSalvarAmp' }),
-      btn('Restaurar fábrica', () => { if (!precisaPedal()) return; busy(async () => { if (await gravarSetor('amp', n, () => ed.fab, `Volta o modelo TYPE ${n + 1} ao original de fábrica (todos os ajustes voltam a 0).`, undefined, true)) { delete ampEd[n]; state.amps[n] = ed.fab.slice(0, P.MAP.ampLen); ampAoVivoBloco(n); render(); } }); }, 'small'),
-      btn('Baixar setor', () => busy(async () => { const b = conectado() ? await lerSetor2x('amp', n) : ed.fab; baixar(`amp${n}_${conectado() ? 'pedal' : 'fabrica'}_${carimbo()}.bin`, Uint8Array.from(b), 'application/octet-stream'); }), 'small'),
-      btn('Gravar arquivo…', async () => { if (!precisaPedal()) return; const f = await escolherArquivo('.bin'); if (!f) return; if (f.bytes.length !== 4096 || f.bytes[0] !== 1 || f.bytes[1] !== 7) return toast('Isto não é um setor de amp (4096 B começando com 01 07).', true);
-        busy(async () => { if (await gravarSetor('amp', n, () => f.bytes, 'Arquivo: <b>' + f.nome + '</b>', undefined, true)) { delete ampEd[n]; state.amps[n] = f.bytes.slice(0, P.MAP.ampLen); ampAoVivoBloco(n); render(); } }); }, 'small')));
-  setTimeout(() => pintarEstadoAmp(n)); return box;
-}
-
 /* ---------- IR ----------
    Pedido de Gabriel (2026-11-28): escolheu o WAV → grava no pedal; knobs do IR funcionando no pedal.
    - O IR que toca fica na RAM do DSP (estado+0x768 distance, +0x76C 512 amostras): VERIFICADO 2x (RAM = slot 8 da flash, 0 B dif.).
@@ -919,35 +984,30 @@ function irAoVivo(i) {
   return true;
 }
 /* ---- gravação no slot (sem frase: pedido de Gabriel). Cópia baixada na 1ª gravação do slot nesta sessão. ---- */
-/* Pedido de Gabriel (2026-11-28): knobs e WAV = só RAM (se o slot é o que toca); "Salvar IR" grava na flash. */
-function marcarIrRam(i) { irs[i].ver = (irs[i].ver || 0) + 1; if (irs[i].estado !== 'salvando') irs[i].estado = 'ram'; pintarEstadoIr(i); atualizarBotaoSave(); }
+/* Pedido de Gabriel (2026-12-01): importar grava direto no slot; knobs = só RAM (se o slot é o que toca), e "Salvar no preset…" grava. */
+function marcarIrRam(i) { irs[i].ver = (irs[i].ver || 0) + 1; if (irs[i].estado !== 'salvando') irs[i].estado = 'ram'; atualizarBotaoSave(); }
 async function salvarIr(i) {
   const ir = irs[i]; if (!conectado() || !ir.samples) return false;
-  const ver = ir.ver; ir.estado = 'salvando'; pintarEstadoIr(i);
+  const ver = ir.ver; ir.estado = 'salvando';
   try {
     await run(async () => {
-      const antes = await lerSetor2x('ir', i), novo = setorComIr(antes, ir);
-      if (igual(antes, novo)) return;
-      if (!ir.backupBaixado) { baixar(`antes_ir${i + 1}_${carimbo()}.bin`, Uint8Array.from(antes), 'application/octet-stream'); ir.backup = antes.slice(); ir.backupBaixado = true; }
-      const { quadros } = P.quadrosSetor('ir', i, novo);
+      /* se a gravação anterior falhou, o setor pode ter ficado pela metade: parte da cópia boa guardada antes de apagar */
+      const antes = await lerSetor2x('ir', i), novo = setorComIr(ir.falhou && ir.backup ? ir.backup : antes, ir);
+      if (igual(antes, novo)) { ir.falhou = false; return; }
+      if (!ir.falhou) ir.backup = antes.slice(); /* cópia boa = setor de antes deste apagar */
+      if (!ir.backupBaixado) { baixar(`antes_ir${i + 1}_${carimbo()}.bin`, Uint8Array.from(antes), 'application/octet-stream'); ir.backupBaixado = true; }
+      const { quadros } = P.quadrosSetor('ir', i, novo); ir.falhou = true; /* vale até as 2 releituras conferirem */
       const r0 = await xfer(quadros[0].frame, P.isAck, 30000); if (!P.ackOk(r0)) throw new Error('apagar recusado');
       for (let k = 1; k < quadros.length; k++) { const r = await xfer(quadros[k].frame, P.isAck, 10000); if (!P.ackOk(r)) throw new Error(quadros[k].desc + ' recusado'); }
       const d1 = await ler(0, P.setorAlvo('ir', i), P.SETOR), d2 = await ler(0, P.setorAlvo('ir', i), P.SETOR);
-      if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('as releituras não batem; use "Restaurar backup do slot"');
-      state.irs[i] = d1.slice(0, P.MAP.irLen); mon('info', null, `IR ${i + 1}: GRAVADO E CONFERIDO (2 releituras)`);
+      if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('as releituras não batem');
+      ir.falhou = false; state.irs[i] = d1.slice(0, P.MAP.irLen); mon('info', null, `IR ${i + 1}: GRAVADO E CONFERIDO (2 releituras)`);
     });
-    ir.estado = ir.ver === ver ? 'salvo' : 'ram'; pintarEstadoIr(i); atualizarBotaoSave(); return true;
-  } catch (e) { ir.estado = 'erro'; pintarEstadoIr(i); atualizarBotaoSave(); fail(new Error(`IR ${i + 1} não foi gravado: ${e.message}`)); return false; }
+    ir.estado = ir.ver === ver ? 'salvo' : 'ram'; atualizarBotaoSave(); return true;
+  } catch (e) { ir.estado = 'erro'; atualizarBotaoSave(); fail(new Error(`IR ${i + 1} não foi gravado: ${e.message}. Não desligue o pedal; use "Salvar no preset…" ou importe de novo. A cópia do setor anterior foi baixada (antes_….bin).`)); return false; }
 }
-function pintarEstadoIr(i) { const t = document.getElementById('irEstado'); if (!t || state.irSel !== i) return; const ir = irs[i];
-  t.textContent = !conectado() ? 'Sem pedal: nada é gravado.' : ir.estado === 'salvando' ? 'Gravando no pedal…' : ir.estado === 'ram' ? (cabAtivo() === i + 1 ? 'Ajustes só na memória do pedal: somem ao trocar de IR ou desligar.' : `Ajustes só no Studio (o pedal não está usando o slot ${i + 1}).`) + ' Clique em "Salvar IR" para gravar.' : ir.estado === 'erro' ? 'Não gravado (veja a mensagem).' : `Slot ${i + 1} igual ao salvo no pedal ✓`;
-  t.className = 'cap ' + (ir.estado === 'erro' ? 'bad' : ir.estado === 'salvo' ? 'ok' : 'warn');
-  const b = document.getElementById('btnSalvarIr'); if (b) { b.disabled = !conectado() || !ir.samples || ir.estado === 'salvo' || ir.estado === 'salvando'; b.textContent = ir.estado === 'ram' || ir.estado === 'erro' ? 'Salvar IR ●' : 'Salvar IR'; } }
 /* knob/opção mudou: refaz o IR e manda ao vivo (só RAM) */
 function irMudou(i, campo) { const ir = irs[i]; if (campo === 'distance') ir.mexeuDist = true; ir.mexeu = true; processIr(ir); if (conectado()) { irAoVivo(i); marcarIrRam(i); } }
-function wav24(x) { const buf = new ArrayBuffer(44 + x.length * 3 + (x.length * 3 & 1)), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); v.setUint32(4, buf.byteLength - 8, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 48000, true); v.setUint32(28, 144000, true); v.setUint16(32, 3, true); v.setUint16(34, 24, true); w(36, 'data'); v.setUint32(40, x.length * 3, true);
-  x.forEach((s, i) => { const n = Math.round(Math.max(-1, Math.min(1, s)) * 8388607); for (let k = 0; k < 3; k++) v.setUint8(44 + i * 3 + k, (n >> (8 * k)) & 255); }); return new Uint8Array(buf); }
 function fit(cv) { const W = cv.clientWidth || 600, H = cv.clientHeight || 120, d = window.devicePixelRatio || 1, g = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); return { g, W, H }; }
 function drawWave(cv, x) { const { g, W, H } = fit(cv); g.strokeStyle = '#262c35'; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
   if (!x) return; const m = x.reduce((a, s) => Math.max(a, Math.abs(s)), 1e-9); g.strokeStyle = '#ee6f5b'; g.lineWidth = 1.5; g.beginPath(); x.forEach((s, i) => { const X = i / (x.length - 1) * W, Y = H / 2 - s / m * (H / 2 - 8); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
@@ -956,65 +1016,32 @@ function drawResp(cv, x) { const { g, W, H } = fit(cv), X = (f) => Math.log(f / 
   if (!x) return; const db = []; for (let p = 0; p < 300; p++) { const f = 20 * 1000 ** (p / 299), w = 2 * Math.PI * f / 48000; let re = 0, im = 0; for (let i = 0; i < x.length; i++) { re += x[i] * Math.cos(w * i); im -= x[i] * Math.sin(w * i); } db.push(10 * Math.log10(re * re + im * im + 1e-12)); }
   const top = Math.max(...db) + 3; g.strokeStyle = '#ffb09f'; g.lineWidth = 2; g.beginPath(); db.forEach((d, p) => { const Y = Math.min(H, (top - d) / 48 * H); p ? g.lineTo(p / 299 * W, Y) : g.moveTo(0, Y); }); g.stroke(); }
 
-/* ---- audição no PC: guitarra (DI carregado ou sintético) pelo IR, com o ganho que o pedal aplica: saída × (1 − Distance) ---- */
-const audio = { ctx: null, di: null, diNome: '', fonte: null };
-function guitarraSintetica(sr) {
-  /* dedilhado de acordes (Karplus-Strong com pegada e corpo), determinístico: aproximação de guitarra limpa DI */
-  const seg = 6, d = new Float32Array(sr * seg); let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296) * 2 - 1;
-  const acordes = [[82.41, 123.47, 164.81, 207.65, 246.94, 329.63], [110, 164.81, 220, 277.18, 329.63], [146.83, 220, 293.66, 369.99], [98, 146.83, 196, 246.94, 293.66, 392]];
-  acordes.forEach((ac, j) => ac.forEach((f, k) => { const N = Math.round(sr / f), ring = new Float32Array(N); for (let i = 0; i < N; i++) ring[i] = rnd() * (i < N / 3 ? 1 : 0.4);
-    let lp = 0; for (let i = Math.round((j * 1.5 + k * 0.025) * sr), p = 0, t = 0; i < d.length && t < sr * 1.6; i++, t++, p = (p + 1) % N) { const s = ring[p]; ring[p] = 0.997 * 0.5 * (s + ring[(p + 1) % N]); lp += 0.35 * (s - lp); d[i] += lp * 0.18; } }));
-  return d;
-}
-async function audition(x, dist) {
-  audio.ctx = audio.ctx || new AudioContext({ sampleRate: 48000 }); await audio.ctx.resume(); const ctx = audio.ctx;
-  const dados = audio.di || (audio.sint = audio.sint || guitarraSintetica(48000));
-  const b = ctx.createBuffer(1, dados.length, 48000); b.copyToChannel(dados, 0);
-  if (audio.fonte) try { audio.fonte.stop(); } catch (e) {}
-  const src = ctx.createBufferSource(), out = ctx.createGain(); src.buffer = b; let node = src;
-  if (x) { const c = ctx.createConvolver(), ib = ctx.createBuffer(1, x.length, 48000); ib.copyToChannel(x, 0); c.normalize = false; c.buffer = ib; const g = ctx.createGain(); g.gain.value = 1 - dist; src.connect(c); c.connect(g); node = g; }
-  out.gain.value = 0.9; node.connect(out); out.connect(ctx.destination); src.start(); audio.fonte = src;
-}
-async function carregarDi() { const f = await escolherArquivo('audio/*,.wav,.mp3'); if (!f) return;
-  try { const tmp = new OfflineAudioContext(1, 1, 48000); const buf = await tmp.decodeAudioData(Uint8Array.from(f.bytes).buffer); const n = Math.min(buf.length, buf.sampleRate * 30);
-    const r = new OfflineAudioContext(1, Math.ceil(n * 48000 / buf.sampleRate), 48000), s = r.createBufferSource(), cut = r.createBuffer(1, n, buf.sampleRate); cut.copyToChannel(buf.getChannelData(0).subarray(0, n), 0); s.buffer = cut; s.connect(r.destination); s.start();
-    audio.di = (await r.startRendering()).getChannelData(0).slice(); audio.diNome = f.nome; render(); toast(`DI carregado: ${f.nome} (${(audio.di.length / 48000).toFixed(1)} s, canal 1).`); } catch (e) { fail(new Error('Não consegui abrir o áudio: ' + e.message)); } }
-
 function drawCab(e) {
   const i = state.irSel, ir = irs[i], p = cur();
-  const wave = el('canvas', { 'aria-label': 'Forma de onda do IR' }), resp = el('canvas', { 'aria-label': 'Resposta de frequência do IR' }), info = el('p', { class: 'cap' }), est = el('p', { class: 'cap', id: 'irEstado' }), prog = el('progress', { max: 1, value: 0, hidden: '' });
-  const refresh = () => { processIr(ir); wave.hidden = resp.hidden = !ir.samples; drawWave(wave, ir.samples); drawResp(resp, ir.samples);
-    const ativo = cabAtivo() === i + 1;
-    info.textContent = (ir.source ? `${ir.fileName}: mono, 48 kHz, 512 amostras.` : ir.pedalBase ? (state.origem === 'pedal' ? 'IR do pedal.' : 'IR de fábrica do firmware.') : '') + (conectado() ? (ativo ? ' O pedal está usando este slot: os knobs mudam o som na hora.' : ` O pedal não está usando o slot ${i + 1}: as mudanças são gravadas, mas só soam ao selecionar o IR ${i + 1}.`) : ''); };
-  const slots = [dropdown('IR (gabinete)', [[null, state.slotNames.map((n, k) => [k + 1, `${k + 1}. ${n}`])]], p.cabinet || parked[pidx()].cabinet || i + 1, (v) => { const n = Number(v); state.irSel = n - 1; if (isPedal()) setP('cabinet', n); }),
+  const wave = el('canvas', { 'aria-label': 'Forma de onda do IR' }), resp = el('canvas', { 'aria-label': 'Resposta de frequência do IR' });
+  const refresh = () => { processIr(ir); wave.hidden = resp.hidden = !ir.samples; drawWave(wave, ir.samples); drawResp(resp, ir.samples); };
+  const slots = [dropdown('IR (gabinete)', [[null, state.slotNames.map((n, k) => [k + 1, `${k + 1}. ${n}`, k + 1, n])]], p.cabinet || parked[pidx()].cabinet || i + 1, (v) => { const n = Number(v); state.irSel = n - 1; if (isPedal()) setP('cabinet', n); }),
     el('label', { class: 'dd' }, el('span', {}, `Nome do slot ${i + 1} (só no editor)`), el('input', { value: state.slotNames[i], maxlength: 40, onchange: (ev) => { state.slotNames[i] = ev.target.value; persist(); render(); } }))];
-  /* escolheu o WAV → já grava no slot (e toca na hora se o pedal está usando este slot) */
-  const load = async (f) => { if (!f) return; try { if (f.size > 20e6) throw new Error('Arquivo grande demais para um IR (máx. 20 MB).'); const w = readWav(await f.arrayBuffer());
-      ir.source = await to48k(w.samples, w.rate); ir.fileName = f.name; ir.trim = true; ir.norm = true; ir.lowCut = 20; ir.highCut = 20000; ir.gainDb = 0; ir.distance = 70; ir.mexeuDist = true;
-      state.slotNames[i] = f.name.replace(/\.wav$/i, '').slice(0, 40); persist(); processIr(ir); render();
-      if (conectado()) { const toca = irAoVivo(i); marcarIrRam(i); toast(`WAV carregado (${w.rate} Hz, ${w.bits} bits). ${toca ? 'Já está tocando no pedal (só na memória).' : `Selecione o IR ${i + 1} no pedal para ouvir.`} Clique em "Salvar IR" para gravar no slot ${i + 1}.`); } else toast('WAV carregado. Conecte o pedal para ouvir e gravar.'); } catch (err) { fail(err); } };
+  /* importar = gravar direto no slot (pedido de Gabriel, 2026-12-01). Continua: lê 2x, baixa a cópia do IR anterior, apaga+grava, relê 2x. */
+  const load = async (f) => { if (!f) return; try {
+      if (!precisaPedal()) return;
+      if (working || ir.estado === 'salvando') return toast('Aguarde a operação atual terminar.', true);
+      if (f.size > 20e6) throw new Error('Arquivo grande demais para um IR (máx. 20 MB).'); const w = readWav(await f.arrayBuffer());
+      ir.source = await to48k(w.samples, w.rate); ir.fileName = f.name; ir.trim = true; ir.norm = true; ir.lowCut = 20; ir.highCut = 20000; ir.gainDb = 0; ir.distance = 70; ir.mexeuDist = true; ir.mexeu = true;
+      if (!ir.falhou) ir.backupBaixado = false; /* cada importação baixa a cópia do IR que está sendo substituído */
+      processIr(ir); irAoVivo(i); marcarIrRam(i); toast(`Gravando o IR no slot ${i + 1}… não desligue o pedal.`);
+      if (await salvarIr(i)) { state.slotNames[i] = f.name.replace(/\.wav$/i, '').slice(0, 40); persist(); render(); toast(`IR ${i + 1} gravado no pedal e conferido (2 releituras).`); } else render();
+    } catch (err) { fail(err); } };
   const file = el('input', { type: 'file', accept: '.wav,audio/wav', hidden: '', onchange: (ev) => { load(ev.target.files[0]); ev.target.value = ''; } });
-  const drop = el('div', { class: 'drop', ondragover: (ev) => { ev.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: (ev) => { ev.preventDefault(); drop.classList.remove('over'); load(ev.dataTransfer.files[0]); } }, btn(`Importar WAV no slot ${i + 1}`, () => file.click()), file, el('div', { class: 'cap', style: 'margin-top:6px' }, 'Toca na hora se o pedal está usando este slot. Só grava ao clicar em "Salvar IR".'));
+  const drop = el('div', { class: 'drop', ondragover: (ev) => { ev.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: (ev) => { ev.preventDefault(); drop.classList.remove('over'); load(ev.dataTransfer.files[0]); } }, btn('Importar IR', () => file.click()), file);
   const hz = (v) => v >= 1000 ? (v / 1000).toFixed(1) + ' kHz' : v + ' Hz';
   const ik = (key, label, min, max, def, step, fmt) => knob({ label, min, max, step, value: ir[key], def, fmt, onChange: (v) => { ir[key] = v; irMudou(i, key); refresh(); } });
   const check = (key, label) => el('label', {}, el('input', { type: 'checkbox', checked: ir[key] ? '' : false, onchange: (ev) => { ir[key] = ev.target.checked; irMudou(i, key); refresh(); } }), label);
-  const has = () => { if (!ir.samples) { toast('Não há IR neste slot.', true); return false; } return true; };
-  e.append(...panel('IR Cab', [...slots, drop, info, est], [
+  e.append(...panel('IR Cab', [...slots, drop], [
     el('div', { class: 'knobs' }, ik('distance', 'Distance', 0, 95, 70, 1, (v) => v + '%'), ik('lowCut', 'Low Cut', 20, 800, 20, 5, (v) => v <= 20 ? 'Off' : hz(v)), ik('highCut', 'High Cut', 2000, 20000, 20000, 100, (v) => v >= 20000 ? 'Off' : hz(v)), ik('gainDb', 'Volume IR', -24, 6, 0, 1, (v) => (v > 0 ? '+' : '') + v + ' dB')),
     el('div', { class: 'row' }, check('trim', 'Cortar silêncio inicial'), check('norm', 'Normalizar pico')),
-    el('div', { class: 'curves' }, wave, resp),
-    el('div', { class: 'row sep' }, btn('Ouvir com este IR', () => has() && audition(ir.samples, distDe(ir)).catch(fail)), btn('Ouvir sem IR', () => audition(null, 0).catch(fail)),
-      btn(audio.di ? `Áudio: ${audio.diNome}` : 'Carregar DI de guitarra…', () => carregarDi(), 'small'), audio.di ? btn('Usar guitarra sintética', () => { audio.di = null; render(); }, 'small') : null),
-    el('div', { class: 'row sep' },
-      Object.assign(btn('Salvar IR', () => { if (!precisaPedal() || !has()) return; if (working) return toast('Aguarde a operação atual terminar.', true); salvarIr(i).then((ok) => ok && toast(`IR ${i + 1} gravado no pedal e conferido (2 releituras).`)); }, 'primary'), { id: 'btnSalvarIr' }),
-      btn('Ler slot do pedal', () => { if (!precisaPedal()) return; busy(async () => { const s = await lerSetor2x('ir', i); state.irs[i] = s.slice(0, P.MAP.irLen); baseDoPedal(ir, s); if (!ir.backup) ir.backup = s; render(); toast(`Slot ${i + 1} lido (2 leituras iguais).`); }); }),
-      ir.backup ? btn('Restaurar backup do slot', () => { if (!precisaPedal()) return; busy(async () => { if (await gravarSetor('ir', i, () => ir.backup, `Regrava no slot ${i + 1} o IR que estava antes.`)) { baseDoPedal(ir, ir.backup); irAoVivo(i); render(); } }); }) : null,
-      btn('Baixar WAV', () => has() && baixar(`slot${i + 1}_48k_24bit.wav`, wav24(ir.samples), 'audio/wav'), 'small'),
-      btn('Baixar setor', () => busy(async () => { const b = conectado() ? await lerSetor2x('ir', i) : await setorFabrica('ir', i); baixar(`ir${i + 1}_${conectado() ? 'pedal' : 'fabrica'}_${carimbo()}.bin`, Uint8Array.from(b), 'application/octet-stream'); }), 'small'),
-      btn('Gravar arquivo…', async () => { if (!precisaPedal()) return; const f = await escolherArquivo('.bin'); if (!f) return; if (f.bytes.length !== 4096 || f.bytes[1] || f.bytes[2] || f.bytes[3] || f.bytes[0] > 1) return toast('Isto não é um setor de IR (4096 B, flag 0 ou 1).', true); busy(async () => { if (await gravarSetor('ir', i, () => f.bytes, 'Arquivo: <b>' + f.nome + '</b>')) { baseDoPedal(ir, f.bytes); irAoVivo(i); render(); } }); }, 'small'),
-      btn('IR de fábrica', () => { if (!precisaPedal()) return; busy(async () => { const fab = await setorFabrica('ir', i); if (await gravarSetor('ir', i, () => fab, `Volta o slot ${i + 1} ao IR de fábrica do firmware. Os IRs do seu pedal são diferentes dos de fábrica; a cópia do atual é baixada antes.`)) { baseDoPedal(ir, fab); irAoVivo(i); render(); } }); }, 'small')),
-    prog]));
-  refresh(); pintarEstadoIr(i);
+    el('div', { class: 'curves' }, wave, resp)]));
+  refresh();
 }
 /* ---------- barra superior ---------- */
 function setMode(m) { if (state.mode === m) return; toast(conectado() ? `Para ir para ${m === 'pedal' ? 'LIVE' : 'PRESET'}, mude o modo no pedal: o Studio acompanha sozinho.` : 'Conecte o pedal: o Studio segue o modo do pedal.', true); }
@@ -1022,8 +1049,8 @@ function drawTop() {
   $('#modeSel').replaceChildren(...[['preset', 'PRESET'], ['pedal', 'LIVE']].map(([m, t]) => el('button', { role: 'radio', 'data-k': 'm' + m, 'aria-checked': String(state.mode === m), onclick: () => setMode(m) }, t)));
   const fora = conectado() && state.pedal && state.pedal.modo !== 0 && state.pedal.modo !== 1;
   $('#modeNote').textContent = fora ? 'O pedal está no afinador ou em outro modo.' : isPedal() ? 'LIVE: gire os knobs aqui (ou no pedal) e o som muda na hora. "Salvar no preset…" guarda este som em A, B ou C.'
-    : conectado() ? `PRESET ${'ABC'[state.slot]}: o Studio mostra os parâmetros de cada preset. Para editar, ponha o pedal em LIVE.` : 'Sem pedal: mostrando os presets de fábrica. Conecte o pedal para ver e editar o seu.';
-  $('#modeNote').classList.toggle('warn', fora || !conectado());
+    : conectado() ? `PRESET ${'ABC'[state.slot]}: o Studio mostra os parâmetros de cada preset. Para editar, ponha o pedal em LIVE.` : '';
+  $('#modeNote').classList.toggle('warn', Boolean(fora));
   const ps = $('#presetSel'); ps.hidden = isPedal(); $('#presetName').readOnly = isPedal();
   ps.replaceChildren(...[0, 1, 2].map((i) => el('button', { role: 'radio', 'aria-checked': String(i === state.slot), title: state.presets[i].name, onclick: () => { state.slot = i; if (cur().cabinet) state.irSel = cur().cabinet - 1; render(); } }, 'ABC'[i])));
   $('#presetName').value = isPedal() ? 'LIVE' : cur().name;
@@ -1036,13 +1063,13 @@ $('#btnConnect').onclick = () => { if (conectado()) { desconectar(); return; } b
 $('#btnSave').onclick = () => {
   if (working) return toast('Aguarde a operação atual terminar.', true);
   if (!conectado()) return toast('Conecte o pedal para salvar.', true);
-  const d = $('#saveDlg'), sel = $('#saveDest'), nm = $('#saveName');
-  sel.replaceChildren(...state.presets.map((q, k) => el('option', { value: k }, `Preset ${'ABC'[k]} (${q.name})`))); sel.value = isPedal() ? 0 : state.slot;
-  const sync = () => { const k = Number(sel.value); nm.value = state.presets[k].name; $('#saveYes').textContent = `Salvar no preset ${'ABC'[k]}`;
+  const d = $('#saveDlg'), nm = $('#saveName'); let destino = isPedal() ? 0 : state.slot;
+  const montar = () => $('#saveDestBox').replaceChildren(dropdown('Preset de destino', [[null, state.presets.map((q, k) => [k, `Preset ${'ABC'[k]} (${q.name})`])]], destino, (v) => { destino = Number(v); montar(); sync(); $('[data-k=destino]')?.focus(); }, { key: 'destino', redesenhar: false }));
+  const sync = () => { const k = destino; nm.value = state.presets[k].name; $('#saveYes').textContent = `Salvar no preset ${'ABC'[k]}`;
     const t = cur().type, cb = cur().cabinet, extra = [ampsSujos().includes(t) ? `do amp TYPE ${t + 1}` : '', cb && irsSujos().includes(cb - 1) ? `do IR ${cb}` : ''].filter(Boolean);
     $('#saveInfo').textContent = `Grava ${isPedal() ? 'o som atual do LIVE' : 'o preset mostrado'} no preset ${'ABC'[k]} do pedal (os outros dois ficam como estão).` + (extra.length ? ` Também grava os ajustes ${extra.join(' e ')}, que valem para todos os presets que ${extra.length > 1 ? 'os usam' : 'o usam'}.` : '') + ' Você confirma digitando na próxima tela.'; };
-  sel.onchange = sync; sync(); $('#saveNo').onclick = () => d.close();
-  $('#saveYes').onclick = () => { d.close(); const dest = Number(sel.value), data = { ...cur() }, nome = nm.value.trim() || state.presets[dest].name;
+  montar(); sync(); $('#saveNo').onclick = () => d.close();
+  $('#saveYes').onclick = () => { d.close(); const dest = destino, data = { ...cur() }, nome = nm.value.trim() || state.presets[dest].name;
     let ok = false;
     busy(async () => { const atual = await ler2x(5, 0, 48, 'presets'); const img = atual.slice(); toBytes(data).slice(0, 13).forEach((v, k) => img[dest * 16 + k] = v);
       const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, 'Mudanças nos presets salvos:', `GRAVAR preset ${'ABC'[dest]}`);
@@ -1063,7 +1090,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#cfg
 $('.cfg').addEventListener('focusout', (e) => { if (e.relatedTarget && !e.relatedTarget.closest('.cfg')) openMenu(false); });
 $('#cfgMenu').addEventListener('click', (e) => { if (e.target.closest('button')) openMenu(false); });
 $('#btnBackup').onclick = () => { if (!bankBackup) return; baixar(`presets_backup_${carimbo()}.json`, JSON.stringify({ format: 'cubebaby-bank', bytes: bankBackup }), 'application/json'); toast('Backup dos 3 presets baixado.'); };
-$('#btnRestore').onclick = () => { if (!precisaPedal() || !bankBackup) return; busy(async () => { if (await gravarBanco(bankBackup.slice(), 'Voltar ao estado da conexão', 'Regrava os 3 presets que estavam salvos no pedal quando ele foi conectado:', 'GRAVAR presets')) { render(); toast('Presets restaurados e conferidos.'); } }); };
+
 $('#btnFactory').onclick = () => { if (!precisaPedal()) return; busy(async () => { if (await gravarBanco(FABRICA.flat(), 'Restaurar presets de fábrica', 'Volta A, B e C aos valores de fábrica (os mesmos do reset do CubeSuite). <b>Os presets atuais serão substituídos</b>; a cópia deles é baixada antes.', 'GRAVAR fabrica')) { render(); toast('Presets de fábrica gravados e conferidos.'); } }); };
 $('#btnTecnico').onclick = () => { location.href = 'index.html'; };
 

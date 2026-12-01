@@ -106,3 +106,6 @@
 - **30/11** · `VERIFICADO 2x (offline)` · **Twin leve montado:** `motor/leve/construir.js` gera a parte fria (patch saidas/motor-leve, setores 0x50000 e 0x51000, sem gancho), `enderecos.h` pelo nm, a parte quente `twin_leve.bin` (0x8359C0, 1.324 B) e o trampolim (0x80BC80 → 0x8359C1). `teste-twin-leve.js` recompila tudo e compara byte a byte (19 verificações); `cube-twin-ram.ps1` aponta para ele. **Nada gravado no pedal**
   - *Fonte:* `ferramentas/firmware-novo/motor/leve/`
   - *Estado / como validar:* gravar 0x50000-0x51FFF pelo Studio (modo C, OK de Gabriel) e medir com `-Acao passo -Passo 6` e `-Acao ler`
+- **01/12** · `VERIFICADO (offline)` · **Redesign do Studio aplicado no `studio.html`** (cópia anterior: `studio-antes-redesign-20261201.html`). Sintaxe do script OK, nenhum id usado sem elemento, `rodar-todos.js --rapido` com 315 verificações OK; `protocolo.js` e `servidor.js` não mudaram. Importar IR agora grava direto no slot
+  - *Fonte:* `ferramentas/editor/studio.html`; saída dos testes
+  - *Estado / como validar:* falta conferir na tela (desktop e celular) e, com OK de Gabriel, importar um IR no pedal real; os testes não executam a interface
