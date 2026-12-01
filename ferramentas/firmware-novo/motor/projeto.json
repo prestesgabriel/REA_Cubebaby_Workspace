@@ -3,6 +3,6 @@
   "fontes": ["gancho_motor.c", "motor.c", "perfil_twin.c"],
   "base": "0xC50000",
   "fpu": true,
-  "ram": { "inicio": "0x805DA8", "tamanho": 600 },
+  "ram": { "inicio": "0x8358A8", "tamanho": 600 },
   "ganchos": { "no17": "motor_no_17" }
 }

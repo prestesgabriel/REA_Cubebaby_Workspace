@@ -24,6 +24,7 @@ const suites = [
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
   ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(F, 'firmware-novo', 'motor', 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
+  ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(F, 'firmware-novo', 'motor', 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
   ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(F, 'firmware-novo', 'motor', 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],

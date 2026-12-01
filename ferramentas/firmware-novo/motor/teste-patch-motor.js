@@ -11,7 +11,7 @@ conf(r.setores.length === 2 && r.setores[0] === 0x49000 && r.setores[1] === 0x50
 conf(r.codigo.length <= 4096, 'código cabe em 1 setor: ' + r.codigo.length + ' B');
 conf(r.novo.readUInt32LE(0x49A60) === ((r.simbolos.motor_no_17 | 1) >>> 0), 'literal do nó 0x17 (arquivo 0x49A60) = motor_no_17 | 1');
 conf(r.novo.readUInt32LE(0x49A5C) === 0x00809E71, 'nó 0x13 (efeitos) intocado = 0x00809E71');
-conf(/RAM do código: 0x805DA8 a 0x805FFF/.test(r.rel), 'estado na sobra comprovada 0x805DA8-0x805FFF (fora da área do medidor 0x80BD00-0x80BE1F)');
+conf(/RAM do código: 0x8358A8 a 0x835AFF/.test(r.rel), 'estado na sobra testada no pedal 0x8358A8-0x835AFF (não em 0x805DA8, que reseta o pedal)');
 conf(/-mfloat-abi=hard/.test(r.rel) && /-ffp-contract=off/.test(r.rel) && /-Wdouble-promotion/.test(r.rel), 'FPU por hardware, sem fusão de operações e sem double');
 const P = execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'analise', 'pilha-estatica.js'), 'C50000', path.join(__dirname, '..', '..', 'analise', 'pilha', 'indiretas-nucleo0-motor.json')],
   { encoding: 'utf8', env: { ...process.env, PILHA_UP: path.join(saida, 'firmware.up') } });

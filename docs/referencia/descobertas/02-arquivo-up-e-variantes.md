@@ -43,3 +43,6 @@
 - **28/11** · `SUPOSIÇÃO` · B = chip sem decifrador da seção / C = revisão do chip com outro regulador interno
   - *Fonte:* coerente com o PDF ("chip fora de produção")
   - *Estado / como validar:* —
+- **01/12** · `VERIFICADO 2x (decompilado + desmontagem nas 2 leituras da ROM)` · **FUN_000089bc da ROM não compara nada:** limpa o bit 0 do registro +0x60 do motor de CRC (desliga) e devolve 0 fixo (`bic.w r3,#1; str; movs r0,#0; bx lr`, igual nas passadas 1 e 2). Nos usos da ROM quem compara é o chamador (FUN_000679b4 compara o CRC do cabeçalho com +0x5C; FUN_00067ab8 com +0x14 da tabela). Na seção 0x806000 ninguém compara o resultado com o campo 0x81E6 → **o 0x81E6 não é conferido no boot**
+  - *Fonte:* decompilado v6 (ROM); `arm-none-eabi-objdump` em `backup\rom\rom_0x00000-0x70000_passada1.bin` e `passada2.bin` (0x89BC-0x89CA)
+  - *Estado / como validar:* fechado no boot. Ainda falta saber se o CubeSuite (atualizador) usa o 0x81E6; o item do checklist continua com Gabriel

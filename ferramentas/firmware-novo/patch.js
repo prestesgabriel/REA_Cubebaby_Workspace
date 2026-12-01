@@ -37,7 +37,9 @@ const OPCOES_GCC = ['-mcpu=cortex-m4', '-mthumb', '-mfloat-abi=soft', '-Os', '-f
 const OPCOES_FPU = ['-mfloat-abi=hard', '-mfpu=fpv4-sp-d16', '-fno-math-errno', '-fno-tree-loop-distribute-patterns', '-ffp-contract=off', '-Wdouble-promotion'];
 // "ram": { "inicio": "0x...", "tamanho": n } no projeto: estado do código numa sobra de RAM comprovada (zerada no .up e na RAM, sem
 // referências; cpu-e-ram.md). O código usa RAM_INICIO/RAM_TAMANHO (passados ao gcc) e se inicializa sozinho; .data/.bss seguem proibidos.
-const RAM_LIVRE = [[0x80BC7C, 0x80C000], [0x805DA8, 0x806000]];
+// 30/11: 0x805DA8-0x806000 SAIU da lista: escrever ali em funcionamento reseta o pedal (diagnóstico no pedal; fica logo abaixo da
+// pilha inicial 0x806000). Entrou 0x8358A4-0x836000 (escrita testada no pedal pela sonda e pelo Twin na RAM, 30/11).
+const RAM_LIVRE = [[0x80BC7C, 0x80C000], [0x8358A4, 0x836000]];
 
 function falhar(msg) { throw new Error(msg + ' Nada foi gerado.'); }
 function hex(v, n = 0) { return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(n, '0'); }
