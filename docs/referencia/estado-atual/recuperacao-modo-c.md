@@ -1,9 +1,9 @@
 # Recuperação do firmware de fábrica (modo C, ROM)
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 **sem alteração de texto** (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
 
 ## Recuperação do firmware de fábrica (modo C = modo de gravação da ROM)
-**Situação:** gravação pela ROM provada em um setor de dados e um de código, com o mesmo conteúdo. **Não provados:** regravação completa, setor 0 e recuperação a partir de um firmware realmente estragado.
+**Situação:** gravação pela ROM provada em um setor de dados e um de código, com o mesmo conteúdo, e em 30/11 a restauração da área de código no pedal (patch do contador desfeito). **Não provados no pedal, prova dispensada por Gabriel em 01/12:** regravação completa, setor 0 e recuperação a partir de um firmware realmente estragado.
 - Entrar: desligar, **ligar segurando o footswitch C**. Sair: desligar e ligar sem segurar nada. O Claude não consegue entrar sozinho (o SysEx normal não tem esse comando e tirar o USB não reinicia, por causa da bateria).
 - [VERIFICADO no código da ROM] Ao ligar, `FUN_00067718` (ROM) lê 4 pinos ANTES de ler a flash: 0x14800, 0x10800, 0x11800, 0x12000. **Se 0x14800 = 0 → `FUN_00068160` (modo de gravação) em vez do boot normal.**
 - [VERIFICADO no código do app, `FUN_00831c9c` = leitura dos footswitches] pinos **0x22000 = footswitch A, 0x21800 = B** (corrigido em 30/11: 0x22000 seleciona o preset A e 0x21800 o B; ver "Footswitches" em `pedal-usb-sysex-presets.md`), **0x14800 = C** (pressionado = 0). Logo **"ligar segurando C" = modo de gravação da ROM** (confirma o relato da comunidade). Como está na ROM de máscara e acontece antes de ler a flash, **funciona mesmo com o firmware da flash estragado** → caminho de recuperação independente do firmware.

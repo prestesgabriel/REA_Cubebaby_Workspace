@@ -1,6 +1,6 @@
 # Decompilação (v6), funções e scripts de análise
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 **sem alteração de texto** (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
 
 ## Decompilação: usar a v6
 - Projeto `tools\proj\cube_v5_completo` (atualizado e salvo) + scripts `ferramentas\analise\ApplyNames.java` e `AddRomFuncs.java`. Arquivo: `ferramentas\analise\decompilado-v6-nomeado-20261128.c`: **2819 funções, 0 falhas, 2 erros de p-code**.

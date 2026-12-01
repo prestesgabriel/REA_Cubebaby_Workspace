@@ -1,6 +1,6 @@
 # Mapa de memória, arquivo .up, cadeia de boot e firmwares A/B/C
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 **sem alteração de texto** (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
 
 ## Mapa de memória (cubebaby_A_20220706.up) [VERIFICADO]
 | Origem | Onde roda |

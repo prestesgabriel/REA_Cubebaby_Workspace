@@ -97,3 +97,6 @@
 - **28/11 08:00** · `VERIFICADO (mudança) / SUPOSIÇÃO (firmware salva estado ao religar)` · Setor 0x7D030-0x7D03C mudou 5 bytes entre 27/11 22:29 e hoje, sem escrita nossa
   - *Fonte:* `Y.java`
   - *Estado / como validar:* repetiu-se em 29/11 (5 B e 4 B nas leituras do modo C)
+- **01/12** · `VERIFICADO 2x` · Área livre para o código novo: flash 0x4EEBC-0x5FFFF zerada no `.up` A (69.956 B; último byte não zero em flash 0x4EEBB). Tira o "a confirmar" do ~68 KB.
+  - *Fonte:* Python (busca do último byte não zero) e `dd` + `cmp` contra zeros, no `.up` A de `firmwares-zip-20261128` (arquivo = flash + 0x100)
+  - *Estado / como validar:* confirmado; o `patch.js` usa só 0x50000-0x5FFFF (64 KB em setores inteiros). Zerado no .up não prova que o firmware não use em tempo de execução; para 0x50000-0x5FFFF isso é a L1 (resolvida)

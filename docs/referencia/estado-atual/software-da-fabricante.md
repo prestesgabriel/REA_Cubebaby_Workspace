@@ -1,6 +1,6 @@
 # Software da fabricante (CubeSuite, M-UPGRADE) e guias de terceiros
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 **sem alteração de texto** (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
 
 ## Software da fabricante
 - [VERIFICADO] **CubeSuite** (Qt5, 32 bits, exe de 2026-04-22): suporta Cube Baby, AC e Bass. Tem "Firmware Update" (arquivo local ou download). Strings: `http://47.107.244.214:7080`, `/resources/Update/Firmware/path.xml`, `/resources/Update/FirmwareList/` (conteúdo ainda não obtido). Mensagem "Use APP ota to upgrade".

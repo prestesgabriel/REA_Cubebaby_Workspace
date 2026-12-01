@@ -13,7 +13,7 @@ Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 | Mapa de memória, dumps e decompilação | Feitos (2819 funções, 34 nomeadas) |
 | Cadeia de áudio, 9 amps, CPU e RAM | Feitos. Áudio a 48 kHz (amp de fábrica a 96 kHz interno), blocos de 128 amostras; amp no núcleo 0 e efeitos no 2º núcleo, nessa ordem; RAM livre comprovada ~2,8 KB |
 | Cube Baby Studio (editor web) | Presets e edição no LIVE validados no pedal. Painel "Firmware do pedal": backup e gravação de patch validados no pedal |
-| Recuperação pelo modo C (ROM) | Flash inteira lida 2x; área de código (0x50000) gravada e desfeita no pedal real. Faltam o setor 0 e a prova com cabeçalho quebrado |
+| Recuperação pelo modo C (ROM) | Flash inteira lida 2x; área de código (0x50000) gravada e desfeita no pedal real. Prova do setor 0 e do cabeçalho quebrado dispensada por Gabriel (01/12) |
 | Firmware novo | Patch de teste gravado, rodando e desfeito no pedal (Etapa 4). Motor de amp novo (Twin Reverb na posição 1): versão 2x pesada demais no pedal; **versão leve pronta offline** (~0,4-0,7 ms por bloco de 2,67 ms, estimado), teste no pedal pelo [roteiro](docs/referencia/estado-atual/roteiro-twin-leve.md) |
 | Testes automatizados | `node ferramentas/testes/rodar-todos.js` (`--rapido` pula a mutação; nenhum hardware é acessado) |
 

@@ -1,6 +1,6 @@
 # Estado do DSP, os 9 amps, IR, cadeia de áudio e parâmetros de efeitos
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 **sem alteração de texto** (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
 
 ## Estado do DSP (RAM 0x834660 = base da "memória 4"; 0xF6C bytes)
 0x10..0x63B = bloco do amp (0x10 liga amp; 0x11 ganho 0-7) | 0x63C modulação | 0x694 delay (0x696 u16 tamanho; 0x698 feedback; 0x6DC mix) | 0x6E0 reverb | 0x764 cab/IR (flag; 0x768 distance + 512 amostras = 2052 B, até 0xF6B) | 0xF6C volume.
