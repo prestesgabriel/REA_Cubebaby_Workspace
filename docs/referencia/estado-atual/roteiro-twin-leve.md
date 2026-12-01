@@ -3,7 +3,7 @@
 Escrito em 30/11 à noite. Antes de começar, ler `motor-amp.md` (motor e resultados) e a regra de travas do `CLAUDE.md`.
 
 ## Onde paramos (30/11)
-- **Flash do pedal:** setores 0x50000 = código do motor Twin 2x antigo (patch `saidas/motor-twin-ram`, AFE539C6, **sem gancho**, inerte: nada o chama); o resto = `.up` A. Backup antes da gravação: `backup\rom-modo-c-studio-20261130-210729` (2 leituras iguais). Para limpar 0x50000: "Restaurar área de código" no Studio (modo C).
+- **Flash do pedal:** setores 0x50000 = código do motor Twin 2x antigo (patch `saidas/motor-twin-ram`, AFE539C6, **sem gancho**, inerte: nada o chama); o resto = `.up` A. Backup antes da gravação: `backup\rom-modo-c-studio-20261130-210729` (2 leituras iguais; código = .up A, **sem o Twin**, conferido 2x em 01/12). Não existe backup lido depois da gravação do Twin 2x. Para limpar 0x50000: "Restaurar área de código" no Studio (modo C).
 - **O que se aprendeu no pedal:** (1) escrever em 0x805DA8-0x806000 **reseta o pedal** (retirado do `patch.js`); (2) o Twin 2x rodou pela RAM sem travar, mas pesado demais (2.083 a >2.600 µs por bloco de 2.667 µs; o fusível sempre devolveu o som de fábrica); (3) trocar o ponteiro do nó do amp em 1 byte (0x825ED9) é seguro; os 4 bytes não (a cópia do SysEx grava byte a byte).
 - **Pronto offline, NÃO gravado:** Twin leve (`ferramentas/firmware-novo/motor/leve/`): 48 kHz sem sobreamostragem; parte fria na flash 0x50000-0x51FFF (patch `saidas/motor-leve`, 4.236 B, SHA256 4993086C…); laço por amostra na RAM 0x8359C0 (1.324 B); estado em 0x8358A8. Ferramenta: `ferramentas/cube-twin-ram.ps1` (já aponta para o leve). Teste: `motor/teste-twin-leve.js`.
 - **Repositório:** o trabalho de 30/11 (Twin leve, roteiro) está no commit `3cfc0db` (01/12). Commit e push só quando Gabriel pedir.
@@ -25,6 +25,7 @@ Escrito em 30/11 à noite. Antes de começar, ler `motor-amp.md` (motor e result
 11. **Registrar (Claude):** números e impressões em `motor-amp.md` e `descobertas/07`; atualizar este roteiro e o `CLAUDE.md`.
 
 ## Depois do teste (decidir com Gabriel)
+- **Versão 1.0.1:** quando o Twin leve estiver tocando estável, backup novo pelo modo C (flash inteira lida 2x) = **firmware-novo 1.0.1** (decisão de Gabriel, 01/12); registrar a pasta na L3 de `plano-firmware-novo.md`.
 - **Se o Twin leve couber no tempo e soar bem:** projetar a versão permanente: um gancho na flash (setor 0x49000) que copia o laço quente para a RAM na primeira chamada e usa o estado em 0x8358A8. (A prova restante da Etapa 2, setor 0 e cabeçalho quebrado, foi dispensada por Gabriel em 01/12.)
 - **Studio:** painel do slot 1 (Bass, Mid, Treble, Presence, Master e banda do knob Tone nos bytes 13-15 do preset).
 - **Pendentes da lista:** tap tempo (plano, item 9); conferir o esquema do Twin (C3 e ligação do pot de médios); 2ª porta micro-USB e mistura do áudio do PC.

@@ -62,3 +62,6 @@
 - **01/12** · `VERIFICADO (ROM) / SUPOSIÇÃO (troca do PID)` · O descritor USB do modo C está na ROM em 0x4AC4C (`12 01 10 01 … 1A 30 00 68`, PID 0x6800), mas nenhuma palavra nem par MOVW/MOVT do .up, da RAM ou da ROM aponta para ele (margem 0x100); o PID visto no Windows (0x2800) = 0x6800 com o bit 14 limpo. Como o PID chega ao USB continua sem resposta
   - *Fonte:* busca de bytes na ROM; `ram-sobras.js 4AC4C 4AC5E 100`
   - *Estado / como validar:* aberto, sem impacto (o modo C funciona)
+- **01/12** · `VERIFICADO 2x` · O backup `rom-modo-c-studio-20261130-210729` (lido antes de gravar o Twin 2x) tem a área de código 0x0-0x5FFFF **idêntica ao .up A**: não contém o Twin. Os backups de 30/11 20:40 e 20:42 têm só 0x49000 e 0x50000 diferentes (patch do contador); 20:37, 20:55 e 21:07 = .up A. Não existe backup lido depois da gravação do Twin 2x.
+  - *Fonte:* Python (comparação por setor de 4 KB com o .up A, arquivo = flash + 0x100) e `cmp` da área 0x0-0x5FFFF; as 2 leituras de cada backup são iguais
+  - *Estado / como validar:* confirmado; o estado atual do pedal (Twin 2x inerte em 0x50000) só fica registrado com um backup novo pelo modo C
