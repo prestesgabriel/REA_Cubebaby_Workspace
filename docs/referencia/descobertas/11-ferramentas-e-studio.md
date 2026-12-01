@@ -109,3 +109,6 @@
 - **01/12** · `VERIFICADO (offline)` · **Redesign do Studio aplicado no `studio.html`** (cópia anterior: `studio-antes-redesign-20261201.html`). Sintaxe do script OK, nenhum id usado sem elemento, `rodar-todos.js --rapido` com 315 verificações OK; `protocolo.js` e `servidor.js` não mudaram. Importar IR agora grava direto no slot
   - *Fonte:* `ferramentas/editor/studio.html`; saída dos testes
   - *Estado / como validar:* falta conferir na tela (desktop e celular) e, com OK de Gabriel, importar um IR no pedal real; os testes não executam a interface
+- **01/12** · `VERIFICADO (pedal falso)` · **Restaurar de fábrica completo no Studio** (presets + 9 amps + 8 IRs; decisão de Gabriel). 18 verificações num pedal em memória com o `protocolo.js` real e o .up A: só os setores diferentes são apagados, cancelar/sem .up/leituras diferentes não gravam nada, falha para no primeiro setor e repetir deixa os 17 = fábrica
+  - *Fonte:* `ferramentas/editor/studio.html` (`restaurarFabrica`); teste temporário fora do repositório
+  - *Estado / como validar:* falta conferir na tela e rodar no pedal real, com OK de Gabriel na hora

@@ -257,7 +257,7 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
       <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
         <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
 
-        <button id="btnFactory"><b>Restaurar de fábrica</b><small>Volta A, B e C aos valores de fábrica (os mesmos do reset do CubeSuite)</small></button>
+        <button id="btnFactory"><b>Restaurar de fábrica</b><small>Presets A/B/C, os 9 amps e os 8 IRs voltam ao firmware de fábrica. Seus IRs são substituídos (a cópia é baixada antes)</small></button>
         <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
         <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
       </div>
@@ -517,22 +517,22 @@ function atualizarBotaoSave() { const b = $('#btnSave'); if (!b) return; const s
 
 /* ---------- gravação de setor (amp / IR) — fluxo validado no pedal ---------- */
 async function lerSetor2x(tipo, n) { return ler2x(0, P.setorAlvo(tipo, n), P.SETOR, (tipo === 'amp' ? 'amp ' + n : 'IR ' + (n + 1))); }
-async function gravarSetor(tipo, n, montar, desc, progresso = () => {}, semFrase = false) {
+async function gravarSetor(tipo, n, montar, desc, progresso = () => {}, semFrase = false, { confirmado = false, antes: lido = null, silencioso = false } = {}) {
   progresso = progresso || (() => {});
   const nome = tipo === 'amp' ? 'amp ' + n : 'IR ' + (n + 1), frase = 'GRAVAR ' + nome;
-  const antes = await lerSetor2x(tipo, n); const novo = Array.from(await montar(antes)); const { quadros } = P.quadrosSetor(tipo, n, novo);
+  const antes = lido || await lerSetor2x(tipo, n); const novo = Array.from(await montar(antes)); const { quadros } = P.quadrosSetor(tipo, n, novo);
   const mudam = novo.reduce((s, v, i) => s + (v !== antes[i] ? 1 : 0), 0);
   if (!mudam) { toast(nome + ': já está igual, nada a gravar.'); return false; }
-  if (!await ask('Gravar ' + nome + ' no pedal', desc + `<ul><li>${mudam} de 4096 bytes mudam.</li><li>A cópia do setor atual é baixada antes.</li><li>Depois de gravar, relê 2x e confere.</li></ul>`, 'Gravar', semFrase ? undefined : frase)) { toast('Gravação cancelada. Nada foi enviado.'); return false; }
-  baixar(`antes_${tipo}${tipo === 'ir' ? n + 1 : n}_${carimbo()}.bin`, Uint8Array.from(antes), 'application/octet-stream');
+  if (!confirmado && !await ask('Gravar ' + nome + ' no pedal', desc + `<ul><li>${mudam} de 4096 bytes mudam.</li><li>A cópia do setor atual é baixada antes.</li><li>Depois de gravar, relê 2x e confere.</li></ul>`, 'Gravar', semFrase ? undefined : frase)) { toast('Gravação cancelada. Nada foi enviado.'); return false; }
+  if (!silencioso) baixar(`antes_${tipo}${tipo === 'ir' ? n + 1 : n}_${carimbo()}.bin`, Uint8Array.from(antes), 'application/octet-stream');
   if (tipo === 'ir') irs[n].backup = antes.slice();
   const agora = await ler(0, P.setorAlvo(tipo, n), P.SETOR); if (!igual(agora, antes)) throw new Error('O setor mudou desde a leitura; nada foi gravado.');
   const r0 = await xfer(quadros[0].frame, P.isAck, 30000); if (!P.ackOk(r0)) throw new Error('Apagar recusado.');
   for (let i = 1; i < quadros.length; i++) { const r = await xfer(quadros[i].frame, P.isAck, 10000); if (!P.ackOk(r)) throw new Error(quadros[i].desc + ' recusado.'); progresso(i / (quadros.length - 1) * 0.7); }
   const d1 = await ler(0, P.setorAlvo(tipo, n), P.SETOR); progresso(0.85); const d2 = await ler(0, P.setorAlvo(tipo, n), P.SETOR); progresso(1);
-  if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('As releituras NÃO batem. Restaure com a cópia antes_….bin (Gravar arquivo…).');
+  if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('As releituras NÃO batem.');
   if (tipo === 'amp') state.amps[n] = d1.slice(0, P.MAP.ampLen); else { state.irs[n] = d1.slice(0, P.MAP.irLen); baseDoPedal(irs[n], d1); }
-  mon('info', null, nome + ': GRAVADO E CONFERIDO'); toast(nome + ' gravado e conferido (2 releituras iguais).'); return true;
+  mon('info', null, nome + ': GRAVADO E CONFERIDO'); if (!silencioso) toast(nome + ' gravado e conferido (2 releituras iguais).'); return true;
 }
 async function obterUp() { if (state.up) return state.up; const r = await fetch('/firmware.up'); if (!r.ok) throw new Error('O servidor não entregou o firmware (.up).'); const up = new Uint8Array(await r.arrayBuffer()); if (String.fromCharCode(...up.slice(0, 6)) !== 'CONFIG') throw new Error('Arquivo não é um .up.'); state.up = up; return up; }
 async function setorFabrica(tipo, n) { const up = await obterUp(), a = P.setorAlvo(tipo, n) + P.MAP.upOffset; return Array.from(up.slice(a, a + P.SETOR)); }
@@ -540,12 +540,12 @@ function escolherArquivo(accept) { return new Promise((res) => { const i = el('i
 
 /* ---------- presets salvos (mem 5 @0, banco inteiro; conferido na RAM 2x e no registro da flash) ---------- */
 async function lerSalvo() { const log = await ler2x(0, 0x72000, 0x1000, 'setor de presets'); for (let i = 63; i >= 0; i--) if (log[i * 64 + 0x3c] === 0x78 && log[i * 64 + 0x3d] === 0x56 && log[i * 64 + 0x3e] === 0x34 && log[i * 64 + 0x3f] === 0x12) return { idx: i, bytes: log.slice(i * 64, i * 64 + 48) }; return null; }
-async function gravarBanco(img, titulo, desc, frase) {
+async function gravarBanco(img, titulo, desc, frase, { confirmado = false } = {}) {
   const atual = await ler2x(5, 0, 48, 'presets'); P.conferirBanco(img); const salvo = await lerSalvo(); const ref = salvo ? salvo.bytes : atual;
   if (igual(ref, img) && igual(atual, img)) { toast('Os presets já estão salvos assim no pedal. Nada foi gravado.'); return null; } /* null = já igual; false = cancelado */
   const mud = []; for (let s = 0; s < 3; s++) for (let k = 0; k < 13; k++) if (ref[s * 16 + k] !== img[s * 16 + k]) mud.push(`${'ABC'[s]}.${FIELDS[k]}: ${ref[s * 16 + k]} → ${img[s * 16 + k]}`);
   if (!mud.length) mud.push('nenhuma em relação ao salvo (a memória de trabalho volta a ficar igual ao salvo)');
-  if (!await ask(titulo, desc + `<ul>${mud.slice(0, 14).map((t) => `<li>${t}</li>`).join('')}${mud.length > 14 ? `<li>… e mais ${mud.length - 14}</li>` : ''}</ul><p style="margin-top:8px;color:var(--mute);font-size:13px">O pedal grava um registro novo no setor de presets (como o CubeSuite). A cópia dos presets atuais é baixada antes.</p>`, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return false; }
+  if (!confirmado && !await ask(titulo, desc + `<ul>${mud.slice(0, 14).map((t) => `<li>${t}</li>`).join('')}${mud.length > 14 ? `<li>… e mais ${mud.length - 14}</li>` : ''}</ul><p style="margin-top:8px;color:var(--mute);font-size:13px">O pedal grava um registro novo no setor de presets (como o CubeSuite). A cópia dos presets atuais é baixada antes.</p>`, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return false; }
   baixar(`presets_antes_${carimbo()}.json`, JSON.stringify({ format: 'cubebaby-bank', bytes: ref, ram: atual }), 'application/json');
   const r = await xfer(P.saveBankRequest(img), P.isAck, 5000); if (!P.ackOk(r)) throw new Error('Gravação dos presets recusada.');
   await new Promise((s) => setTimeout(s, 250));
@@ -1082,6 +1082,51 @@ $('#btnSave').onclick = () => {
         if (g.length) toast(`Preset ${'ABC'[dest]} e ${g.join(' e ')} gravados no pedal e conferidos.`); }); };
   d.showModal();
 };
+/* ---------- restaurar de fábrica: presets + 9 amps + 8 IRs (pedido de Gabriel, 2026-12-01) ----------
+   Origem = firmware de fábrica (.up). Lê tudo 2x, pede UMA confirmação digitada, baixa UMA cópia (0x60000-0x71000, mesmo formato dos
+   dumps do projeto) e grava só os setores diferentes com o mesmo fluxo de gravarSetor. Para na primeira falha; repetir conserta,
+   porque o destino vem do .up e não do que está no pedal. */
+const SETORES_FABRICA = [...Array.from({ length: 9 }, (_, n) => ['amp', n]), ...Array.from({ length: 8 }, (_, n) => ['ir', n])];
+const nomeSetor = ([tipo, n]) => (tipo === 'amp' ? 'amp TYPE ' + (n + 1) : 'IR ' + (n + 1));
+async function restaurarFabrica() {
+  /* sem o .up, ou com um setor que não parece amp/IR, nada é lido nem gravado */
+  const fab = []; for (const [tipo, n] of SETORES_FABRICA) fab.push(await setorFabrica(tipo, n));
+  fab.forEach((b, k) => { const [tipo, n] = SETORES_FABRICA[k]; if (b.length !== P.SETOR || (tipo === 'amp' ? !(b[0] === 1 && b[1] === 7) : !(b[0] <= 1 && !b[1] && !b[2] && !b[3]))) throw new Error('O arquivo de firmware não tem o ' + nomeSetor(SETORES_FABRICA[k]) + ' esperado. Nada foi gravado.'); P.quadrosSetor(tipo, n, b); });
+  const status = (t) => { $('#status').textContent = t; };
+  try {
+    const ler17 = async (rodada) => { const out = []; for (let k = 0; k < SETORES_FABRICA.length; k++) { status(`lendo o pedal (${rodada}/2): ${k + 1}/17`); out.push(await ler(0, P.setorAlvo(...SETORES_FABRICA[k]), P.SETOR)); } return out; };
+    const atual = await ler17(1), deNovo = await ler17(2);
+    if (!atual.every((b, k) => igual(b, deNovo[k]))) throw new Error('As 2 leituras dos amps e IRs diferem; nada foi gravado.');
+    const mudar = SETORES_FABRICA.map((_, k) => k).filter((k) => !igual(atual[k], fab[k]));
+    const banco = await ler2x(5, 0, 48, 'presets'), salvo = await lerSalvo(), alvoBanco = FABRICA.flat();
+    const mudaBanco = !(igual(banco, alvoBanco) && (!salvo || igual(salvo.bytes, alvoBanco)));
+    if (!mudar.length && !mudaBanco) { toast('Presets, amps e IRs já estão como no firmware de fábrica. Nada foi gravado.'); return; }
+    const numeros = (t) => mudar.filter((k) => SETORES_FABRICA[k][0] === t).map((k) => SETORES_FABRICA[k][1] + 1), amps = numeros('amp'), listaIrs = numeros('ir');
+    const html = 'Volta o pedal ao firmware de fábrica. <b>O que está no pedal será substituído.</b><ul>' +
+      `<li>Presets A, B e C: ${mudaBanco ? 'voltam aos de fábrica' : 'já estão de fábrica'}.</li>` +
+      `<li>Amps: ${amps.length ? 'TYPE ' + amps.join(', ') : 'nenhum precisa mudar'}.</li>` +
+      `<li>IRs: ${listaIrs.length ? 'slots ' + listaIrs.join(', ') + ' (<b>os seus IRs serão apagados</b>)' : 'nenhum precisa mudar'}.</li>` +
+      `<li>${mudar.length} de 17 setores serão regravados (cerca de ${Math.max(1, Math.ceil(mudar.length * 20 / 60))} min). <b>Não desligue o pedal.</b></li>` +
+      '<li>Antes de gravar, é baixada uma cópia dos amps e IRs atuais (um arquivo) e dos presets.</li></ul>';
+    if (!await ask('Restaurar tudo de fábrica', html, 'Restaurar', 'GRAVAR fabrica')) { toast('Cancelado. Nada foi enviado.'); return; }
+    if (mudar.length) {
+      const copia = Uint8Array.from(atual.flat()), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', copia))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      baixar(`antes_0x60000-0x71000_${carimbo()}.bin`, copia, 'application/octet-stream'); mon('info', null, 'cópia de amps+IRs antes de restaurar: SHA-256 ' + hash);
+    }
+    let feitos = 0;
+    for (const k of mudar) {
+      const [tipo, n] = SETORES_FABRICA[k]; status(`restaurando ${feitos + 1}/${mudar.length}: ${nomeSetor(SETORES_FABRICA[k])}. Não desligue o pedal`);
+      try { await gravarSetor(tipo, n, () => fab[k], '', undefined, true, { confirmado: true, antes: atual[k], silencioso: true }); }
+      catch (e) { throw new Error(`Falhou no ${nomeSetor(SETORES_FABRICA[k])} (${feitos} de ${mudar.length} setores prontos): ${e.message} Não desligue o pedal e use "Restaurar de fábrica" de novo.`); }
+      feitos++;
+      if (tipo === 'amp') { delete ampEd[n]; delete eqCache[n]; try { localStorage.setItem('cbstudio-ampeq', JSON.stringify(eqCache)); } catch (e) {} ampAoVivoBloco(n); }
+      else { const ir = irs[n]; baseDoPedal(ir, fab[k]); ir.mexeuDist = false; ir.falhou = false; ir.backup = null; ir.backupBaixado = false; state.slotNames[n] = 'IR ' + (n + 1); persist(); }
+    }
+    if (mudaBanco) { status('restaurando os presets'); await gravarBanco(alvoBanco.slice(), 'Restaurar presets de fábrica', '', undefined, { confirmado: true }); }
+    marcarNaoSalvo(false);
+    toast(`Restauração concluída e conferida: ${feitos} setores de amp/IR${mudaBanco ? ' e os presets' : ''}.${listaIrs.length ? ' O IR restaurado passa a soar ao trocar de IR ou de preset no pedal.' : ''}`);
+  } finally { showConn(); render(); }
+}
 /* menu de configurações (design) */
 function openMenu(open) { $('#cfgMenu').hidden = !open; $('#btnMenu').setAttribute('aria-expanded', String(open)); }
 $('#btnMenu').onclick = () => openMenu($('#cfgMenu').hidden);
@@ -1091,7 +1136,7 @@ $('.cfg').addEventListener('focusout', (e) => { if (e.relatedTarget && !e.relate
 $('#cfgMenu').addEventListener('click', (e) => { if (e.target.closest('button')) openMenu(false); });
 $('#btnBackup').onclick = () => { if (!bankBackup) return; baixar(`presets_backup_${carimbo()}.json`, JSON.stringify({ format: 'cubebaby-bank', bytes: bankBackup }), 'application/json'); toast('Backup dos 3 presets baixado.'); };
 
-$('#btnFactory').onclick = () => { if (!precisaPedal()) return; busy(async () => { if (await gravarBanco(FABRICA.flat(), 'Restaurar presets de fábrica', 'Volta A, B e C aos valores de fábrica (os mesmos do reset do CubeSuite). <b>Os presets atuais serão substituídos</b>; a cópia deles é baixada antes.', 'GRAVAR fabrica')) { render(); toast('Presets de fábrica gravados e conferidos.'); } }); };
+$('#btnFactory').onclick = () => { if (!precisaPedal()) return; if (fundo) return toast('Aguarde o fim da leitura dos amps e IRs (veja ao lado de "Conectado").', true); busy(restaurarFabrica); };
 $('#btnTecnico').onclick = () => { location.href = 'index.html'; };
 
 /* ---------- Firmware do pedal (modo C) — pela ponte do servidor local, que roda o cube-rom.ps1 validado ---------- */
