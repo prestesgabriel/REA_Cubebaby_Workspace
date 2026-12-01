@@ -4,7 +4,7 @@
     {
       "name": "editor-cube-baby",
       "runtimeExecutable": "C:/Users/prest/tools/node/node.exe",
-      "runtimeArgs": ["ferramentas/editor/servidor.js"],
+      "runtimeArgs": ["studio/servidor.js"],
       "port": 8765
     }
   ]

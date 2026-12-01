@@ -15,7 +15,7 @@ Fica só no [CLAUDE.md](CLAUDE.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PA
 Editor do pedal no navegador, feito neste projeto. Ele se comunica com o Cube Baby pelo cabo USB (Web MIDI com SysEx, no Chrome ou Edge) e mostra a cadeia completa: **amp → modulação → delay → reverb → IR**.
 O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido no pedal, sem usar código de terceiros.
 
-![Visão geral: cadeia de efeitos e painel do amp](docs/imagens/studio-visao-geral.png)
+![Visão geral: cadeia de efeitos e painel do amp](studio/imagens/studio-visao-geral.png)
 
 **O que ele faz:**
 - **PRESET e LIVE:** no modo PRESET o Studio só mostra o preset tocando no pedal (A, B ou C) e acompanha os footswitches. No LIVE, cada knob muda o som na hora, só na memória (RAM). Nada vai para a flash sem clicar em salvar.
@@ -24,28 +24,24 @@ O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido
 - **Firmware do pedal:** backup da flash inteira pelo modo C, gravação de patch do firmware novo e volta ao de fábrica.
 - **Segurança:** toda gravação lê antes duas vezes, guarda uma cópia, grava e relê duas vezes; há botão para voltar ao de fábrica.
 
-![Curva de distorção (tracejado = fábrica, laranja = nova) e ganho por posição do knob Gain](docs/imagens/studio-amp-curva-ganho.png)
+![Curva de distorção (tracejado = fábrica, laranja = nova) e ganho por posição do knob Gain](studio/imagens/studio-amp-curva-ganho.png)
 
-![Painel do reverb com o ajuste fino](docs/imagens/studio-reverb.png)
+![Painel do reverb com o ajuste fino](studio/imagens/studio-reverb.png)
 
-![Painel do IR: importar WAV, cortes, Distance, forma e resposta em frequência](docs/imagens/studio-ir.png)
+![Painel do IR: importar WAV, cortes, Distance, forma e resposta em frequência](studio/imagens/studio-ir.png)
 
 As fotos foram tiradas **sem o pedal conectado** (o Studio mostra os presets de fábrica; por isso o ajuste fino aparece como "Conecte o pedal").
 
-**Como abrir:** com o Node.js instalado, rode `node ferramentas/editor/servidor.js "firmwares-zip-20261128/10. Firmwares 7.6.22 (A, B and C)/cubebaby_A_20220706.up"` e acesse http://localhost:8765/studio.html no Chrome (o servidor só atende este computador; o `.up` é usado pelos botões "de fábrica").
+**Como abrir:** com o Node.js instalado, rode `node studio/servidor.js "firmware-original/fabrica/10. Firmwares 7.6.22 (A, B and C)/cubebaby_A_20220706.up"` e acesse http://localhost:8765/studio.html no Chrome (o servidor só atende este computador; o `.up` é usado pelos botões "de fábrica").
 
 ## O que há aqui
 
-- `CLAUDE.md`, `AGENTS.md` e `.claude/`: regras e instruções para o Claude e outras ferramentas de IA (o hook roda o checador da documentação a cada edição).
-- `docs/`: estado atual por assunto, registro das descobertas, roteiros e histórico.
-- `ferramentas/editor/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo e testes offline; versões antigas do Studio em `antigos/` (só registro, não abrem funcionando de lá).
-- `ferramentas/cube-*.ps1`: leitura, backup e gravação por SysEx; `cube-rom.ps1` fala com o modo de gravação da ROM; `cube-twin-ram.ps1` liga o Twin leve pela RAM.
-- `ferramentas/firmware-novo/`: `patch.js` (monta o firmware modificado a partir do `.up` A) e o motor de amp novo (`motor/`, `motor/leve/`).
-- `ferramentas/testes/`: testes automatizados e o checador da documentação.
-- `ferramentas/analise/`: scripts de análise (Java/Ghidra/Node) e o decompilado válido (`decompilado-v6-nomeado-20261128.c`); índice em `ferramentas/analise/LEIA-ME.md`.
-- `backup/`: dumps e backups lidos do pedal (**só leitura**: nunca alterar, mover nem apagar).
-- `firmwares-zip-20261128/`: firmwares A, B e C da fabricante e o PDF de atualização.
-- `relatorios/`: relatórios visuais dos amps.
+Três áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
+
+- `firmware-original/`: estudo do firmware de fábrica. `analise/` (scripts Java/Ghidra/Node, `UpTool.java` e o decompilado válido `decompilado-v6-nomeado-20261128.c`; índice em `firmware-original/analise/LEIA-ME.md`), `fabrica/` (firmwares A, B e C da fabricante e o PDF de atualização), `relatorios/` (relatórios visuais dos amps) e `gravacao-teste/` (fase 4, concluída).
+- `firmware-novo/`: `patch.js` (monta o firmware modificado a partir do `.up` A) e o motor de amp novo (`motor/`, `motor/leve/`).
+- `studio/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo, simulador e testes offline; versões antigas do Studio em `antigos/` (só registro, não abrem funcionando de lá).
+- Comum: `CLAUDE.md`, `AGENTS.md` e `.claude/` (regras e instruções para o Claude e outras ferramentas de IA; o hook roda o checador da documentação a cada edição); `docs/` (estado atual por assunto, registro das descobertas, roteiros e histórico); `ferramentas/` (`cube-*.ps1`: leitura, backup e gravação por SysEx; `cube-rom.ps1` fala com o modo de gravação da ROM; `cube-twin-ram.ps1` liga o Twin leve pela RAM; `caminhos.js` tem as pastas do projeto; `testes/` tem os testes automatizados e o checador da documentação); `backup/` (dumps e backups lidos do pedal, **só leitura**: nunca alterar, mover nem apagar).
 
 ## Trabalho online (Codespaces, outras ferramentas e LLMs)
 

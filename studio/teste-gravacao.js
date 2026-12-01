@@ -13,12 +13,12 @@ const hex = (a) => a.map((b) => b.toString(16).padStart(2, '0')).join(' ');
 const setorUp = (tipo, n) => { const a = P.setorAlvo(tipo, n) + 0x100; return Array.from(up.slice(a, a + 4096)); };
 
 // 1 + 2
-const gravacao = path.join(__dirname, '..', 'gravacao-teste');
+const gravacao = require('../ferramentas/caminhos.js').GRAVACAO_TESTE;
 const casos = [['amp', 0, setorUp('amp', 0)], ['amp', 8, setorUp('amp', 8)], ['ir', 0, setorUp('ir', 0)], ['ir', 7, setorUp('ir', 7)],
   ['amp', 3, Array.from(fs.readFileSync(path.join(gravacao, 'amp3_original.bin')))], ['amp', 3, Array.from(fs.readFileSync(path.join(gravacao, 'amp3_teste_menos12dB.bin')))]];
 for (const [tipo, n, dados] of casos) {
   const f = path.join(tmp, 'setor.bin'), o = path.join(tmp, 'quadros-ps.txt'); fs.writeFileSync(f, Buffer.from(dados));
-  execFileSync(require('../externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'quadros-ps.ps1'), '-Kind', tipo, '-N', String(n), '-File', f, '-Out', o]);
+  execFileSync(require('../ferramentas/externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'quadros-ps.ps1'), '-Kind', tipo, '-N', String(n), '-File', f, '-Out', o]);
   const ps = fs.readFileSync(o, 'utf8').trim().split(/\r?\n/);
   const js = P.quadrosSetor(tipo, n, dados).quadros.map((q) => hex(q.frame));
   ok(ps.length === 65 && js.length === 65 && ps.every((l, i) => l === js[i]), `${tipo} ${n}: 65 quadros do editor = PowerShell`);

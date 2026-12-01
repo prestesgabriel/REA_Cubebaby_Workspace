@@ -7,7 +7,7 @@
 - **28/11 08:00** · `VERIFICADO 2x (2 métodos)` · Releitura mem 0 alinhada de 0x60000-0x80000 (07:52) = dump mem 4 (0 dif.)
   - *Fonte:* `backup\flash-dump-20261128-075215`, `Y.java`
 - **28/11 08:00** · `VERIFICADO 2x` · CRC, base, blocos de RAM, config/identidade, SHA do .up recalculados
-  - *Fonte:* scripts em `ferramentas\analise`
+  - *Fonte:* scripts em `firmware-original\analise`
   - *Estado / como validar:* CRC, SHA e config/identidade recalculados de novo em 29/11 (base e blocos de RAM não)
 - **28/11 08:05** · `VERIFICADO 3x` · 3 dumps do firmware idênticos (SHA256 e2a30308…)
   - *Fonte:* `flash-dump-20261128-073728/074837/075703`

@@ -40,7 +40,7 @@
   - *Fonte:* `amp_carregar_bloco_flash` / `preset_aplicar_no_dsp` (v6)
   - *Estado / como validar:* confirmado na fase 4
 - **28/11** · `VERIFICADO 2x (2 fontes)` · Amp 3 do .up = amp 3 do dump do pedal
-  - *Fonte:* `ferramentas\gravacao-teste`
+  - *Fonte:* `firmware-original\gravacao-teste`
 - **28/11** · `VERIFICADO` · Teste: +0x5E4 x 0,25 (-12,04 dB) muda 1 byte (+0x5E7 3C->3B)
   - *Fonte:* idem
 - **28/11** · `RELATO + SUPOSIÇÃO` · Nomes e ordem dos 9 amps (US Gold 50 B ... Gas Station Clean) e os amps reais (Friedman, Marshall, Mesa Mark III, Koch Powertone, Mesa JP-2C, Diezel Hagen)

@@ -31,7 +31,7 @@ recusa('variável em RAM (.bss)', { ...base, fontes: ['gancho_teste.c', 'extra.c
 recusa('variável em RAM (.data)', { ...base, fontes: ['gancho_teste.c', 'extra.c'] }, 'unsigned int valor_ram = 5;\nunsigned int usa2(void) { return ++valor_ram; }\n');
 recusa('código que não compila sem avisos', { ...base, fontes: ['gancho_teste.c', 'extra.c'] }, 'int f(int x) { int nao_usada; return x; }\n');
 recusa('código grande demais para a área', { ...base, base: '0xC5FFF0' });
-const upB = (function achar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p); if (x) return x; } else if (e.name === 'cubebaby_B_20220706.up') return p; } return null; })(path.join(__dirname, '..', '..', 'firmwares-zip-20261128'));
+const upB = (function achar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p); if (x) return x; } else if (e.name === 'cubebaby_B_20220706.up') return p; } return null; })(require('../ferramentas/caminhos.js').FABRICA);
 if (upB) recusa('.up que não é o A (firmware B)', base, null, upB); else ok(false, 'firmware B não encontrado para o teste');
 recusa('pasta de saída já existente', base, null, null, true);
 console.log(falhas ? `${falhas} FALHA(S)` : 'TODOS OS TESTES OK');

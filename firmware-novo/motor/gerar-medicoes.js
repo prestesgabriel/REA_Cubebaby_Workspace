@@ -4,9 +4,9 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const M = require('./motor.js');
-const S = require('../../editor/simulador.js');
-const RAIZ = path.resolve(__dirname, '..', '..', '..');
-const UP = fs.readFileSync(path.join(RAIZ, 'firmwares-zip-20261128', '10. Firmwares 7.6.22 (A, B and C)', 'cubebaby_A_20220706.up'));
+const S = require('../../studio/simulador.js');
+const CAM = require('../../ferramentas/caminhos.js'), RAIZ = CAM.RAIZ;
+const UP = fs.readFileSync(CAM.UP_A);
 const SAI = path.join(__dirname, 'saidas'); fs.mkdirSync(SAI, { recursive: true });
 const BL = 128, FS = 48000;
 const rodar = (m, x) => { for (let i = 0; i < x.length; i += BL) m.processar(x, Math.min(BL, x.length - i), i); return x; };

@@ -4,9 +4,9 @@ paths:
   - "ferramentas/cube-write-sector.ps1"
   - "ferramentas/cube-restore-bank.ps1"
   - "ferramentas/cube-medidor.ps1"
-  - "ferramentas/firmware-novo/**"
+  - "firmware-novo/**"
   - "ferramentas/testes/**"
-  - "ferramentas/editor/servidor.js"
+  - "studio/servidor.js"
 ---
 # Ferramentas de gravação e firmware novo
 - Antes de mudar estes arquivos, ler `docs/referencia/estado-atual/recuperacao-modo-c.md` e `docs/referencia/estado-atual/plano-firmware-novo.md` (travas, frases de confirmação, ordem código → gancho).

@@ -13,7 +13,7 @@
   - *Estado / como validar:* confirmar o que o bootloader grava; zeros reconferidos em 29/11
 - **27/11** · `SUPOSIÇÃO` · Patch binário do .up é o caminho realista; reescrita total é inviável sem SDK/ROM
   - *Estado / como validar:* continua o plano (CLAUDE.md, "Firmware novo")
-- **28/11** · `VERIFICADO` · Zip de Gabriel "10. Firmwares 7.6.22 (A, B and C)" (SHA256 9B12F474…): A, B, C .up + PDF da fabricante. Extraído em `firmwares-zip-20261128\`
+- **28/11** · `VERIFICADO` · Zip de Gabriel "10. Firmwares 7.6.22 (A, B and C)" (SHA256 9B12F474…): A, B, C .up + PDF da fabricante. Extraído em `firmware-original\fabrica\`
   - *Fonte:* hashes; A = D99A9BC4… = .up do CubeSuite e do pedal
   - *Estado / como validar:* `Get-FileHash`
 - **28/11** · `VERIFICADO (3 arquivos)` · B e C: mesmo formato (CONFIG, 9, tamanho 0x7B218); CRC-16/CCITT-FALSE confere nos 3 (0xACDE, 0xC873, 0x97D1)

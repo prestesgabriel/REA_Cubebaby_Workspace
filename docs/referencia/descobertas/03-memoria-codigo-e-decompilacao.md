@@ -7,7 +7,7 @@
   - *Estado / como validar:* Ghidra
 - **27/11** · `VERIFICADO` · **Base de carga = 0xBFFF00** (deslocamento 0x100 = endereço 0xC00000)
   - *Fonte:* 66 ponteiros ímpares em PUSH (bases vizinhas 1 a 4); 11 ponteiros exatos em textos (vizinhas 0 a 1); Ghidra: 6 textos referenciados
-  - *Estado / como validar:* `ferramentas\analise\Val.java` e `gh1.bat 0xbfff00`. Vale para a parte que roda na flash; trechos do arquivo rodam na RAM (linhas de 28/11)
+  - *Estado / como validar:* `firmware-original\analise\Val.java` e `gh1.bat 0xbfff00`. Vale para a parte que roda na flash; trechos do arquivo rodam na RAM (linhas de 28/11)
 - **27/11** · `VERIFICADO` · Bases 0x800000, 0x826200 e 0x0 não se confirmam (0 a 1 textos referenciados)
   - *Fonte:* Ghidra, `CubeReport.java`
   - *Estado / como validar:* idem
@@ -98,5 +98,5 @@
   - *Fonte:* `Y.java`
   - *Estado / como validar:* repetiu-se em 29/11 (5 B e 4 B nas leituras do modo C)
 - **01/12** · `VERIFICADO 2x` · Área livre para o código novo: flash 0x4EEBC-0x5FFFF zerada no `.up` A (69.956 B; último byte não zero em flash 0x4EEBB). Tira o "a confirmar" do ~68 KB.
-  - *Fonte:* Python (busca do último byte não zero) e `dd` + `cmp` contra zeros, no `.up` A de `firmwares-zip-20261128` (arquivo = flash + 0x100)
+  - *Fonte:* Python (busca do último byte não zero) e `dd` + `cmp` contra zeros, no `.up` A de `firmware-original/fabrica` (arquivo = flash + 0x100)
   - *Estado / como validar:* confirmado; o `patch.js` usa só 0x50000-0x5FFFF (64 KB em setores inteiros). Zerado no .up não prova que o firmware não use em tempo de execução; para 0x50000-0x5FFFF isso é a L1 (resolvida)

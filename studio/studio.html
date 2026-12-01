@@ -1180,7 +1180,7 @@ async function fwRodar(titulo, nome, corpo) {
 const fwPatchSel = () => fw.patches.find((p) => p.nome === $('#fwPatch').value);
 async function fwCarregar() {
   try { const r = await fwApi('patches'); fw.patches = r.patches || []; } catch (e) { fw.patches = []; fwLog('Lista de patches: erro', e.message); }
-  const s = $('#fwPatch'); s.innerHTML = ''; if (!fw.patches.length) s.append(el('option', { value: '' }, 'nenhum patch em ferramentas\\firmware-novo\\saidas'));
+  const s = $('#fwPatch'); s.innerHTML = ''; if (!fw.patches.length) s.append(el('option', { value: '' }, 'nenhum patch em firmware-novo\\saidas'));
   fw.patches.forEach((p) => s.append(el('option', { value: p.nome }, `${p.nome} (${p.sha8})`))); fwMostrarRel(); fwTravar(false);
 }
 function fwMostrarRel() { const p = fwPatchSel(); $('#fwRel').textContent = p ? p.relatorio : ''; }

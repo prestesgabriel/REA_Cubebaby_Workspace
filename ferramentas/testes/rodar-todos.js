@@ -5,7 +5,8 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync, spawn } = require('child_process');
 const RAIZ = path.resolve(__dirname, '..', '..'), F = path.join(RAIZ, 'ferramentas'), NODE = process.execPath;
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
-const UP = achar(path.join(RAIZ, 'firmwares-zip-20261128'), 'cubebaby_A_20220706.up');
+const CAM = require('../caminhos.js'), ST = CAM.STUDIO, FN = CAM.FIRMWARE_NOVO; // studio/ e firmware-novo/ (ver caminhos.js)
+const UP = achar(CAM.FABRICA, 'cubebaby_A_20220706.up');
 const externas = require('../externas.js'); // programas externos: PC de Gabriel ou variáveis CUBE_* (ver o arquivo)
 const JAVA = externas.java();
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cube-testes-'));
@@ -13,21 +14,21 @@ const t = (nome) => { const d = path.join(TMP, nome); fs.mkdirSync(d, { recursiv
 
 const PATCH_TESTE = path.join(TMP, 'patch-teste');
 const suites = [
-  ['protocolo do editor (SysEx, amps, IRs)', [path.join(F, 'editor', 'teste-protocolo.js'), UP, path.join(RAIZ, 'relatorios', 'amps-dados.json')]],
-  ['gravação de setores pelo editor (quadros, travas, flash falsa)', [path.join(F, 'editor', 'teste-gravacao.js'), UP, t('gravacao')]],
-  ['ajuste fino de efeitos', [path.join(F, 'editor', 'teste-fino.js')]],
-  ['Studio no navegador com pedal falso: recuperação, importar IR, salvar no preset', [path.join(F, 'editor', 'teste-studio-navegador.js'), UP, t('studio-navegador')]],
-  ['simulador de áudio x referência Java', JAVA ? [path.join(F, 'editor', 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
-  ['ferramenta de patch (patch.js) e recusas', [path.join(F, 'firmware-novo', 'teste-patch.js'), t('patch')]],
-  ['gerar o patch de teste', [path.join(F, 'firmware-novo', 'patch.js'), path.join(F, 'firmware-novo', 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
-  ['gravar-patch: plano e recusas', [path.join(F, 'firmware-novo', 'teste-gravar-patch.js'), PATCH_TESTE, t('gravar-patch')]],
-  ['restaurar-fabrica: plano e recusas', [path.join(F, 'firmware-novo', 'teste-restaurar.js')]],
+  ['protocolo do editor (SysEx, amps, IRs)', [path.join(ST, 'teste-protocolo.js'), UP, path.join(CAM.RELATORIOS, 'amps-dados.json')]],
+  ['gravação de setores pelo editor (quadros, travas, flash falsa)', [path.join(ST, 'teste-gravacao.js'), UP, t('gravacao')]],
+  ['ajuste fino de efeitos', [path.join(ST, 'teste-fino.js')]],
+  ['Studio no navegador com pedal falso: recuperação, importar IR, salvar no preset', [path.join(ST, 'teste-studio-navegador.js'), UP, t('studio-navegador')]],
+  ['simulador de áudio x referência Java', JAVA ? [path.join(ST, 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
+  ['ferramenta de patch (patch.js) e recusas', [path.join(FN, 'teste-patch.js'), t('patch')]],
+  ['gerar o patch de teste', [path.join(FN, 'patch.js'), path.join(FN, 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
+  ['gravar-patch: plano e recusas', [path.join(FN, 'teste-gravar-patch.js'), PATCH_TESTE, t('gravar-patch')]],
+  ['restaurar-fabrica: plano e recusas', [path.join(FN, 'teste-restaurar.js')]],
   ['ponte do Studio: acesso, nomes e frases (servidor real, sem pedal)', 'ponte'],
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
-  ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(F, 'firmware-novo', 'motor', 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
-  ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(F, 'firmware-novo', 'motor', 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
-  ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(F, 'firmware-novo', 'motor', 'teste-motor-js.js')]],
+  ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(FN, 'motor', 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
+  ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(FN, 'motor', 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
+  ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FN, 'motor', 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],
@@ -42,9 +43,9 @@ function faltando(nome) {
 }
 function contar(saida) { const okN = (saida.match(/^OK\b/gm) || []).length; const m = saida.match(/(\d+) OK, (\d+) falhas/); return m ? +m[1] : okN; }
 async function ponte() {
-  const srv = spawn(NODE, [path.join(F, 'editor', 'servidor.js'), '', '8799'], { stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
+  const srv = spawn(NODE, [path.join(ST, 'servidor.js'), '', '8799'], { stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
   for (let i = 0; i < 50 && !/localhost/.test(s); i++) await new Promise((r) => setTimeout(r, 100));
-  const r = spawnSync(NODE, [path.join(F, 'editor', 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
+  const r = spawnSync(NODE, [path.join(ST, 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
 }
 (async () => {
   const resumo = []; const t0 = Date.now();

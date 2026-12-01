@@ -9,7 +9,7 @@ const R = path.resolve(__dirname, '..', '..');
 const ini = parseInt(process.argv[2], 16), fim = parseInt(process.argv[3], 16), mar = parseInt(process.argv[4] || '0', 16);
 const lo = ini - mar, hi = fim + mar;
 const imgs = [
-  ['up-A', path.join(R, 'firmwares-zip-20261128', '10. Firmwares 7.6.22 (A, B and C)', 'cubebaby_A_20220706.up'), 0xBFFF00],
+  ['up-A', path.join(R, 'firmware-original', 'fabrica', '10. Firmwares 7.6.22 (A, B and C)', 'cubebaby_A_20220706.up'), 0xBFFF00],
   ['ram-1', path.join(R, 'backup', 'ram-medicao-20261128', 'ram1_0x800000-0x83F000.bin'), 0x800000],
   ['ram-2', path.join(R, 'backup', 'ram-medicao-20261128', 'ram2_0x800000-0x83F000.bin'), 0x800000],
   ['rom', path.join(R, 'backup', 'rom', 'rom_0x00000-0x70000_passada1.bin'), 0x0],

@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const { gerar } = require('../../patch.js');
-const externas = require('../../../externas.js');
+const externas = require('../../../ferramentas/externas.js');
 if (!externas.armBin()) throw new Error(externas.ARM_FALTA);
 const t = (n, a) => execFileSync(externas.arm(n), a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const AQUI = __dirname, SAIDA = path.join(AQUI, '..', '..', 'saidas', 'motor-leve'), OBJ = path.join(AQUI, 'obj');

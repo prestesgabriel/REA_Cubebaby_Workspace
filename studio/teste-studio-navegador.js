@@ -11,7 +11,7 @@ let chromium; try { ({ chromium } = require('playwright')); } catch (e) { consol
 const P = require('./protocolo.js');
 const [UP, TMP] = process.argv.slice(2); if (!UP || !TMP) { console.log('uso: node teste-studio-navegador.js <.up A> <pasta temporária nova>'); process.exit(2); }
 fs.mkdirSync(TMP, { recursive: true });
-const RAIZ = path.join(__dirname, '..', '..'), BACKUP = path.join(RAIZ, 'backup', 'rom-modo-c-studio-20261129-183939', 'flash_0x00000-0x80000_leitura1.bin');
+const RAIZ = require('../ferramentas/caminhos.js').RAIZ, BACKUP = path.join(RAIZ, 'backup', 'rom-modo-c-studio-20261129-183939', 'flash_0x00000-0x80000_leitura1.bin');
 let falhas = 0; const conf = (ok, txt) => { console.log((ok ? 'OK ' : 'FALHOU ') + txt); if (!ok) falhas++; };
 
 // ---------- pedal falso ----------

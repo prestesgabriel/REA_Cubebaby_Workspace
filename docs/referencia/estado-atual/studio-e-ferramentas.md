@@ -5,8 +5,8 @@
 ## Cube Baby Studio e ferramentas
 
 ### Editor web
-- Pasta `ferramentas\editor\`: `studio.html` (**Cube Baby Studio**, o editor do usuário), `index.html` (editor técnico), `protocolo.js` (envelope SysEx e travas), `simulador.js` (usado pelo `index.html`), `servidor.js` (Node sem dependências, só 127.0.0.1:8765; entrega o .up em `/firmware.up`), testes `teste-protocolo.js`, `teste-gravacao.js`, `teste-fino.js`, `teste-simulador.js`, e `quadros-ps.ps1`.
-- Abrir: `C:\Users\prest\tools\node\node.exe ferramentas\editor\servidor.js` e acessar http://localhost:8765/studio.html no **Chrome** (o painel de navegador do app do Claude não libera Web MIDI). `.claude\launch.json`: "editor-cube-baby".
+- Pasta `studio\`: `studio.html` (**Cube Baby Studio**, o editor do usuário), `index.html` (editor técnico), `protocolo.js` (envelope SysEx e travas), `simulador.js` (usado pelo `index.html`), `servidor.js` (Node sem dependências, só 127.0.0.1:8765; entrega o .up em `/firmware.up`), testes `teste-protocolo.js`, `teste-gravacao.js`, `teste-fino.js`, `teste-simulador.js`, e `quadros-ps.ps1`.
+- Abrir: `C:\Users\prest\tools\node\node.exe studio\servidor.js` e acessar http://localhost:8765/studio.html no **Chrome** (o painel de navegador do app do Claude não libera Web MIDI). `.claude\launch.json`: "editor-cube-baby".
 - Visual: base no design de Gabriel de 28/11 (cópia `antigos/design-studio-20261128-1728.html`, contém código de comunicação da demo: não publicar) + **redesign de 2026-12-01** feito com Gabriel numa maquete privada (https://claude.ai/artifact/DX8PBdpgKb3CQx71wwZCpG). Cópia do Studio anterior: `antigos/studio-antes-redesign-20261201.html`. Funções com o protocolo validado; sem 0x24. **O redesign ainda não foi conferido na tela nem no pedal.**
 - Redesign: topo sem subtítulo; sem o aviso "Sem pedal"; listas suspensas próprias em todas as telas (menos a de patch no diálogo de firmware), com teclado e fechamento ao tirar o mouse; amps em Clean/Crunch/Hi-Gain (agrupados pelo nome, não confirmado) com submenu (até 900 px, abaixo do grupo); ficha de referência dos 9 amps (RELATO/SUPOSIÇÃO). Responsivo em 900 e 760 px.
 
@@ -50,7 +50,7 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - Salvar preset e ao vivo também validados no pedal (2026-11-28: Gabriel ouviu o ajuste ao vivo na hora; o registro salvo no setor 0x72000 foi conferido).
 
 ### UpTool.java (offline)
-- `ferramentas\UpTool.java` (rodar com o JDK: `java UpTool.java <comando>`): `info` (cabeçalho, CRC-16 do corpo), `extrair` (setor de 4 KB de amp 0-8 ou IR 0-7), `inserir` (troca o setor e recalcula o CRC em 0x14; grava em arquivo NOVO), `autoteste`.
+- `firmware-original\analise\UpTool.java` (rodar com o JDK: `java UpTool.java <comando>`): `info` (cabeçalho, CRC-16 do corpo), `extrair` (setor de 4 KB de amp 0-8 ou IR 0-7), `inserir` (troca o setor e recalcula o CRC em 0x14; grava em arquivo NOVO), `autoteste`.
 - Travas: só setores de amp (flash 0x60000-0x68FFF) e IR (0x69000-0x70FFF); nunca altera código, cabeçalho (exceto o CRC), presets nem sistema; recusa sobrescrever arquivos; confere que nada mudou fora do setor.
 - [VERIFICADO 2x] `info` no .up: CRC gravado 0xACDE = calculado. `autoteste` 2x: extrair+reinserir os 17 setores sem mudança = arquivo IDÊNTICO (SHA-256 d99a9bc4…). Teste de alteração (cópia temporária fora do projeto, apagada): 1 byte do amp 7 mudado => só esse byte + 2 do CRC diferentes; o `info` do arquivo novo confere o CRC.
 

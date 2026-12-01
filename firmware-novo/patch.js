@@ -16,8 +16,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
-const externas = require('../externas.js'); // compilador ARM validado (PC de Gabriel ou CUBE_ARM_BIN)
-const UP_PADRAO = path.join(__dirname, '..', '..', 'firmwares-zip-20261128', '10. Firmwares 7.6.22 (A, B and C)');
+const externas = require('../ferramentas/externas.js'); // compilador ARM validado (PC de Gabriel ou CUBE_ARM_BIN)
+const UP_PADRAO = require('../ferramentas/caminhos.js').UPS; // firmware-original/fabrica/10. Firmwares 7.6.22 (A, B and C)
 const SHA_A = 'd99a9bc4ba063611';               // início do SHA256 do cubebaby_A_20220706.up
 const CPU_DESL = 0xBFFF00;                      // endereço de CPU = deslocamento no arquivo + 0xBFFF00
 const AREA_LIVRE = [0xC50000, 0xC60000];        // flash 0x50000-0x5FFFF: zerada no .up (dentro do vazio 0xC4EEBC-0xC5FFFF)

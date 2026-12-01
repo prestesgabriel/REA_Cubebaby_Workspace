@@ -16,8 +16,8 @@ $CONT = [uint32]0x80BF00; $CONT_TAM = 44
 $COD_INI = [uint32]0xC50000; $COD_TAM = 4236; $SHA_PATCH = '4993086C2B49008C'
 $SHA_TRAMP = '5469CE4977470FD1'; $SHA_COD = '1DFE0038A4A5B8E4'
 $BASE = [uint32]0x834660
-$FW = Join-Path $PSScriptRoot 'firmware-novo\saidas\motor-leve\firmware.up'
-$DIR = Join-Path $PSScriptRoot 'firmware-novo\motor\leve'
+$FW = Join-Path $PSScriptRoot '..\firmware-novo\saidas\motor-leve\firmware.up'
+$DIR = Join-Path $PSScriptRoot '..\firmware-novo\motor\leve'
 function Off([uint32]$a) { return [uint32](([int64]$a - [int64]$BASE + 4294967296) % 4294967296) }
 function LE32([uint32]$v) { return [byte[]](($v -band 0xFF), (($v -shr 8) -band 0xFF), (($v -shr 16) -band 0xFF), (($v -shr 24) -band 0xFF)) }
 function Hex($d) { return (($d | ForEach-Object { ([byte]$_).ToString('X2') }) -join ' ') }

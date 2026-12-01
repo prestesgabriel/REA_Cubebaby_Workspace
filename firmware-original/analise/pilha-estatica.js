@@ -10,7 +10,7 @@ const R = path.resolve(__dirname, '..', '..');
 const ROM = fs.readFileSync(path.join(R, 'backup', 'rom', 'rom_0x00000-0x70000_passada1.bin'));
 const RAM = fs.readFileSync(path.join(R, 'backup', 'ram-medicao-20261128', 'ram1_0x800000-0x83F000.bin'));
 // PILHA_UP = outro .up (ex.: o firmware.up de um patch, para medir o código novo em 0xC50000+)
-const UP = fs.readFileSync(process.env.PILHA_UP || path.join(R, 'firmwares-zip-20261128', '10. Firmwares 7.6.22 (A, B and C)', 'cubebaby_A_20220706.up'));
+const UP = fs.readFileSync(process.env.PILHA_UP || path.join(R, 'firmware-original', 'fabrica', '10. Firmwares 7.6.22 (A, B and C)', 'cubebaby_A_20220706.up'));
 function hw(a) {
   if (a < 0x70000) return ROM.readUInt16LE(a);
   if (a >= 0x800000 && a < 0x83F000) return RAM.readUInt16LE(a - 0x800000);

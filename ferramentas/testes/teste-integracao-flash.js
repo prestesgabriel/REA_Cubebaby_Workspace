@@ -8,7 +8,7 @@ const tmp = process.argv[2]; if (!tmp) { console.log('uso: node teste-integracao
 fs.mkdirSync(tmp, { recursive: true });
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
-const UP = fs.readFileSync(achar(path.join(RAIZ, 'firmwares-zip-20261128'), 'cubebaby_A_20220706.up'));
+const UP = fs.readFileSync(achar(require('../caminhos.js').FABRICA, 'cubebaby_A_20220706.up'));
 const FAB = UP.subarray(0x100, 0x60100);                                // imagem de fábrica da flash 0x0-0x5FFFF
 // imagem base = backup real do pedal (código = .up A; dados = os de Gabriel)
 const BASE_DIR = fs.readdirSync(path.join(RAIZ, 'backup')).filter((d) => d.startsWith('rom-modo-c-studio-')).sort().pop();
@@ -61,7 +61,7 @@ ok(rodar(imagem(), ['-Acao', 'info']).saida.includes('SIMULADOR'), 'simulador at
   ok(codigoFab(d) && d[0x65000] === (BASE[0x65000] ^ 0xFF), 'restaurar código não toca a área de dados (amp 5 alterado continua alterado)'); }
 
 // patch de teste
-const PATCH = path.join(tmp, 'patch'); execFileSync(process.execPath, [path.join(RAIZ, 'ferramentas', 'firmware-novo', 'patch.js'), path.join(RAIZ, 'ferramentas', 'firmware-novo', 'teste-compilador', 'projeto.json'), PATCH], { stdio: 'ignore' });
+const PATCH = path.join(tmp, 'patch'); execFileSync(process.execPath, [path.join(RAIZ, 'firmware-novo', 'patch.js'), path.join(RAIZ, 'firmware-novo', 'teste-compilador', 'projeto.json'), PATCH], { stdio: 'ignore' });
 const FW = fs.readFileSync(path.join(PATCH, 'firmware.up')); const FRASE = 'GRAVAR PATCH ' + sha(FW).slice(0, 8).toUpperCase();
 const GP = ['-Acao', 'gravar-patch', '-Pasta', PATCH, '-Confirmar', FRASE];
 const comPatch = (b) => b.subarray(0, 0x60000).equals(FW.subarray(0x100, 0x60100));

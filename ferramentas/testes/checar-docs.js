@@ -27,7 +27,7 @@ const REGRAS = [
     fonte: 'Anthropic: arquivos lidos sob demanda são cortados em 40.000 caracteres; projeto: acima de 300 linhas, dividir em subassuntos' },
 ];
 // Fora da regra: históricos (cópias integrais antigas, nunca lidas como estado atual) e dados brutos.
-const ISENTOS = [/^docs\/historico\//, /^backup\//, /^firmwares-zip/, /node_modules\//, /^\.git\//];
+const ISENTOS = [/^docs\/historico\//, /^backup\//, /^firmware-original\/fabrica\//, /node_modules\//, /^\.git\//];
 
 function relativo(p) {
   const a = path.resolve(p), m = path.resolve(MEMORIA);

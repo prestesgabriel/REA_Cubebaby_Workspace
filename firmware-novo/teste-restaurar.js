@@ -2,9 +2,9 @@
 // Uso: node teste-restaurar.js
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const PS = path.join(__dirname, '..', 'cube-rom.ps1');
+const PS = require('../ferramentas/caminhos.js').CUBE_ROM;
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
-function rodar(args) { try { return { saida: execFileSync(require('../externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; } catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; } }
+function rodar(args) { try { return { saida: execFileSync(require('../ferramentas/externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; } catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; } }
 const semPedal = (s) => !/Unidade .*SMTLINK|Nao achei a unidade|Não achei a unidade|N.o achei a unidade/.test(s);
 // planos
 const c = rodar(['-Acao', 'restaurar-fabrica', '-Parte', 'codigo']);
@@ -20,7 +20,7 @@ for (const [parte, fr] of [['codigo', 'GRAVAR SETOR 0 DE FABRICA'], ['codigo', '
 // recusas
 const sp = rodar(['-Acao', 'restaurar-fabrica']); ok(sp.erro && /Nada foi enviado/.test(sp.saida) && semPedal(sp.saida), 'sem -Parte: recusa');
 const pi = rodar(['-Acao', 'restaurar-fabrica', '-Parte', 'tudo']); ok(pi.erro && semPedal(pi.saida), 'parte inválida (tudo): recusada pelo PowerShell');
-const B = (function achar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) { const x = achar(q); if (x) return x; } else if (e.name === 'cubebaby_B_20220706.up') return q; } return null; })(path.join(__dirname, '..', '..', 'firmwares-zip-20261128'));
+const B = (function achar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) { const x = achar(q); if (x) return x; } else if (e.name === 'cubebaby_B_20220706.up') return q; } return null; })(require('../ferramentas/caminhos.js').FABRICA);
 const ub = rodar(['-Acao', 'restaurar-fabrica', '-Parte', 'codigo', '-Up', B, '-Confirmar', 'RESTAURAR CODIGO DE FABRICA']);
 ok(ub.erro && /Nada foi enviado/.test(ub.saida) && semPedal(ub.saida), 'base = firmware B (mesmo com a frase certa): recusa antes de procurar o pedal');
 // o setor 0 continua proibido no gravar-setor

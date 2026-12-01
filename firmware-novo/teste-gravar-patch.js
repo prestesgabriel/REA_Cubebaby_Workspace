@@ -4,9 +4,9 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'); const { crc16 } = require('./patch.js');
 const [bom, tmp] = process.argv.slice(2); if (!bom || !tmp) { console.log('uso: node teste-gravar-patch.js <patch bom> <pasta temporária>'); process.exit(2); }
 fs.mkdirSync(tmp, { recursive: true });
-const PS = path.join(__dirname, '..', 'cube-rom.ps1');
+const PS = require('../ferramentas/caminhos.js').CUBE_ROM;
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
-function rodar(args) { try { return { saida: execFileSync(require('../externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; } catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; } }
+function rodar(args) { try { return { saida: execFileSync(require('../ferramentas/externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; } catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; } }
 const naoProcurouPedal = (s) => !/SMTLINK DEVICE \(modo|Unidade .*SMTLINK|Nao achei a unidade|Não achei a unidade/.test(s);
 // patch derivado: copia o firmware.up bom, aplica uma mudança e (opcional) corrige o CRC
 let n = 0;
@@ -25,7 +25,7 @@ ok(restaura.join(',') === '0x49000,0x50000', 'restauração na ordem inversa (ga
 const g = path.join(bom, 'gravacao');
 const up = fs.readFileSync(path.join(bom, 'firmware.up'));
 ok(fs.readFileSync(path.join(g, 'novo_0x49000.bin')).equals(up.subarray(0x49100, 0x4A100)) && fs.readFileSync(path.join(g, 'novo_0x50000.bin')).equals(up.subarray(0x50100, 0x51100)), 'novo_*.bin = trechos do firmware.up');
-const fab = (function achar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) { const x = achar(q); if (x) return x; } else if (e.name === 'cubebaby_A_20220706.up') return q; } return null; })(path.join(__dirname, '..', '..', 'firmwares-zip-20261128'));
+const fab = (function achar(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) { const x = achar(q); if (x) return x; } else if (e.name === 'cubebaby_A_20220706.up') return q; } return null; })(require('../ferramentas/caminhos.js').FABRICA);
 const A = fs.readFileSync(fab);
 ok(fs.readFileSync(path.join(g, 'fabrica_0x49000.bin')).equals(A.subarray(0x49100, 0x4A100)) && fs.readFileSync(path.join(g, 'fabrica_0x50000.bin')).equals(A.subarray(0x50100, 0x51100)), 'fabrica_*.bin = trechos do .up A');
 // a cópia de fábrica é aceita pelo gravar-setor -Codigo (restauração possível), em modo só mostrar

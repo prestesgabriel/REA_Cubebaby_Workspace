@@ -8,15 +8,15 @@ const tmp = process.argv[2]; if (!tmp) { console.log('uso: node teste-ponte-simu
 fs.mkdirSync(tmp, { recursive: true });
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
-const UP = fs.readFileSync(achar(path.join(RAIZ, 'firmwares-zip-20261128'), 'cubebaby_A_20220706.up'));
+const UP = fs.readFileSync(achar(require('../caminhos.js').FABRICA, 'cubebaby_A_20220706.up'));
 const BASE_DIR = fs.readdirSync(path.join(RAIZ, 'backup')).filter((d) => d.startsWith('rom-modo-c-studio-')).sort().pop();
 const BASE = fs.readFileSync(path.join(RAIZ, 'backup', BASE_DIR, 'flash_0x00000-0x80000_leitura1.bin'));
 const IMG = path.join(tmp, 'pedal.bin'); fs.writeFileSync(IMG, BASE);
-const PATCH = path.join(RAIZ, 'ferramentas', 'firmware-novo', 'saidas', 'teste-contador');
+const PATCH = path.join(RAIZ, 'firmware-novo', 'saidas', 'teste-contador');
 const FW = fs.readFileSync(path.join(PATCH, 'firmware.up')); const SHA8 = crypto.createHash('sha256').update(FW).digest('hex').slice(0, 8).toUpperCase();
 const PORTA = 8798, B = 'http://127.0.0.1:' + PORTA;
 const GRAV = path.join(RAIZ, 'backup', 'gravacoes'); const listaBackups = () => fs.readdirSync(GRAV).concat(fs.readdirSync(path.join(RAIZ, 'backup'))).sort().join('|'); const backupsAntes = listaBackups();
-const srv = spawn(process.execPath, [path.join(RAIZ, 'ferramentas', 'editor', 'servidor.js'), '', String(PORTA)], { env: { ...process.env, CUBE_ROM_SIMULADOR: IMG }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn(process.execPath, [path.join(RAIZ, 'studio', 'servidor.js'), '', String(PORTA)], { env: { ...process.env, CUBE_ROM_SIMULADOR: IMG }, stdio: ['ignore', 'pipe', 'pipe'] });
 let saidaSrv = ''; srv.stdout.on('data', (d) => saidaSrv += d);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {

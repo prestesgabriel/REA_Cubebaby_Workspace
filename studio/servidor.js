@@ -7,7 +7,7 @@
 // validada ferramentas\cube-rom.ps1. Travas da ponte:
 //  - so pedidos POST vindos do proprio Studio (Origin = este servidor) e com a senha interna (/api/token);
 //  - so acoes de uma lista fechada, com argumentos montados aqui (nada do navegador vira comando);
-//  - patches so de ferramentas\firmware-novo\saidas\<nome> (nome simples, sem caminhos);
+//  - patches so de firmware-novo\saidas\<nome> (nome simples, sem caminhos);
 //  - gravar e voltar exigem a frase exata, conferida aqui contra o SHA256 do firmware.up;
 //  - uma operacao por vez.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
@@ -16,9 +16,10 @@ const upPath = process.argv[2] || 'C:/Users/prest/OneDrive/Desktop/Musica/CubeSu
 const port = parseInt(process.argv[3] || '8765', 10);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png' };
 
-const RAIZ = path.resolve(dir, '..', '..');
-const CUBE_ROM = path.resolve(dir, '..', 'cube-rom.ps1');
-const PATCHES = path.resolve(dir, '..', 'firmware-novo', 'saidas');
+const CAM = require('../ferramentas/caminhos.js'); // pastas do projeto (studio/, ferramentas/, firmware-novo/, backup/)
+const RAIZ = CAM.RAIZ;
+const CUBE_ROM = CAM.CUBE_ROM;
+const PATCHES = path.join(CAM.FIRMWARE_NOVO, 'saidas');
 const TOKEN = crypto.randomBytes(16).toString('hex');
 const ORIGENS = new Set(['http://localhost:' + port, 'http://127.0.0.1:' + port]);
 // Testes automatizados: com a variável CUBE_ROM_SIMULADOR = imagem de 512 KB, toda chamada usa o pedal SIMULADO
@@ -34,7 +35,7 @@ function cubeRom(args, limiteMs = 15 * 60 * 1000) {
   return new Promise((res) => {
     // nomes de parâmetro (só os fixos deste arquivo, ex.: -Acao) vão sem aspas; valores sempre entre aspas simples
     const cmd = '[Console]::OutputEncoding=[Text.Encoding]::UTF8; & ' + aspas(CUBE_ROM) + ' ' + args.map((a) => /^-(Acao|Inicio|Tamanho|Saida|Pasta|Confirmar|Setor|Arquivo|Codigo|Parte|Forcar|Simulador)$/.test(a) ? a : aspas(a)).join(' ') + '; exit 0';
-    const exe = require('../externas.js').powershell();
+    const exe = require('../ferramentas/externas.js').powershell();
     if (!exe) return res({ ok: false, saida: 'PowerShell não encontrado neste computador: o cube-rom.ps1 não pode rodar (nada foi enviado ao pedal).' });
     const p = spawn(exe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { cwd: path.dirname(CUBE_ROM), windowsHide: true });
     // sem isto, um erro ao iniciar o PowerShell derrubava o servidor inteiro

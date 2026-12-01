@@ -13,7 +13,7 @@ conf(r.novo.readUInt32LE(0x49A60) === ((r.simbolos.motor_no_17 | 1) >>> 0), 'lit
 conf(r.novo.readUInt32LE(0x49A5C) === 0x00809E71, 'nó 0x13 (efeitos) intocado = 0x00809E71');
 conf(/RAM do código: 0x8358A8 a 0x835AFF/.test(r.rel), 'estado na sobra testada no pedal 0x8358A8-0x835AFF (não em 0x805DA8, que reseta o pedal)');
 conf(/-mfloat-abi=hard/.test(r.rel) && /-ffp-contract=off/.test(r.rel) && /-Wdouble-promotion/.test(r.rel), 'FPU por hardware, sem fusão de operações e sem double');
-const P = execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'analise', 'pilha-estatica.js'), 'C50000', path.join(__dirname, '..', '..', 'analise', 'pilha', 'indiretas-nucleo0-motor.json')],
+const P = execFileSync(process.execPath, [path.join(require('../../ferramentas/caminhos.js').ANALISE, 'pilha-estatica.js'), 'C50000', path.join(require('../../ferramentas/caminhos.js').ANALISE, 'pilha', 'indiretas-nucleo0-motor.json')],
   { encoding: 'utf8', env: { ...process.env, PILHA_UP: path.join(saida, 'firmware.up') } });
 const m = P.match(/pior caso = (\d+) B/); const pend = /indiretas \((\d+)\)/.exec(P);
 conf(m && +m[1] <= 256 && pend && pend[1] === '0', 'pilha estática do gancho com o motor: ' + (m ? m[1] : '?') + ' B (regra <= 256 B), chamadas por ponteiro pendentes: ' + (pend ? pend[1] : '?'));
