@@ -16,6 +16,7 @@ const suites = [
   ['protocolo do editor (SysEx, amps, IRs)', [path.join(F, 'editor', 'teste-protocolo.js'), UP, path.join(RAIZ, 'relatorios', 'amps-dados.json')]],
   ['gravação de setores pelo editor (quadros, travas, flash falsa)', [path.join(F, 'editor', 'teste-gravacao.js'), UP, t('gravacao')]],
   ['ajuste fino de efeitos', [path.join(F, 'editor', 'teste-fino.js')]],
+  ['Studio no navegador com pedal falso: recuperação, importar IR, salvar no preset', [path.join(F, 'editor', 'teste-studio-navegador.js'), UP, t('studio-navegador')]],
   ['simulador de áudio x referência Java', JAVA ? [path.join(F, 'editor', 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
   ['ferramenta de patch (patch.js) e recusas', [path.join(F, 'firmware-novo', 'teste-patch.js'), t('patch')]],
   ['gerar o patch de teste', [path.join(F, 'firmware-novo', 'patch.js'), path.join(F, 'firmware-novo', 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
@@ -52,6 +53,7 @@ async function ponte() {
     const falta = faltando(nome); if (falta) { resumo.push([nome, 'PULADA', 0, '(' + falta + ')']); continue; }
     const ini = Date.now(); const r = args === 'ponte' ? await ponte() : spawnSync(NODE, args, { encoding: 'utf8', cwd: path.dirname(args[0]) });
     const saida = (r.stdout || '') + (r.stderr || ''); const passou = r.status === 0;
+    if (r.status === 3) { resumo.push([nome, 'PULADA', 0, '(' + ((saida.match(/PULADA: (.*)/) || [])[1] || 'sem o programa necessário').trim() + ')']); continue; } // 3 = falta Playwright/Chromium
     resumo.push([nome, passou ? 'OK' : 'FALHOU', contar(saida), ((Date.now() - ini) / 1000).toFixed(0) + ' s']);
     if (!passou) { console.log('\n----- saída de "' + nome + '" -----\n' + saida.split('\n').filter((l) => /FALHOU|Error|ERRO|erro/.test(l)).slice(0, 15).join('\n')); }
   }

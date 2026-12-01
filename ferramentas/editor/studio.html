@@ -167,7 +167,9 @@ canvas{width:100%;height:120px;background:var(--well);border-radius:6px;display:
 .row label{display:flex;gap:7px;align-items:center;font-size:14px;min-height:32px;padding:0 6px;cursor:pointer}
 .row input[type=checkbox]{width:17px;height:17px;accent-color:var(--cab)}
 .locked{margin-top:12px;color:var(--demo)}
-.row.sep{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.locked+.row.sep{margin-top:8px;padding-top:0;border-top:0}
+.row.sep{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+/* recuperação (1/12): voltar ao anterior / gravar arquivo de setor; classe própria porque .sep é o separador do topo */
+.recup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.recup .rl{width:100%;font-size:12px;color:var(--mute)}.locked+.row.sep{margin-top:8px;padding-top:0;border-top:0}
 .cap:empty{display:none}
 progress{width:100%;margin-top:10px;accent-color:var(--cab)}
 
@@ -256,6 +258,7 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
       <button class="btn gear" id="btnMenu" aria-label="Configurações" title="Configurações" aria-expanded="false" aria-controls="cfgMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
         <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
+        <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
 
         <button id="btnFactory"><b>Restaurar de fábrica</b><small>Presets A/B/C, os 9 amps e os 8 IRs voltam ao firmware de fábrica. Seus IRs são substituídos (a cópia é baixada antes)</small></button>
         <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
@@ -351,6 +354,7 @@ const pidx = () => isPedal() ? 3 : state.slot;
 /* ---------- avisos, confirmação, registro interno ---------- */
 let toastT; function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', err ? 9000 : 4200); }
 const fail = (e) => { toast(e.message || String(e), true); mon('erro', null, 'ERRO: ' + (e.message || e)); };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function ask(titulo, html, yes, frase) {
   return new Promise((res) => { const d = $('#dlg'); $('#dlgTitle').textContent = titulo; $('#dlgText').innerHTML = html; $('#dlgYes').textContent = yes;
     /* a frase confere sem diferenciar maiúsculas/minúsculas e espaços a mais (Gabriel ficou com o botão travado) */
@@ -482,7 +486,7 @@ function showConn() {
   const s = $('#status'); s.className = 'status' + (conectado() ? ' on' : '');
   s.textContent = conectado() ? 'Conectado' + (state.pedal ? ' · ' + nomeModo(state.pedal) : '') : 'Sem pedal';
   $('#btnConnect').textContent = conectado() ? 'Desconectar' : 'Conectar pedal';
-  $('#btnBackup').disabled = !bankBackup;
+  $('#btnBackup').disabled = !bankBackup; $('#btnRestore').hidden = !bankBackup || !conectado();
   $('#backupHint').textContent = bankBackup ? 'Os 3 presets salvos lidos ao conectar (sem os IRs)' : 'Conecte o pedal para baixar';
 }
 async function busy(fn) { if (working) { toast('Aguarde a operação atual terminar.', true); return; } working = true; document.body.setAttribute('aria-busy', 'true'); try { await run(fn); } catch (e) { fail(e); } finally { working = false; document.body.removeAttribute('aria-busy'); } }
@@ -540,9 +544,9 @@ function escolherArquivo(accept) { return new Promise((res) => { const i = el('i
 
 /* ---------- presets salvos (mem 5 @0, banco inteiro; conferido na RAM 2x e no registro da flash) ---------- */
 async function lerSalvo() { const log = await ler2x(0, 0x72000, 0x1000, 'setor de presets'); for (let i = 63; i >= 0; i--) if (log[i * 64 + 0x3c] === 0x78 && log[i * 64 + 0x3d] === 0x56 && log[i * 64 + 0x3e] === 0x34 && log[i * 64 + 0x3f] === 0x12) return { idx: i, bytes: log.slice(i * 64, i * 64 + 48) }; return null; }
-async function gravarBanco(img, titulo, desc, frase, { confirmado = false } = {}) {
+async function gravarBanco(img, titulo, desc, frase, { confirmado = false, avisarIgual = true } = {}) {
   const atual = await ler2x(5, 0, 48, 'presets'); P.conferirBanco(img); const salvo = await lerSalvo(); const ref = salvo ? salvo.bytes : atual;
-  if (igual(ref, img) && igual(atual, img)) { toast('Os presets já estão salvos assim no pedal. Nada foi gravado.'); return null; } /* null = já igual; false = cancelado */
+  if (igual(ref, img) && igual(atual, img)) { if (avisarIgual) toast('Os presets já estão salvos assim no pedal. Nada foi gravado.'); return null; } /* null = já igual; false = cancelado */
   const mud = []; for (let s = 0; s < 3; s++) for (let k = 0; k < 13; k++) if (ref[s * 16 + k] !== img[s * 16 + k]) mud.push(`${'ABC'[s]}.${FIELDS[k]}: ${ref[s * 16 + k]} → ${img[s * 16 + k]}`);
   if (!mud.length) mud.push('nenhuma em relação ao salvo (a memória de trabalho volta a ficar igual ao salvo)');
   if (!confirmado && !await ask(titulo, desc + `<ul>${mud.slice(0, 14).map((t) => `<li>${t}</li>`).join('')}${mud.length > 14 ? `<li>… e mais ${mud.length - 14}</li>` : ''}</ul><p style="margin-top:8px;color:var(--mute);font-size:13px">O pedal grava um registro novo no setor de presets (como o CubeSuite). A cópia dos presets atuais é baixada antes.</p>`, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return false; }
@@ -892,7 +896,7 @@ function painelAmp(p) {
     return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3)), pk('tone', 'Tone', 8)), el('p', { class: 'cap' }, 'Carregando o modelo…')]; }
   const m = knobsModelo(n);
   /* grupos pedidos por Gabriel (2026-11-28): GAIN [Gain, Range] | EQ [Bass, Tone, Presence] | VOLUME [Volume, Mix, Comp] */
-  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ', m.bass, pk('tone', 'Tone', 8), m.presence), grupo('Volume', m.volume, m.mix, m.comp)), painelCurva(n)];
+  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ', m.bass, pk('tone', 'Tone', 8), m.presence), grupo('Volume', m.volume, m.mix, m.comp)), painelCurva(n), recupAmp(n)];
 }
 function knobsModelo(n) {
   const ed = ampEd[n];
@@ -913,6 +917,15 @@ function desenharCurva(cv, ed) {
   const linha = (c, cor, larg, tracejado) => { g.setLineDash(tracejado ? [4, 4] : []); g.strokeStyle = cor; g.lineWidth = larg; g.beginPath(); c.forEach((y, i) => { const yy = Y(Math.max(0, Math.min(1.1, y))); if (i) g.lineTo(X(i), yy); else g.moveTo(X(i), yy); }); g.stroke(); g.setLineDash([]); };
   linha(ed.curvaFab, '#5d6677', 1.5, true); linha(curvaNova(ed), '#f0a24a', 2.5, false);
   g.fillStyle = '#9aa1ad'; g.font = '11px sans-serif'; g.fillText('entrada →', W - 70, H - 12); g.fillText('saída', 12, 16);
+}
+/* recuperação do amp (1/12): sempre com frase digitada, cópia baixada antes e releitura 2x (gravarSetor) */
+function ampGravado(n, bytes) { delete ampEd[n]; delete eqCache[n]; try { localStorage.setItem('cbstudio-ampeq', JSON.stringify(eqCache)); } catch (e) {} state.amps[n] = bytes.slice(0, P.MAP.ampLen); ampAoVivoBloco(n); render(); }
+function recupAmp(n) {
+  const ed = ampEd[n];
+  return el('div', { class: 'recup' }, el('span', { class: 'rl' }, `Recuperação do TYPE ${n + 1} (vale para todos os presets que usam este TYPE)`),
+    ed && ed.backup ? btn('Voltar ao amp anterior', () => { if (!precisaPedal()) return; const b = ed.backup.slice(); busy(async () => { if (await gravarSetor('amp', n, () => b, `Regrava no TYPE ${n + 1} o amp que estava antes da última gravação nesta sessão.`)) ampGravado(n, b); }); }, 'small') : null,
+    btn('Gravar arquivo de setor…', async () => { if (!precisaPedal()) return; const f = await escolherArquivo('.bin'); if (!f) return; if (f.bytes.length !== 4096 || f.bytes[0] !== 1 || f.bytes[1] !== 7) return toast('Isto não é um setor de amp (4096 B começando com 01 07).', true);
+      busy(async () => { if (await gravarSetor('amp', n, () => f.bytes, 'Arquivo: <b>' + esc(f.nome) + '</b> (por exemplo, a cópia antes_amp….bin).')) ampGravado(n, f.bytes); }); }, 'small'));
 }
 function painelCurva(n) {
   const ed = ampEd[n], v = ed.v, cv = el('canvas', { class: 'curva', 'aria-label': 'Curva de distorção: fábrica tracejada, nova em laranja' });
@@ -1027,6 +1040,8 @@ function drawCab(e) {
       if (!precisaPedal()) return;
       if (working || ir.estado === 'salvando') return toast('Aguarde a operação atual terminar.', true);
       if (f.size > 20e6) throw new Error('Arquivo grande demais para um IR (máx. 20 MB).'); const w = readWav(await f.arrayBuffer());
+      /* confirmação antes de gravar (1/12): evita gravar por um arquivo solto aqui por engano; sem frase digitada, como pedido */
+      if (!await ask(`Gravar IR no slot ${i + 1}`, `<p>Arquivo <b>${esc(f.name)}</b> (${w.rate} Hz, ${w.bits} bits).</p><ul><li>Substitui o IR do slot ${i + 1} (${esc(state.slotNames[i])}) na flash do pedal.</li><li>A cópia do IR atual é baixada antes; ela pode voltar por "Voltar ao IR anterior" ou "Gravar arquivo de setor…".</li><li>Depois de gravar, relê 2x e confere. Não desligue o pedal.</li></ul>`, 'Gravar')) { toast('Cancelado. Nada foi enviado.'); return; }
       ir.source = await to48k(w.samples, w.rate); ir.fileName = f.name; ir.trim = true; ir.norm = true; ir.lowCut = 20; ir.highCut = 20000; ir.gainDb = 0; ir.distance = 70; ir.mexeuDist = true; ir.mexeu = true;
       if (!ir.falhou) ir.backupBaixado = false; /* cada importação baixa a cópia do IR que está sendo substituído */
       processIr(ir); irAoVivo(i); marcarIrRam(i); toast(`Gravando o IR no slot ${i + 1}… não desligue o pedal.`);
@@ -1040,7 +1055,11 @@ function drawCab(e) {
   e.append(...panel('IR Cab', [...slots, drop], [
     el('div', { class: 'knobs' }, ik('distance', 'Distance', 0, 95, 70, 1, (v) => v + '%'), ik('lowCut', 'Low Cut', 20, 800, 20, 5, (v) => v <= 20 ? 'Off' : hz(v)), ik('highCut', 'High Cut', 2000, 20000, 20000, 100, (v) => v >= 20000 ? 'Off' : hz(v)), ik('gainDb', 'Volume IR', -24, 6, 0, 1, (v) => (v > 0 ? '+' : '') + v + ' dB')),
     el('div', { class: 'row' }, check('trim', 'Cortar silêncio inicial'), check('norm', 'Normalizar pico')),
-    el('div', { class: 'curves' }, wave, resp)]));
+    el('div', { class: 'curves' }, wave, resp),
+    el('div', { class: 'recup' }, el('span', { class: 'rl' }, `Recuperação do slot ${i + 1}`),
+      ir.backup ? btn('Voltar ao IR anterior', () => { if (!precisaPedal()) return; const b = ir.backup.slice(); busy(async () => { if (await gravarSetor('ir', i, () => b, `Regrava no slot ${i + 1} o IR que estava antes da última gravação nesta sessão.`)) { irAoVivo(i); render(); } }); }, 'small') : null,
+      btn('Gravar arquivo de setor…', async () => { if (!precisaPedal()) return; const f = await escolherArquivo('.bin'); if (!f) return; if (f.bytes.length !== 4096 || f.bytes[1] || f.bytes[2] || f.bytes[3] || f.bytes[0] > 1) return toast('Isto não é um setor de IR (4096 B, flag 0 ou 1).', true);
+        busy(async () => { if (await gravarSetor('ir', i, () => f.bytes, 'Arquivo: <b>' + esc(f.nome) + '</b> (por exemplo, a cópia antes_ir….bin).')) { irAoVivo(i); render(); } }); }, 'small'))]));
   refresh();
 }
 /* ---------- barra superior ---------- */
@@ -1071,15 +1090,18 @@ $('#btnSave').onclick = () => {
   montar(); sync(); $('#saveNo').onclick = () => d.close();
   $('#saveYes').onclick = () => { d.close(); const dest = destino, data = { ...cur() }, nome = nm.value.trim() || state.presets[dest].name;
     let ok = false;
+    /* amp e IR que também vão para a flash: entram na MESMA confirmação digitada (1/12) */
+    const extra = [ampsSujos().includes(data.type) ? `amp TYPE ${data.type + 1} (vale para todos os presets que usam este TYPE)` : '', data.cabinet && irsSujos().includes(data.cabinet - 1) ? `IR ${data.cabinet} (vale para todos os presets que usam este slot)` : ''].filter(Boolean);
+    const extraHtml = extra.length ? `<p><b>Também grava na flash:</b></p><ul>${extra.map((x) => `<li>${x}</li>`).join('')}</ul>` : '', frase = `GRAVAR preset ${'ABC'[dest]}`;
     busy(async () => { const atual = await ler2x(5, 0, 48, 'presets'); const img = atual.slice(); toBytes(data).slice(0, 13).forEach((v, k) => img[dest * 16 + k] = v);
-      const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, 'Mudanças nos presets salvos:', `GRAVAR preset ${'ABC'[dest]}`);
-      if (r === null) { ok = true; marcarNaoSalvo(false); return; } if (!r) return;
+      const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, extraHtml + 'Mudanças nos presets salvos:', frase, { avisarIgual: !extra.length });
+      if (r === null) { if (extra.length && !await ask(`Gravar no pedal`, `<p>O preset ${'ABC'[dest]} já está salvo assim.</p>` + extraHtml, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return; } ok = true; marcarNaoSalvo(false); return; } if (!r) return;
       state.presets[dest].name = nome; persist(); marcarNaoSalvo(false); render(); ok = true; toast(`Preset ${'ABC'[dest]} gravado no pedal e conferido (memória 2x + registro na flash).`); })
       /* depois do preset (fora do busy, que segura a fila): grava o amp e o IR que o preset usa, se estiverem só na RAM */
       .then(async () => { if (!ok) return; const g = [];
         if (ampsSujos().includes(data.type) && await salvarAmp(data.type)) g.push(`amp TYPE ${data.type + 1}`);
         if (data.cabinet && irsSujos().includes(data.cabinet - 1) && await salvarIr(data.cabinet - 1)) g.push(`IR ${data.cabinet}`);
-        if (g.length) toast(`Preset ${'ABC'[dest]} e ${g.join(' e ')} gravados no pedal e conferidos.`); }); };
+        if (g.length) { drawEditor(); /* mostra "Voltar ao amp/IR anterior" */ toast(`Preset ${'ABC'[dest]} e ${g.join(' e ')} gravados no pedal e conferidos.`); } }); };
   d.showModal();
 };
 /* ---------- restaurar de fábrica: presets + 9 amps + 8 IRs (pedido de Gabriel, 2026-12-01) ----------
@@ -1136,6 +1158,7 @@ $('.cfg').addEventListener('focusout', (e) => { if (e.relatedTarget && !e.relate
 $('#cfgMenu').addEventListener('click', (e) => { if (e.target.closest('button')) openMenu(false); });
 $('#btnBackup').onclick = () => { if (!bankBackup) return; baixar(`presets_backup_${carimbo()}.json`, JSON.stringify({ format: 'cubebaby-bank', bytes: bankBackup }), 'application/json'); toast('Backup dos 3 presets baixado.'); };
 
+$('#btnRestore').onclick = () => { if (!precisaPedal() || !bankBackup) return; busy(async () => { if (await gravarBanco(bankBackup.slice(), 'Voltar ao estado da conexão', 'Regrava os 3 presets que estavam salvos no pedal quando ele foi conectado:', 'GRAVAR presets')) { render(); toast('Presets restaurados e conferidos.'); } }); };
 $('#btnFactory').onclick = () => { if (!precisaPedal()) return; if (fundo) return toast('Aguarde o fim da leitura dos amps e IRs (veja ao lado de "Conectado").', true); busy(restaurarFabrica); };
 $('#btnTecnico').onclick = () => { location.href = 'index.html'; };
 
@@ -1188,7 +1211,9 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
   if (!state.amps.length) { state.amps = Array.from({ length: 9 }, (_, n) => Array.from(up.slice(o + P.MAP.amp(n), o + P.MAP.amp(n) + P.MAP.ampLen))); state.irs = Array.from({ length: 8 }, (_, n) => Array.from(up.slice(o + P.MAP.ir(n), o + P.MAP.ir(n) + P.MAP.irLen))); irs.forEach((x, i) => { if (!x.pedalBase && !x.source) baseDoPedal(x, state.irs[i]); }); if (state.block === 'cab') drawEditor(); } }
   catch (e) { mon('erro', null, 'dados de fábrica indisponíveis: ' + e.message); } })();
 render(); showConn();
-window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; } };
+window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
+  /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
+  get ocupado() { return working || !!fundo; }, ampEd, marcarAmpRam, cur, setP };
 })();
 </script>
 </body>
