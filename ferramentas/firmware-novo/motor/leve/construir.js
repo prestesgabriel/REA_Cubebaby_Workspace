@@ -5,8 +5,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const { gerar } = require('../../patch.js');
-const BIN = 'C:/Users/prest/tools/arm-gnu-toolchain-15.3.rel2/extraido/bin/arm-none-eabi-';
-const t = (n, a) => execFileSync(BIN + n + '.exe', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const externas = require('../../../externas.js');
+if (!externas.armBin()) throw new Error(externas.ARM_FALTA);
+const t = (n, a) => execFileSync(externas.arm(n), a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const AQUI = __dirname, SAIDA = path.join(AQUI, '..', '..', 'saidas', 'motor-leve'), OBJ = path.join(AQUI, 'obj');
 const CODIGO_INI = 0x8359C0, FIM = 0x836000;
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').toUpperCase();

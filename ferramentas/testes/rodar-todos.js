@@ -6,7 +6,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), { spawnSyn
 const RAIZ = path.resolve(__dirname, '..', '..'), F = path.join(RAIZ, 'ferramentas'), NODE = process.execPath;
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
 const UP = achar(path.join(RAIZ, 'firmwares-zip-20261128'), 'cubebaby_A_20220706.up');
-const JAVA = ['C:/Users/prest/tools/jdk21/bin/java.exe'].find((p) => fs.existsSync(p));
+const externas = require('../externas.js'); // programas externos: PC de Gabriel ou variáveis CUBE_* (ver o arquivo)
+const JAVA = externas.java();
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cube-testes-'));
 const t = (nome) => { const d = path.join(TMP, nome); fs.mkdirSync(d, { recursive: true }); return d; };
 
@@ -31,6 +32,13 @@ const suites = [
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],
 ];
 
+// o que cada suíte precisa além do Node; sem isso ela é PULADA (com o motivo), não FALHOU. No PC de Gabriel nada falta.
+function faltando(nome) {
+  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|Twin leve|MUTAÇÃO/.test(nome);
+  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|motor de amp: patch|Twin leve|MUTAÇÃO/.test(nome);
+  const f = []; if (arm && !externas.armBin()) f.push('sem o compilador ARM 15.3.rel2: CUBE_ARM_BIN'); if (ps && !externas.powershell()) f.push('sem PowerShell: CUBE_POWERSHELL');
+  return f.join('; ');
+}
 function contar(saida) { const okN = (saida.match(/^OK\b/gm) || []).length; const m = saida.match(/(\d+) OK, (\d+) falhas/); return m ? +m[1] : okN; }
 async function ponte() {
   const srv = spawn(NODE, [path.join(F, 'editor', 'servidor.js'), '', '8799'], { stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
@@ -41,6 +49,7 @@ async function ponte() {
   const resumo = []; const t0 = Date.now();
   for (const [nome, args] of suites) {
     if (!args) { resumo.push([nome, 'PULADA', 0, /MUTAÇÃO/.test(nome) ? '(--rapido)' : '(java não encontrado)']); continue; }
+    const falta = faltando(nome); if (falta) { resumo.push([nome, 'PULADA', 0, '(' + falta + ')']); continue; }
     const ini = Date.now(); const r = args === 'ponte' ? await ponte() : spawnSync(NODE, args, { encoding: 'utf8', cwd: path.dirname(args[0]) });
     const saida = (r.stdout || '') + (r.stderr || ''); const passou = r.status === 0;
     resumo.push([nome, passou ? 'OK' : 'FALHOU', contar(saida), ((Date.now() - ini) / 1000).toFixed(0) + ' s']);
@@ -49,6 +58,7 @@ async function ponte() {
   console.log('\nRESUMO DOS TESTES AUTOMATIZADOS');
   for (const [n, st, q, tempo] of resumo) console.log(`  ${st.padEnd(7)} ${String(q).padStart(4)} verificações  ${String(tempo).padStart(6)}  ${n}`);
   const falhou = resumo.filter((x) => x[1] === 'FALHOU').length; const total = resumo.reduce((a, x) => a + x[2], 0);
-  console.log(`\n${falhou ? falhou + ' SUÍTE(S) FALHARAM' : 'TODAS AS SUÍTES OK'}: ${total} verificações em ${((Date.now() - t0) / 1000).toFixed(0)} s. Temporários em ${TMP}`);
+  const puladas = resumo.filter((x) => x[1] === 'PULADA' && x[3] !== '(--rapido)').length;
+  console.log(`\n${falhou ? falhou + ' SUÍTE(S) FALHARAM' : (puladas ? 'AS SUÍTES QUE RODARAM PASSARAM, MAS ' + puladas + ' FORAM PULADAS (ver acima): o resultado NÃO vale como teste completo' : 'TODAS AS SUÍTES OK')}: ${total} verificações em ${((Date.now() - t0) / 1000).toFixed(0)} s. Temporários em ${TMP}`);
   process.exit(falhou ? 1 : 0);
 })();

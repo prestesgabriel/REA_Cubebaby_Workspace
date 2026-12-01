@@ -34,7 +34,11 @@ function cubeRom(args, limiteMs = 15 * 60 * 1000) {
   return new Promise((res) => {
     // nomes de parâmetro (só os fixos deste arquivo, ex.: -Acao) vão sem aspas; valores sempre entre aspas simples
     const cmd = '[Console]::OutputEncoding=[Text.Encoding]::UTF8; & ' + aspas(CUBE_ROM) + ' ' + args.map((a) => /^-(Acao|Inicio|Tamanho|Saida|Pasta|Confirmar|Setor|Arquivo|Codigo|Parte|Forcar|Simulador)$/.test(a) ? a : aspas(a)).join(' ') + '; exit 0';
-      const p = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { cwd: path.dirname(CUBE_ROM), windowsHide: true });
+    const exe = require('../externas.js').powershell();
+    if (!exe) return res({ ok: false, saida: 'PowerShell não encontrado neste computador: o cube-rom.ps1 não pode rodar (nada foi enviado ao pedal).' });
+    const p = spawn(exe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { cwd: path.dirname(CUBE_ROM), windowsHide: true });
+    // sem isto, um erro ao iniciar o PowerShell derrubava o servidor inteiro
+    p.on('error', (e) => { clearTimeout(t); res({ ok: false, saida: 'não foi possível iniciar o PowerShell: ' + e.message + ' (nada foi enviado ao pedal)' }); });
     let out = ''; p.stdout.on('data', (d) => out += d.toString('utf8')); p.stderr.on('data', (d) => out += d.toString('utf8'));
     const t = setTimeout(() => { p.kill(); out += '\n[tempo esgotado]'; }, limiteMs);
     p.on('close', () => { clearTimeout(t); const erro = /FullyQualifiedErrorId|^\s*\+ |Exception|\[tempo esgotado\]/m.test(out); res({ ok: !erro, saida: out.replace(/\r/g, '').trim() }); });

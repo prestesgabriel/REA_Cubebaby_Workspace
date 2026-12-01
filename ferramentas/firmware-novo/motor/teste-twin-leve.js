@@ -8,10 +8,11 @@ const { gerar } = require('../patch.js');
 const tmp = process.argv[2]; if (!tmp) { console.log('uso: node teste-twin-leve.js <pasta nova>'); process.exit(2); }
 let falhas = 0; const conf = (ok, txt) => { console.log((ok ? 'OK ' : 'FALHOU ') + txt); if (!ok) falhas++; };
 const FER = path.join(__dirname, '..', '..'), LEVE = path.join(__dirname, 'leve'), SALVO = path.join(__dirname, '..', 'saidas', 'motor-leve');
-const ps = (args) => spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ...args], { encoding: 'utf8' });
+const externas = require('../../externas.js');
+const ps = (args) => spawnSync(externas.powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ...args], { encoding: 'utf8' });
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').toUpperCase();
-const BIN = 'C:/Users/prest/tools/arm-gnu-toolchain-15.3.rel2/extraido/bin/arm-none-eabi-';
-const run = (n, a) => spawnSync(BIN + n + '.exe', a, { encoding: 'utf8' });
+if (!externas.armBin() || !externas.powershell()) { console.log('FALHOU ' + (externas.armBin() ? 'PowerShell não encontrado' : externas.ARM_FALTA)); process.exit(1); }
+const run = (n, a) => spawnSync(externas.arm(n), a, { encoding: 'utf8' });
 const ferr = fs.readFileSync(path.join(FER, 'cube-twin-ram.ps1'), 'utf8'), cte = (n) => (ferr.match(new RegExp('\\$' + n + " = '([0-9A-F]+)'")) || [])[1];
 
 // 1. trava da RAM: o projeto antigo (estado em 0x805DA8) é recusado

@@ -18,7 +18,7 @@ let n = 0;
 function imagem(mudar) { const f = path.join(tmp, `img${++n}.bin`); const b = Buffer.from(BASE); if (mudar) mudar(b); fs.writeFileSync(f, b); return f; }
 function rodar(img, args, falha) {
   const env = { ...process.env }; delete env.CUBE_SIM_FALHA; if (falha) env.CUBE_SIM_FALHA = falha;
-  try { return { saida: execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args, '-Simulador', img], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; }
+  try { return { saida: execFileSync(require('../externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args, '-Simulador', img], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; }
   catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; }
 }
 const ler = (img) => fs.readFileSync(img);

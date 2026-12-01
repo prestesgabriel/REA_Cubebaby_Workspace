@@ -16,7 +16,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
-const BIN = 'C:/Users/prest/tools/arm-gnu-toolchain-15.3.rel2/extraido/bin';
+const externas = require('../externas.js'); // compilador ARM validado (PC de Gabriel ou CUBE_ARM_BIN)
 const UP_PADRAO = path.join(__dirname, '..', '..', 'firmwares-zip-20261128', '10. Firmwares 7.6.22 (A, B and C)');
 const SHA_A = 'd99a9bc4ba063611';               // início do SHA256 do cubebaby_A_20220706.up
 const CPU_DESL = 0xBFFF00;                      // endereço de CPU = deslocamento no arquivo + 0xBFFF00
@@ -46,7 +46,8 @@ function hex(v, n = 0) { return '0x' + (v >>> 0).toString(16).toUpperCase().padS
 function sha(b) { return crypto.createHash('sha256').update(b).digest('hex'); }
 function crc16(b) { let c = 0xFFFF; for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c; }
 function ferramenta(nome, args) {
-  try { return execFileSync(path.join(BIN, 'arm-none-eabi-' + nome + '.exe'), args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+  const exe = externas.arm(nome); if (!exe) falhar(externas.ARM_FALTA + '.');
+  try { return execFileSync(exe, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
   catch (e) { falhar('o ' + nome + ' falhou: ' + String(e.stderr || e.message).trim().split(/\r?\n/).slice(0, 4).join(' | ')); }
 }
 function acharUp(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) { const r = acharUp(p); if (r) return r; } else if (e.name === 'cubebaby_A_20220706.up') return p; } return null; }

@@ -6,7 +6,7 @@ const [bom, tmp] = process.argv.slice(2); if (!bom || !tmp) { console.log('uso: 
 fs.mkdirSync(tmp, { recursive: true });
 const PS = path.join(__dirname, '..', 'cube-rom.ps1');
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
-function rodar(args) { try { return { saida: execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; } catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; } }
+function rodar(args) { try { return { saida: execFileSync(require('../externas.js').powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), erro: false }; } catch (e) { return { saida: String(e.stdout || '') + String(e.stderr || ''), erro: true }; } }
 const naoProcurouPedal = (s) => !/SMTLINK DEVICE \(modo|Unidade .*SMTLINK|Nao achei a unidade|Não achei a unidade/.test(s);
 // patch derivado: copia o firmware.up bom, aplica uma mudança e (opcional) corrige o CRC
 let n = 0;

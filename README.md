@@ -6,18 +6,9 @@ Repositório de trabalho do projeto de engenharia reversa e firmware novo do ped
 Documentação: [CLAUDE.md](CLAUDE.md) (regras, decisões, estado atual e índice) e [docs/referencia/](docs/referencia/) (detalhes técnicos por assunto); registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
 Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
-## Situação em 2026-12-01
+## Situação atual
 
-| Frente | Situação |
-|---|---|
-| Mapa de memória, dumps e decompilação | Feitos (2819 funções, 34 nomeadas) |
-| Cadeia de áudio, 9 amps, CPU e RAM | Feitos. Áudio a 48 kHz (amp de fábrica a 96 kHz interno), blocos de 128 amostras; amp no núcleo 0 e efeitos no 2º núcleo, nessa ordem; RAM livre comprovada ~2,8 KB |
-| Cube Baby Studio (editor web) | Presets e edição no LIVE validados no pedal. Painel "Firmware do pedal": backup e gravação de patch validados no pedal |
-| Recuperação pelo modo C (ROM) | Flash inteira lida 2x; área de código (0x50000) gravada e desfeita no pedal real. Prova do setor 0 e do cabeçalho quebrado dispensada por Gabriel (01/12) |
-| Firmware novo | Patch de teste gravado, rodando e desfeito no pedal (Etapa 4). Motor de amp novo (Twin Reverb na posição 1): versão 2x pesada demais no pedal; **versão leve pronta offline** (~0,4-0,7 ms por bloco de 2,67 ms, estimado), teste no pedal pelo [roteiro](docs/referencia/estado-atual/roteiro-twin-leve.md) |
-| Testes automatizados | `node ferramentas/testes/rodar-todos.js` (`--rapido` pula a mutação; nenhum hardware é acessado) |
-
-Decisão de 2026-11-29: foco 100% no firmware novo; não se mexe mais no firmware original.
+Fica só no [CLAUDE.md](CLAUDE.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Próximo teste no pedal: [roteiro do Twin leve](docs/referencia/estado-atual/roteiro-twin-leve.md).
 
 ## Cube Baby Studio
 
@@ -47,11 +38,11 @@ As fotos foram tiradas **sem o pedal conectado** (o Studio mostra os presets de 
 
 - `CLAUDE.md`, `AGENTS.md` e `.claude/`: regras e instruções para o Claude e outras ferramentas de IA (o hook roda o checador da documentação a cada edição).
 - `docs/`: estado atual por assunto, registro das descobertas, roteiros e histórico.
-- `ferramentas/editor/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo e testes offline.
+- `ferramentas/editor/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo e testes offline; versões antigas do Studio em `antigos/` (só registro, não abrem funcionando de lá).
 - `ferramentas/cube-*.ps1`: leitura, backup e gravação por SysEx; `cube-rom.ps1` fala com o modo de gravação da ROM; `cube-twin-ram.ps1` liga o Twin leve pela RAM.
 - `ferramentas/firmware-novo/`: `patch.js` (monta o firmware modificado a partir do `.up` A) e o motor de amp novo (`motor/`, `motor/leve/`).
 - `ferramentas/testes/`: testes automatizados e o checador da documentação.
-- `ferramentas/analise/`: scripts de análise (Java/Ghidra/Node) e o decompilado válido (`decompilado-v6-nomeado-20261128.c`).
+- `ferramentas/analise/`: scripts de análise (Java/Ghidra/Node) e o decompilado válido (`decompilado-v6-nomeado-20261128.c`); índice em `ferramentas/analise/LEIA-ME.md`.
 - `backup/`: dumps e backups lidos do pedal (**só leitura**: nunca alterar, mover nem apagar).
 - `firmwares-zip-20261128/`: firmwares A, B e C da fabricante e o PDF de atualização.
 - `relatorios/`: relatórios visuais dos amps.
