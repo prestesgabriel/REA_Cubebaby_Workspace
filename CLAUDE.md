@@ -4,4 +4,4 @@ O manual central deste projeto (regras de segurança, decisões, plano, estado a
 
 @AGENTS.md
 
-Só do Claude Code: as regras por pasta em `.claude/rules/` são carregadas sozinhas e o hook em `.claude/settings.json` roda o `checar-docs.js` a cada Write/Edit. Não acrescentar regra, decisão nem estado aqui: tudo vai para o `AGENTS.md`.
+Só do Claude Code: as regras de cada pasta entram pelo `CLAUDE.md` da pasta (que só importa o `AGENTS.md` ao lado) e o hook em `.claude/settings.json` roda o `checar-docs.js` a cada Write/Edit. Não acrescentar regra, decisão nem estado aqui: tudo vai para o `AGENTS.md`.

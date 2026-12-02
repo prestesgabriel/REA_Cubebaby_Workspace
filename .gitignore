@@ -8,3 +8,5 @@ Thumbs.db
 ~$*
 *.tmp
 node_modules/
+# Preferências locais do Claude Code (só desta máquina):
+.claude/settings.local.json

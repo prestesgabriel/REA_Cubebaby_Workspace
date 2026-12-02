@@ -1,5 +1,5 @@
 // Verificador ÚNICO dos limites de tamanho da documentação (.md). Os números ficam SÓ aqui; AGENTS.md, a regra em
-// .claude/rules/documentacao.md, o hook e a memória apontam para este arquivo.
+// docs/AGENTS.md, o hook e a memória apontam para este arquivo.
 // Uso:
 //   node checar-docs.js [--so-projeto]  confere todos os .md do projeto e da memória do Claude (saída 1 se algum passar do limite)
 //   node checar-docs.js --arquivo <p>   confere um arquivo
@@ -15,7 +15,8 @@ const REGRAS = [
   { nome: 'AGENTS.md (manual central; o CLAUDE.md o importa e ele é carregado em toda sessão)', casa: (r) => r === 'AGENTS.md', linhas: 200, caracteres: 20000,
     fonte: 'Anthropic: menos de 200 linhas por CLAUDE.md (o AGENTS.md entra inteiro pelo @AGENTS.md); projeto: no máximo 20.000 caracteres (linhas longas anulam o limite de linhas)' },
   { nome: 'CLAUDE.md (só importa o AGENTS.md)', casa: (r) => r === 'CLAUDE.md', linhas: 30, caracteres: 3000, fonte: 'projeto' },
-  { nome: 'regra de pasta (.claude/rules)', casa: (r) => r.startsWith('.claude/rules/'), linhas: 40, caracteres: 4000,
+  { nome: 'CLAUDE.md de pasta (só importa o AGENTS.md ao lado)', casa: (r) => r.endsWith('/CLAUDE.md'), linhas: 10, caracteres: 1000, fonte: 'projeto' },
+  { nome: 'regra de pasta (<pasta>/AGENTS.md)', casa: (r) => r.endsWith('/AGENTS.md'), linhas: 40, caracteres: 4000,
     fonte: 'projeto: regras entram no contexto quando a pasta é usada; devem ser lembretes curtos que apontam para docs/' },
   { nome: 'central do registro (docs/FINDINGS.md)', casa: (r) => r === 'docs/FINDINGS.md', linhas: 80, caracteres: 12000,
     fonte: 'projeto: a central só tem regras e índice; descobertas vão para docs/referencia/descobertas/' },

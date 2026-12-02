@@ -1,0 +1,13 @@
+#!/bin/sh
+# Antes de cada commit (de qualquer pessoa ou IA): confere os limites de tamanho de todos os .md do projeto.
+# Ativar uma vez por cópia do repositório: git config core.hooksPath .githooks
+# Pular só em emergência: git commit --no-verify
+RAIZ=$(git rev-parse --show-toplevel) || exit 0
+if command -v node >/dev/null 2>&1; then NODE=node
+elif [ -x "/c/Users/prest/tools/node/node.exe" ]; then NODE="/c/Users/prest/tools/node/node.exe"   # PC de Gabriel (node fora do PATH)
+else echo "pre-commit: node não encontrado; checar-docs.js NÃO rodou." >&2; exit 0; fi
+if ! "$NODE" "$RAIZ/ferramentas/testes/checar-docs.js" --so-projeto > /tmp/checar-docs-$$.txt 2>&1; then
+  grep -v '^OK' /tmp/checar-docs-$$.txt >&2; rm -f /tmp/checar-docs-$$.txt
+  echo "pre-commit: algum .md passou do limite (ver acima e docs/AGENTS.md). Commit cancelado." >&2; exit 1
+fi
+rm -f /tmp/checar-docs-$$.txt; exit 0
