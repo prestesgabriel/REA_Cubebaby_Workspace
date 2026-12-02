@@ -1,5 +1,5 @@
 // Organiza o projeto v5: (1) cria funcoes nos destinos de chamada que existem na memoria mas ainda
-// nao sao funcoes; (2) da nomes as funcoes JA VALIDADAS (ver CLAUDE.md). Suposicoes NAO recebem nome.
+// nao sao funcoes; (2) da nomes as funcoes JA VALIDADAS (ver AGENTS.md). Suposicoes NAO recebem nome.
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
 import ghidra.program.model.listing.*;

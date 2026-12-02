@@ -20,7 +20,8 @@ try {
   r = hook(payload(path.join(RAIZ, 'ferramentas', 'cube-rom.ps1'))); ok(r.cod === 0, 'arquivo que não é .md: ignorado');
   r = hook(payload('C:\\Windows\\fora-do-projeto.md')); ok(r.cod === 0, 'fora do projeto: ignorado');
   r = hook('{lixo'); ok(r.cod === 0, 'JSON inválido: não quebra a edição');
-  r = hook(payload(path.join(RAIZ, 'CLAUDE.md'))); ok(r.cod === 0, 'CLAUDE.md atual: dentro do limite');
+  r = hook(payload(path.join(RAIZ, 'AGENTS.md'))); ok(r.cod === 0, 'AGENTS.md atual (manual central): dentro do limite');
+  r = hook(payload(path.join(RAIZ, 'CLAUDE.md'))); ok(r.cod === 0, 'CLAUDE.md atual (só importa o AGENTS.md): dentro do limite');
   const c = spawnSync(process.execPath, [CHK, '--arquivo', grande], { encoding: 'utf8' }); ok(c.status === 1 && /FALHOU/.test(c.stdout), 'modo --arquivo também acusa o arquivo grande');
 } finally { for (const f of [grande, largo, normal]) try { fs.unlinkSync(f); } catch { } }
 ok(![grande, largo, normal].some((f) => fs.existsSync(f)), 'temporários apagados');

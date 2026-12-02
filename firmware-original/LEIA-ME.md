@@ -1,6 +1,6 @@
 # Firmware original (de fábrica)
 
-Estudo do firmware `cubebaby_A_20220706.up` que veio no pedal: decompilação, dados e descobertas. Regras e estado atual: `CLAUDE.md` na raiz.
+Estudo do firmware `cubebaby_A_20220706.up` que veio no pedal: decompilação, dados e descobertas. Regras e estado atual: `AGENTS.md` na raiz.
 
 - `analise/`: scripts Java/Ghidra/Node, `UpTool.java`, `rea-env.ps1` e o único decompilado válido (`decompilado-v6-nomeado-20261128.c`, buscar com Grep). Índice em `analise/LEIA-ME.md`.
 - `fabrica/`: firmwares A, B e C da fabricante, o PDF de atualização e a comparação das três versões (`fabrica/analise/`). Antes se chamava `firmwares-zip-20261128/`.

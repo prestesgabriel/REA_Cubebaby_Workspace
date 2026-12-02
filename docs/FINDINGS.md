@@ -1,8 +1,8 @@
 # FINDINGS: registro das descobertas (Cube Baby)
 
-**Central do registro** (faz para as descobertas o que o `CLAUDE.md` faz para o projeto): aqui ficam só os rótulos, o formato, as regras e o índice. **As descobertas ficam em `docs/referencia/descobertas/`**, um arquivo por assunto. Este arquivo não recebe descobertas; manter com menos de 80 linhas.
+**Central do registro** (faz para as descobertas o que o `AGENTS.md` faz para o projeto): aqui ficam só os rótulos, o formato, as regras e o índice. **As descobertas ficam em `docs/referencia/descobertas/`**, um arquivo por assunto. Este arquivo não recebe descobertas; manter com menos de 80 linhas.
 
-Regra: nenhuma escrita no pedal sem pedido explícito de Gabriel (ver CLAUDE.md).
+Regra: nenhuma escrita no pedal sem pedido explícito de Gabriel (ver AGENTS.md).
 
 ## Rótulos
 - **[VERIFICADO]** visto por nós; **[RELATO]** fonte lida, não testada por nós; **[SUPOSIÇÃO]** inferência.
@@ -41,7 +41,7 @@ A afirmação, o rótulo e a fonte são os da data indicada; o "Estado" é atual
 | [11-ferramentas-e-studio.md](referencia/descobertas/11-ferramentas-e-studio.md) | Ghidra/JDK/REA, scripts, editor e Cube Baby Studio, compilador ARM, `patch.js`, testes automatizados | `studio-e-ferramentas.md`, `plano-firmware-novo.md` |
 | [12-validacao-dupla.md](referencia/descobertas/12-validacao-dupla.md) | rodadas de validação dupla dos dumps | — |
 | [13-conclusoes-superadas.md](referencia/descobertas/13-conclusoes-superadas.md) | conclusões que deixaram de valer (**não usar**) e o que as substituiu | — |
-| [14-documentacao.md](referencia/descobertas/14-documentacao.md) | reorganizações da documentação e decisões de Gabriel sobre o plano | `CLAUDE.md` |
+| [14-documentacao.md](referencia/descobertas/14-documentacao.md) | reorganizações da documentação e decisões de Gabriel sobre o plano | `AGENTS.md` |
 | [15-bluetooth.md](referencia/descobertas/15-bluetooth.md) | modos e perfis BT, BLE ausente, SPP | `bluetooth.md` |
 
 ## Histórico deste registro

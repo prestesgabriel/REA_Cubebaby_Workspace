@@ -3,12 +3,12 @@
 Repositório de trabalho do projeto de engenharia reversa e firmware novo do pedal Cuvave/M-VAVE Cube Baby (versão normal, firmware `cubebaby_A_20220706.up`).
 **Repositório privado, com o projeto inteiro:** backups, dumps do pedal, firmwares e programas da fabricante e decompilados. **Nunca torná-lo público.** O firmware novo, quando for publicado, irá num repositório separado e limpo.
 
-Documentação: [CLAUDE.md](CLAUDE.md) (regras, decisões, estado atual e índice) e [docs/referencia/](docs/referencia/) (detalhes técnicos por assunto); registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
+Documentação: [AGENTS.md](AGENTS.md) (manual central para qualquer ferramenta de IA: regras, decisões, estado atual e índice) e [docs/referencia/](docs/referencia/) (detalhes técnicos por assunto); registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
 Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação atual
 
-Fica só no [CLAUDE.md](CLAUDE.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Próximo teste no pedal: [roteiro do Twin leve](docs/referencia/estado-atual/roteiro-twin-leve.md).
+Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Próximo teste no pedal: [roteiro do Twin leve](docs/referencia/estado-atual/roteiro-twin-leve.md).
 
 ## Cube Baby Studio
 
@@ -41,7 +41,7 @@ Três áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
 - `firmware-original/`: estudo do firmware de fábrica. `analise/` (scripts Java/Ghidra/Node, `UpTool.java` e o decompilado válido `decompilado-v6-nomeado-20261128.c`; índice em `firmware-original/analise/LEIA-ME.md`), `fabrica/` (firmwares A, B e C da fabricante e o PDF de atualização), `relatorios/` (relatórios visuais dos amps) e `gravacao-teste/` (fase 4, concluída).
 - `firmware-novo/`: `patch.js` (monta o firmware modificado a partir do `.up` A) e o motor de amp novo (`motor/`, `motor/leve/`).
 - `studio/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo, simulador e testes offline; versões antigas do Studio em `antigos/` (só registro, não abrem funcionando de lá).
-- Comum: `CLAUDE.md`, `AGENTS.md` e `.claude/` (regras e instruções para o Claude e outras ferramentas de IA; o hook roda o checador da documentação a cada edição); `docs/` (estado atual por assunto, registro das descobertas, roteiros e histórico); `ferramentas/` (`cube-*.ps1`: leitura, backup e gravação por SysEx; `cube-rom.ps1` fala com o modo de gravação da ROM; `cube-twin-ram.ps1` liga o Twin leve pela RAM; `caminhos.js` tem as pastas do projeto; `testes/` tem os testes automatizados e o checador da documentação); `backup/` (dumps e backups lidos do pedal, **só leitura**: nunca alterar, mover nem apagar).
+- Comum: `AGENTS.md` (manual central para todas as ferramentas de IA), `CLAUDE.md` (só importa o `AGENTS.md` para o Claude Code) e `.claude/` (regras por pasta e hook do Claude Code; o hook roda o checador da documentação a cada edição); `docs/` (estado atual por assunto, registro das descobertas, roteiros e histórico); `ferramentas/` (`cube-*.ps1`: leitura, backup e gravação por SysEx; `cube-rom.ps1` fala com o modo de gravação da ROM; `cube-twin-ram.ps1` liga o Twin leve pela RAM; `caminhos.js` tem as pastas do projeto; `testes/` tem os testes automatizados e o checador da documentação); `backup/` (dumps e backups lidos do pedal, **só leitura**: nunca alterar, mover nem apagar).
 
 ## Trabalho online (Codespaces, outras ferramentas e LLMs)
 
@@ -51,4 +51,4 @@ Três áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
 
 ## Aviso
 
-Ferramentas que escrevem no pedal podem inutilizá-lo. Leia as regras de segurança no CLAUDE.md antes de usar.
+Ferramentas que escrevem no pedal podem inutilizá-lo. Leia as regras de segurança no AGENTS.md antes de usar.

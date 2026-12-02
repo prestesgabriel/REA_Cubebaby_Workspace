@@ -1,7 +1,7 @@
 // Protocolo SysEx do Cube Baby e leitura dos dados (funciona no navegador e no Node para testes).
 // Monta os tipos 0x11 (identidade), 0x23 (ler memoria) e, desde a fase 4 (validada no pedal em 2026-11-28),
 // 0x21 (apagar setor) e 0x22 (gravar) SOMENTE nos setores de amp (0x60000-0x68FFF) e IR (0x69000-0x70FFF).
-// Fontes: tratador do firmware `sysex_tratador` (0xC49CB8) e scripts ja testados no pedal (ver CLAUDE.md).
+// Fontes: tratador do firmware `sysex_tratador` (0xC49CB8) e scripts ja testados no pedal (ver AGENTS.md).
 (function (root) {
   'use strict';
 

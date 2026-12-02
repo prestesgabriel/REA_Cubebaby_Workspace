@@ -38,7 +38,7 @@
   - *Estado / como validar:* Gabriel confirmou de ouvido que os ajustes continuam ao girar o knob de reverb (28/11)
 - **29/11** · `VERIFICADO` · Endereços das funções de áudio como literais na flash, logo depois de FUN_00c49934: arquivo 0x49A5C (CPU 0xC4995C) = 0x809E71 (nó 0x13) e arquivo 0x49A60 (CPU 0xC49960) = 0x809E81 (nó 0x17); cada valor aparece uma única vez no arquivo
   - *Fonte:* busca no .up A + decompilado v6
-  - *Estado / como validar:* FUN_00c49934 (38 B, 1 chamador) lê os literais com ldr r3,[pc] e grava em nó+0x28; gancho previsto para o firmware novo (CLAUDE.md, "PRÓXIMOS PASSOS", Etapa 3)
+  - *Estado / como validar:* FUN_00c49934 (38 B, 1 chamador) lê os literais com ldr r3,[pc] e grava em nó+0x28; gancho previsto para o firmware novo (AGENTS.md, "PRÓXIMOS PASSOS", Etapa 3)
 - **30/11** · `VERIFICADO 2x (código + 2 leituras de RAM)` · Base do motor de amp novo (pedido de Gabriel: Gain, Bass, Mid, Treble, Presence e Master 0-10; Twin Reverb na posição 1): o nó do amp (`FUN_00832c10`) no modo 2 faz Q31 × 2^-31 → passa-alta `FUN_00832b80` → `amp_processar(buf, n, 0x834670)` → float→Q31; 0x80CB14 guarda o preset aplicado ([0] amp, [12] seção amp); knobs crus em 0x80CB04 (`DAT_00831e94`; +1 Gain, +2 Tone; cru 62/57 → LIVE 3/7 nas leituras); seletor com limiares 11/30/40/56/70/85/100/115 (0x80C060) → posição 1 = amp 0 por monotonia + "4ª posição = amp 3" (confirmar com leitura)
   - *Fonte:* decompilado `FUN_00832c10`, `FUN_00831e9c`, `FUN_00831e3c`, `FUN_00831e1c`; `backup\ram-medicao-20261128\`
   - *Estado / como validar:* fechado: posição 1 = amp 0 provada 2x em 01/12 (`06-amps.md` + Twin leve no pedal); arquitetura em `estado-atual/motor-amp.md`

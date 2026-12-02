@@ -1,6 +1,6 @@
 # Ferramenta do MODO DE GRAVAÇÃO DA ROM (pedal ligado segurando o footswitch C → disco "SMTLINK DEVICE").
 # Leitura + gravação de UM setor de 4 KB (fase de teste: só setores de amps/IRs, 0x60000-0x70FFF).
-# Comandos SCSI do fabricante 0xC0 decodificados da ROM (ver CLAUDE.md, "Protocolo do modo C"):
+# Comandos SCSI do fabricante 0xC0 decodificados da ROM (ver AGENTS.md, "Protocolo do modo C"):
 #   CDB = C0, sub, tamanho (u32 LE), endereço (u32 LE).
 #   Leitura: 0x81 (configurar o controlador SPI com os valores da ROM: clock 5, modo 0, tipo 0; não grava nada),
 #            0x00 (ID 0x90), 0x07 (ler 0x03), 0x82 (CRC-16 da faixa).

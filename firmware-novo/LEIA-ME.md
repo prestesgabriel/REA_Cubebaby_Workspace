@@ -1,6 +1,6 @@
 # Firmware novo
 
-Onde se cria o firmware modificado (fase 7). Regras de gravação e estado atual: `CLAUDE.md` na raiz. Nada daqui vai ao pedal sem o OK de Gabriel na hora.
+Onde se cria o firmware modificado (fase 7). Regras de gravação e estado atual: `AGENTS.md` na raiz. Nada daqui vai ao pedal sem o OK de Gabriel na hora.
 
 - `patch.js`: monta o firmware modificado a partir do `.up` A de `firmware-original/fabrica/` (precisa do compilador ARM 15.3.rel2, ver `ferramentas/externas.js`).
 - `motor/`: motor de amp novo (Twin no slot 1); `motor/leve/` é a versão leve; `motor/pc/` testa o motor no PC.

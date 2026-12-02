@@ -31,7 +31,7 @@
   - *Estado / como validar:* —
 - **29/11** · `VERIFICADO (código da ROM)` · Com o CRC do cabeçalho HLKJ errado, a ROM não inicia o app e fica em laço infinito; o footswitch C é lido antes da flash (modo C sempre disponível)
   - *Fonte:* FUN_00067718, FUN_00067b78, FUN_000679b4
-  - *Estado / como validar:* fechado: prova no hardware (Etapa 2.4) dispensada por Gabriel em 01/12 (`CLAUDE.md`); validado na ROM e no simulador
+  - *Estado / como validar:* fechado: prova no hardware (Etapa 2.4) dispensada por Gabriel em 01/12 (`AGENTS.md`); validado na ROM e no simulador
 - **29/11** · `VERIFICADO (ausência na busca) / SUPOSIÇÃO (não existe)` · Watchdog não identificado: nenhum texto nem chave típica no .up e na ROM
   - *Fonte:* busca de textos e de constantes
   - *Estado / como validar:* ampliado em 01/12 (item L5 abaixo); segue aberto sem datasheet do chip

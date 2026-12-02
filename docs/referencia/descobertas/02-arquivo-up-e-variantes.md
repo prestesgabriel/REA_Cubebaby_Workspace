@@ -12,7 +12,7 @@
   - *Fonte:* `Free.java`
   - *Estado / como validar:* fechado para 0x50000-0x5FFFF: nada do firmware grava ali (L1, seção 08, 29/11) e 0x4EEBC-0x5FFFF = 69.956 B zerados no `.up` A (seção 03, 01/12); `patch.js` usa 0x50000-0x5FFFF (gravado no pedal em 30/11 e 01/12)
 - **27/11** · `SUPOSIÇÃO` · Patch binário do .up é o caminho realista; reescrita total é inviável sem SDK/ROM
-  - *Estado / como validar:* continua o plano (CLAUDE.md, "Firmware novo")
+  - *Estado / como validar:* continua o plano (AGENTS.md, "Firmware novo")
 - **28/11** · `VERIFICADO` · Zip de Gabriel "10. Firmwares 7.6.22 (A, B and C)" (SHA256 9B12F474…): A, B, C .up + PDF da fabricante. Extraído em `firmware-original\fabrica\`
   - *Fonte:* hashes; A = D99A9BC4… = .up do CubeSuite e do pedal
   - *Estado / como validar:* `Get-FileHash`
@@ -45,4 +45,4 @@
   - *Estado / como validar:* —
 - **01/12** · `VERIFICADO 2x (decompilado + desmontagem nas 2 leituras da ROM)` · **FUN_000089bc da ROM não compara nada:** limpa o bit 0 do registro +0x60 do motor de CRC (desliga) e devolve 0 fixo (`bic.w r3,#1; str; movs r0,#0; bx lr`, igual nas passadas 1 e 2). Nos usos da ROM quem compara é o chamador (FUN_000679b4 compara o CRC do cabeçalho com +0x5C; FUN_00067ab8 com +0x14 da tabela). Na seção 0x806000 ninguém compara o resultado com o campo 0x81E6 → **o 0x81E6 não é conferido no boot**
   - *Fonte:* decompilado v6 (ROM); `arm-none-eabi-objdump` em `backup\rom\rom_0x00000-0x70000_passada1.bin` e `passada2.bin` (0x89BC-0x89CA)
-  - *Estado / como validar:* fechado: dado por resolvido por Gabriel em 01/12 (`CLAUDE.md`); não usamos o atualizador do CubeSuite e os patches não tocam o 0x81E6
+  - *Estado / como validar:* fechado: dado por resolvido por Gabriel em 01/12 (`AGENTS.md`); não usamos o atualizador do CubeSuite e os patches não tocam o 0x81E6

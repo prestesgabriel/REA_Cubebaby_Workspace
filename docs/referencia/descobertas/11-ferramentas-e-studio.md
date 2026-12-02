@@ -81,10 +81,10 @@
   - *Estado / como validar:* fechado: backup e gravar patch validados no pedal real (29/11, 30/11 e 01/12); restauração validada por "Restaurar área de código" (30/11)
 - **29/11** · `VERIFICADO 2x (offline, só frases erradas: 13 + 11 testes; navegador)` · Restauração de fábrica completa: `cube-rom.ps1 -Acao restaurar-fabrica` (área de código 0x1000-0x5FFFF ou só o setor 0, conteúdo do .up A, ensaio com -Forcar, releitura 0x0-0x60000 2x no fim) e seção "Firmware de fábrica (recuperação)" no painel do Studio
   - *Fonte:* `ferramentas\cube-rom.ps1`, `servidor.js`, `studio.html`, `teste-restaurar.js`
-  - *Estado / como validar:* fechado: `-Parte codigo` validado no pedal em 30/11 (seção 09); prova no hardware de `-Parte setor0` dispensada por Gabriel em 01/12 (`CLAUDE.md`)
+  - *Estado / como validar:* fechado: `-Parte codigo` validado no pedal em 30/11 (seção 09); prova no hardware de `-Parte setor0` dispensada por Gabriel em 01/12 (`AGENTS.md`)
 - **29/11** · `VERIFICADO 2x (239 e 249 verificações OK; ferramenta igual por SHA256; backups reais intactos)` · Testes automatizados com pedal simulado (`cube-rom.ps1 -Simulador`, flash NOR + falhas injetadas): 12 suítes, inclusive integração com as frases certas (gravar patch, voltar, restaurar, corte de energia, falhas de gravação/apagar/leitura), ponta a ponta pela ponte do Studio e mutação (7 defeitos plantados, todos pegos); comando `node ferramentas\testes\rodar-todos.js`
   - *Fonte:* `ferramentas\testes`
-  - *Estado / como validar:* fechado: área de código provada no hardware em 30/11 (seção 09); prova de setor 0/cabeçalho quebrado dispensada por Gabriel em 01/12 (`CLAUDE.md`)
+  - *Estado / como validar:* fechado: área de código provada no hardware em 30/11 (seção 09); prova de setor 0/cabeçalho quebrado dispensada por Gabriel em 01/12 (`AGENTS.md`)
 - **29/11** · `VERIFICADO (offline; nada enviado ao pedal; área de fábrica 2x: Node e sha256sum, 0743D385…)` · Preparo do ensaio de restauração: 12 suítes / 249 verificações OK (389 s, com mutação); ferramenta e `backup\` sem mudança; backup 18:39 x .up A em 0x0-0x5FFFF = 0 setores diferentes; cabeçalho HLKJ CRC 0x4839; `node` fora do PATH (`C:\Users\prest\tools\node\node.exe`)
   - *Fonte:* `rodar-todos.js` e comparação direta dos arquivos
   - *Estado / como validar:* roteiro em `docs/referencia/estado-atual/plano-firmware-novo.md`, Etapa 2

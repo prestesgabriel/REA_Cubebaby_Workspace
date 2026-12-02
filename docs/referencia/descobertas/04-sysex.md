@@ -55,7 +55,7 @@
   - *Fonte:* `Dif.java`, dumps 214232 e 222922
 - **28/11** · `VERIFICADO` · CORREÇÃO 27/11: o 0x24 enviado não escreveu nada
   - *Fonte:* idem
-  - *Estado / como validar:* 0x24 proibido (CLAUDE.md, limites de escrita)
+  - *Estado / como validar:* 0x24 proibido (AGENTS.md, limites de escrita)
 - **30/11** · `VERIFICADO (desmontagem da ROM)` · **Escrita 0x22 mem 4 = FUN_00068bc0(destino, origem, n)**: para n ≤ 31 copia byte a byte (ldrb/strb), do byte baixo para o alto; acima disso usa palavras se os endereços alinham. Consequência: trocar um ponteiro de 4 B em uso passa por valores inválidos (0x809E81 → 0xC50001 passaria por 0x809E01); trocar 1 byte só é atômico
   - *Fonte:* `backup/rom/rom_0x00000-0x70000_passada1.bin`, 0x68BC0; tratador em `decompilado-v6` (sysex_tratador, ramo 0x22)
   - *Estado / como validar:* usado pelo `cube-twin-ram.ps1` (troca só 0x825ED9)

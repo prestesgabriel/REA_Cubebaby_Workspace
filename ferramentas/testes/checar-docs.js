@@ -1,4 +1,4 @@
-// Verificador ÚNICO dos limites de tamanho da documentação (.md). Os números ficam SÓ aqui; CLAUDE.md, a regra em
+// Verificador ÚNICO dos limites de tamanho da documentação (.md). Os números ficam SÓ aqui; AGENTS.md, a regra em
 // .claude/rules/documentacao.md, o hook e a memória apontam para este arquivo.
 // Uso:
 //   node checar-docs.js [--so-projeto]  confere todos os .md do projeto e da memória do Claude (saída 1 se algum passar do limite)
@@ -12,9 +12,9 @@ const MEMORIA = path.join(os.homedir(), '.claude', 'projects', 'C--Users-prest-O
 
 // Limites. "Anthropic" = documentação oficial (code.claude.com/docs/en/memory, lida em 2026-11-30); "projeto" = escolha nossa.
 const REGRAS = [
-  { nome: 'CLAUDE.md (carregado em toda sessão)', casa: (r) => r === 'CLAUDE.md', linhas: 200, caracteres: 20000,
-    fonte: 'Anthropic: menos de 200 linhas por CLAUDE.md; projeto: no máximo 20.000 caracteres (linhas longas anulam o limite de linhas)' },
-  { nome: 'AGENTS.md (só aponta para o CLAUDE.md)', casa: (r) => r === 'AGENTS.md', linhas: 30, caracteres: 3000, fonte: 'projeto' },
+  { nome: 'AGENTS.md (manual central; o CLAUDE.md o importa e ele é carregado em toda sessão)', casa: (r) => r === 'AGENTS.md', linhas: 200, caracteres: 20000,
+    fonte: 'Anthropic: menos de 200 linhas por CLAUDE.md (o AGENTS.md entra inteiro pelo @AGENTS.md); projeto: no máximo 20.000 caracteres (linhas longas anulam o limite de linhas)' },
+  { nome: 'CLAUDE.md (só importa o AGENTS.md)', casa: (r) => r === 'CLAUDE.md', linhas: 30, caracteres: 3000, fonte: 'projeto' },
   { nome: 'regra de pasta (.claude/rules)', casa: (r) => r.startsWith('.claude/rules/'), linhas: 40, caracteres: 4000,
     fonte: 'projeto: regras entram no contexto quando a pasta é usada; devem ser lembretes curtos que apontam para docs/' },
   { nome: 'central do registro (docs/FINDINGS.md)', casa: (r) => r === 'docs/FINDINGS.md', linhas: 80, caracteres: 12000,
