@@ -1,4 +1,4 @@
-﻿# Twin LEVE (amp 0) pela RAM (30/11). Parte fria (iniciar, knobs, tone stack e ganhos a cada 16 amostras) na flash 0x50000-0x51FFF
+# Twin LEVE (amp 0) pela RAM (30/11). Parte fria (iniciar, knobs, tone stack e ganhos a cada 16 amostras) na flash 0x50000-0x51FFF
 # (patch saidas\motor-leve, sem gancho); parte quente (laço por amostra a 48 kHz, sem sobreamostragem) em motor\leve\twin_leve.bin
 # em 0x8359C0; estado em 0x8358A8 (sobra testada no pedal; NUNCA 0x805DA8, que reseta o pedal); contadores em 0x80BF00; entrada
 # pelo trampolim motor\leve\trampolim.bin (8 B) em 0x80BC80. Tudo montado por motor\leve\construir.js.
@@ -14,7 +14,7 @@ $BYTE = [uint32]0x825ED9; $B_ORIG = [byte]0x9E; $B_EMB = [byte]0xBC
 $TRAMP = [uint32]0x80BC80; $COD = [uint32]0x8359C0; $AREA = [uint32]0x8358A4; $AREA_FIM = [uint32]0x836000
 $CONT = [uint32]0x80BF00; $CONT_TAM = 44
 $COD_INI = [uint32]0xC50000; $COD_TAM = 4236; $SHA_PATCH = '4993086C2B49008C'
-$SHA_TRAMP = '5469CE4977470FD1'; $SHA_COD = '1DFE0038A4A5B8E4'
+$SHA_TRAMP = '5469CE4977470FD1'; $SHA_COD = 'BB0D54134DFE72FE'
 $BASE = [uint32]0x834660
 $FW = Join-Path $PSScriptRoot '..\firmware-novo\saidas\motor-leve\firmware.up'
 $DIR = Join-Path $PSScriptRoot '..\firmware-novo\motor\leve'

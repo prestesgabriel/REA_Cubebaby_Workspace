@@ -19,7 +19,7 @@ typedef void (*controle_t)(leve_t *);
 #define PERFIL ((const perfil_t *)END_PERFIL_TWIN)
 #define MODO_NO (*(volatile u8 *)0x00834660u)
 #define APLICADO ((volatile u8 *)0x0080CB14u)
-#define TICK (*(volatile u32 *)0x00800168u)
+#define TICK (*(volatile u32 *)0x00801528u)                  /* xTickCount do FreeRTOS (0x800168 era xNextTaskUnblockTime) */
 #define SYST_VAL (*(volatile u32 *)0xE000E018u)
 #define D ((volatile u32 *)0x0080BF00u)
 enum { PASSO, CHAMADAS, BLOCOS, MAIOR, SOMA, DISPARO_US, ULTIMO, INICIO_US, MENOR, ACIMA, SEGUIDOS, N_CONT };

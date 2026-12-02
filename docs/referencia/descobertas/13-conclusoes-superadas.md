@@ -75,3 +75,4 @@ Mantidas para registro; **não usar**. A coluna "Substituída por" diz o que val
   - *Fonte:* leitura de `FUN_00831c9c` pela ordem dos pinos
   - *Substituída por:* 0x22000 = A e 0x21800 = B (as ações da tabela escolhem o preset 0 e 1; seção 05)
 - **30/11** · corrige 08 (28/11): "sobras reais 0x80BC7C-0x80C000 **e 0x805DA8-0x806000**". A segunda reseta o pedal quando escrita em funcionamento (ver 08, 30/11). Lição: zerada e sem referência não basta; só vale depois de escrita testada no pedal
+- **01/12** · corrige 08 (28/11): "contador de ticks em RAM `0x800168`". `0x800168` é `xNextTaskUnblockTime` do FreeRTOS (salta para frente e para trás conforme tarefas dormem/acordam); o `xTickCount` real é **`0x801528`** (ver 08, 01/12). As medições antigas do medidor (28/11) e do Twin 2x (30/11) usaram `0x800168`
