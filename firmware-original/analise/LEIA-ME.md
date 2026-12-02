@@ -20,6 +20,7 @@ Organizado em 2026-12-01. Descrições tiradas do comentário no topo de cada sc
 | `AmpChk.java`, `AmpRun.java`, `AmpSim.java`, `AmpRender.java` | amps: conferência, simulador offline e referência Java (o `AmpRender` é usado pelo teste do simulador do editor) |
 | `RamCmp.java` | compara 2 leituras da RAM (memória livre, contadores) |
 | `pilha-estatica.js` | pilha no pior caso a partir de uma função raiz; saídas em `pilha/` (usado pelo teste do motor) |
+| `perifericos.py` | periféricos alcançados pelas rotinas periódicas (lacuna L5; precisa de llvm-objdump) |
 | `ram-sobras.js` | referências estáticas a uma faixa de RAM (lacuna L9) |
 | `usb-descritores.js` | descritores USB numa imagem binária |
 

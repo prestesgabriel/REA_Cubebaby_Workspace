@@ -56,9 +56,6 @@
 - **30/11** · `VERIFICADO 2x (pedal, Gabriel presente)` · **Primeira recuperação de um firmware modificado pelo modo C:** com o patch do contador gravado, "Restaurar área de código" (frase digitada por Gabriel) regravou 0x49000 e 0x50000 com o .up A, deixou 93 setores iguais e leu 0x0-0x60000 2x = .up A; backup novo (`backup\rom-modo-c-studio-20261130-205527`, 2 leituras iguais): código = .up A, só 0x7D000 diferente do backup de antes do patch (20:37). Pedal ligou normal depois
   - *Fonte:* registro do painel "Firmware do pedal"; `backup\gravacoes\20261130-205452_fabrica_codigo`
   - *Estado / como validar:* fechado: prova no hardware do setor 0 e do cabeçalho quebrado dispensada por Gabriel em 01/12 (`AGENTS.md`, Etapa 2 encerrada)
-- **30/11** · `VERIFICADO (desmontagem)` · **O firmware reinicia sozinho em falha:** 0x8063F0 = reset do sistema (AIRCR = 0x05FA0004) na seção 0x806000; não há referência aos registradores da MPU no .up, na ROM nem na RAM1 (busca pelos endereços 0xE000ED90-0xEDA0). Observado no pedal: as falhas de hoje (escrita em 0x805DA8) reiniciaram o pedal e ele voltou normal, com a RAM recarregada
-  - *Fonte:* `.up` A (arquivo 0x4448/0x460C), saídas do `cube-twin-ram.ps1`
-  - *Estado / como validar:* qual exceção chama 0x8063F0 não foi lido
 - **01/12** · `VERIFICADO (ROM) / SUPOSIÇÃO (troca do PID)` · O descritor USB do modo C está na ROM em 0x4AC4C (`12 01 10 01 … 1A 30 00 68`, PID 0x6800), mas nenhuma palavra nem par MOVW/MOVT do .up, da RAM ou da ROM aponta para ele (margem 0x100); o PID visto no Windows (0x2800) = 0x6800 com o bit 14 limpo. Como o PID chega ao USB continua sem resposta
   - *Fonte:* busca de bytes na ROM; `ram-sobras.js 4AC4C 4AC5E 100`
   - *Estado / como validar:* aberto, sem impacto (o modo C funciona)
