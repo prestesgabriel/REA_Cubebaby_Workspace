@@ -1,6 +1,6 @@
 # Fase 4 — primeiro ciclo de gravação mínimo (FEITO em 2026-11-28)
 
-> **Concluído:** roteiro executado em 28/11 (gravado, ouvido e restaurado, conferido 2x). Resultado em `docs/referencia/estado-atual/studio-e-ferramentas.md`, seção "Fase 4". O texto abaixo é o roteiro como foi preparado, guardado como registro. Não confundir com a **Etapa 4** do firmware novo (patch do contador, 30/11).
+> **Concluído:** roteiro executado em 28/11 (gravado, ouvido e restaurado, conferido 2x). Resultado em `studio/docs/studio-e-ferramentas.md`, seção "Fase 4". O texto abaixo é o roteiro como foi preparado, guardado como registro. Não confundir com a **Etapa 4** do firmware novo (patch do contador, 30/11).
 
 Objetivo: provar, com o menor risco possível, o ciclo completo **gravar → conferir → ouvir → restaurar → conferir** num setor de dados, sem tocar no código do pedal.
 

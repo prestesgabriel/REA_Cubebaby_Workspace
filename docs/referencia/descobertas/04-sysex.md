@@ -1,6 +1,6 @@
 # 4. SysEx do modo normal
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../estado-atual/pedal-usb-sysex-presets.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../../../firmware-original/docs/pedal-usb-sysex-presets.md).
 
 - **27/11** · `VERIFICADO` · Mensagem 0x12 do CubeSuite não foi enviada por nós
   - *Fonte:* bloqueio do modo automático

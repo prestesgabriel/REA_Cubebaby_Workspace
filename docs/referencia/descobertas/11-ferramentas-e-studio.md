@@ -1,6 +1,6 @@
 # 11. Ferramentas, editor e Cube Baby Studio
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [studio-e-ferramentas.md](../estado-atual/studio-e-ferramentas.md), [plano-firmware-novo.md](../estado-atual/plano-firmware-novo.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [studio-e-ferramentas.md](../../../studio/docs/studio-e-ferramentas.md), [plano-firmware-novo.md](../../../firmware-novo/docs/plano-firmware-novo.md).
 
 - **27/11** · `VERIFICADO` · Ghidra 12.2 headless roda só com `JAVA_TOOL_OPTIONS=-Dapplication.settingsdir=C:\ghset`; o erro "data file must be inside the data dir" não era do Java (JDK 25 e 21 falhavam igual)
   - *Fonte:* execuções de teste
@@ -87,7 +87,7 @@
   - *Estado / como validar:* fechado: área de código provada no hardware em 30/11 (seção 09); prova de setor 0/cabeçalho quebrado dispensada por Gabriel em 01/12 (`AGENTS.md`)
 - **29/11** · `VERIFICADO (offline; nada enviado ao pedal; área de fábrica 2x: Node e sha256sum, 0743D385…)` · Preparo do ensaio de restauração: 12 suítes / 249 verificações OK (389 s, com mutação); ferramenta e `backup\` sem mudança; backup 18:39 x .up A em 0x0-0x5FFFF = 0 setores diferentes; cabeçalho HLKJ CRC 0x4839; `node` fora do PATH (`C:\Users\prest\tools\node\node.exe`)
   - *Fonte:* `rodar-todos.js` e comparação direta dos arquivos
-  - *Estado / como validar:* roteiro em `docs/referencia/estado-atual/plano-firmware-novo.md`, Etapa 2
+  - *Estado / como validar:* roteiro em `firmware-novo/docs/plano-firmware-novo.md`, Etapa 2
 - **30/11** · `VERIFICADO (offline)` · **Port do motor de amp para o firmware (nada gravado):** `patch.js` ganhou `"fpu": true` (`-mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion`) e `"ram": {inicio, tamanho}`, só dentro das sobras comprovadas (0x80BC7C-0x80C000, 0x805DA8-0x806000), passada como `RAM_INICIO`/`RAM_TAMANHO`. `motor\gancho_motor.c` + `motor\projeto.json`: no modo 2 do nó, com a seção amp ligada e o amp 0, troca só o `amp_processar` pelo motor (chama o passa-alta original 0x832B81 com float em s0 e reproduz a conversão Q31 saturada); senão salta para 0x809E81. Estado do motor em 0x805DA8 (512 B de 600), longe do medidor de CPU (0x80BD00-0x80BE1F). Patch gerado: código 3.724 B num setor (0x50000) + gancho (0x49000, CRC 0xDCD7, igual ao do patch de teste); ligação sem símbolos externos, 0 instruções double; literais conferidos na desmontagem (0x834660, 0x80CB00+, 0x805DA8+, 0x809E81, 2^-31). Pilha estática do gancho com o motor: 232 B (regra ≤ 256); caminho de áudio 320 B; tarefa inteira continua 472 B. CPU estimada: ~1.900-2.000 ciclos por amostra de 48 kHz (orçamento ~2.000)
   - *Fonte:* `teste-patch-motor.js` (na suíte `rodar-todos.js`), `pilha-estatica.js` com `PILHA_UP`, `pilha\indiretas-nucleo0-motor.json`
   - *Estado / como validar:* fechado: `0x805DA8` foi retirada do `patch.js` após resetar o pedal (30/11, seção 08), L6 confirmada (30/11), Etapa 2 encerrada (01/12) e o Twin leve com laço na RAM foi medido e aprovado no pedal em 01/12 (`934 µs` = 35% CPU, seção 07)

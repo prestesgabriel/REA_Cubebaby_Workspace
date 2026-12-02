@@ -1,6 +1,6 @@
 # 9. Boot e recuperação (modo C)
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [recuperacao-modo-c.md](../estado-atual/recuperacao-modo-c.md), [memoria-up-boot-e-variantes.md](../estado-atual/memoria-up-boot-e-variantes.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [recuperacao-modo-c.md](../../../firmware-novo/docs/recuperacao-modo-c.md), [memoria-up-boot-e-variantes.md](../../../firmware-original/docs/memoria-up-boot-e-variantes.md).
 
 - **27/11 22:05** · `SUPOSIÇÃO` · Atualização de código é feita por bootloader/modo de atualização, fora do app
   - *Fonte:* textos do CubeSuite e do .up

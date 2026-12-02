@@ -1,6 +1,6 @@
 # 2. Arquivo .up e firmwares A, B e C
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../estado-atual/memoria-up-boot-e-variantes.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../../../firmware-original/docs/memoria-up-boot-e-variantes.md).
 
 - **27/11** · `VERIFICADO` · 0xACDE não é soma simples de bytes nem de palavras de 16 bits
   - *Fonte:* cálculo

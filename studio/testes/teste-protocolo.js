@@ -1,5 +1,5 @@
 // Testes da biblioteca do editor contra dados REAIS ja validados (rodar: node teste-protocolo.js <arquivo.up> <amps-dados.json>)
-const P = require('./protocolo.js');
+const P = require('../protocolo.js');
 const fs = require('fs');
 let falhas = 0;
 function ok(nome, cond, extra) { console.log((cond ? 'OK    ' : 'FALHOU') + ' ' + nome + (extra ? ' | ' + extra : '')); if (!cond) falhas++; }

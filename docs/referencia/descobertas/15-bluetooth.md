@@ -1,6 +1,6 @@
 # 15. Bluetooth (análise offline de 2026-11-29)
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [bluetooth.md](../estado-atual/bluetooth.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [bluetooth.md](../../../firmware-original/docs/bluetooth.md).
 
 - **29/11** · `VERIFICADO (código)` · Bluetooth atual liga sempre no modo normal (modo 3 = `FUN_00c124ac` → `FUN_00c46c08` cria `bt audio server` via `FUN_00c20adc` e `bt_isr_bh`/`task bth`/`task btc` via `FUN_00c124d0`); ao sair do modo, `FUN_00c12564` e `FUN_00c20b7c` encerram as tarefas e desligam o bloco `0xb` (`FUN_00806294(0xb)`)
   - *Fonte:* `decompilado-v6-nomeado-20261128.c`, tabela de modos `0xC46F20`

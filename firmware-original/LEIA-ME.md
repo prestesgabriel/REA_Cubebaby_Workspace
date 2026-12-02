@@ -9,4 +9,4 @@ Estudo do firmware `cubebaby_A_20220706.up` que veio no pedal: decompilação, d
 
 Fica fora desta pasta, porque as três áreas usam: `backup/` (dumps do pedal, só leitura) e `ferramentas/` (scripts que falam com o pedal).
 
-Documentos do assunto em `docs/referencia/estado-atual/`: `memoria-up-boot-e-variantes.md`, `decompilacao-e-funcoes.md`, `dsp-amps-ir-efeitos.md`, `cpu-e-ram.md`, `pedal-usb-sysex-presets.md`, `software-da-fabricante.md`, `bluetooth.md`, `precedentes-e-fatos-menores.md`.
+- `docs/`: estado atual da engenharia reversa (`memoria-up-boot-e-variantes.md`, `decompilacao-e-funcoes.md`, `dsp-amps-ir-efeitos.md`, `cpu-e-ram.md`, `pedal-usb-sysex-presets.md`, `software-da-fabricante.md`, `bluetooth.md`, `precedentes-e-fatos-menores.md`).

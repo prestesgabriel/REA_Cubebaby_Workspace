@@ -8,10 +8,10 @@
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.log('PULADA: Playwright não encontrado'); process.exit(3); }
-const P = require('./protocolo.js');
+const P = require('../protocolo.js');
 const [UP, TMP] = process.argv.slice(2); if (!UP || !TMP) { console.log('uso: node teste-studio-navegador.js <.up A> <pasta temporária nova>'); process.exit(2); }
 fs.mkdirSync(TMP, { recursive: true });
-const RAIZ = require('../ferramentas/caminhos.js').RAIZ, BACKUP = path.join(RAIZ, 'backup', 'rom-modo-c-studio-20261129-183939', 'flash_0x00000-0x80000_leitura1.bin');
+const RAIZ = require('../../ferramentas/caminhos.js').RAIZ, BACKUP = path.join(RAIZ, 'backup', 'rom-modo-c-studio-20261129-183939', 'flash_0x00000-0x80000_leitura1.bin');
 let falhas = 0; const conf = (ok, txt) => { console.log((ok ? 'OK ' : 'FALHOU ') + txt); if (!ok) falhas++; };
 
 // ---------- pedal falso ----------
@@ -41,7 +41,7 @@ function pedal(bytes) {
 const UPB = fs.readFileSync(UP), tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]);
   if (u === '/firmware.up') { r.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return r.end(UPB); }
-  const f = path.join(__dirname, path.normalize(u).replace(/^([/\\])+/, '')); if (!f.startsWith(__dirname) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  const STUDIO_DIR = path.resolve(__dirname, '..'); const f = path.join(STUDIO_DIR, path.normalize(u).replace(/^([/\\])+/, '')); if (!f.startsWith(STUDIO_DIR) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'Content-Type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
 
 const setor = (a) => flash.slice(a, a + 0x1000), igual = (x, y) => x.length === y.length && x.every((v, i) => v === y[i]);

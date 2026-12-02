@@ -1,6 +1,6 @@
 # 5. Presets
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../estado-atual/pedal-usb-sysex-presets.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../../../firmware-original/docs/pedal-usb-sysex-presets.md).
 
 - **27/11** · `VERIFICADO` · Banco 1ª leitura: `01 03 0f 00 01 3b 00 00 08 01 01 00 01 00 00 00 / 05 03 09 00 28 2d 10 24 06 02 01 01 01 00 00 00 / 06 07 09 00 11 1a 10 00 06 02 01 00 01 00 00 00`; banco atual: `07 07 09 05 34 41 14 1e 07 04 01 01 01 00 00 00 / 04 02 05 05 2c 46 17 1e 07 05 01 01 01 00 00 00 / 01 07 07 05 34 6f 14 0c 05 02 01 01 01 00 00 00`
   - *Fonte:* backups
@@ -69,4 +69,4 @@
   - *Estado / como validar:* —
 - **30/11** · `VERIFICADO (código + 2 leituras de RAM + pedal)` · Footswitches mapeados: toque curto (ao soltar), segurar (~1,3 s, 25 leituras de ~50 ms), combinações B+A e B+C; sem toque duplo; A+C não é combinação. LIVE: A/B/C = seções reverb+cab, delay+mod e amp; segurar A/B/C = salvar o som no preset A/B/C (grava na flash). PRESET: escolhe o preset; o mesmo de novo = tudo desligado. B+A/B+C toque = trocar LIVE/PRESET; B+A segurar = Bluetooth; B+C segurar = afinador. Pinos corrigidos: A = 0x22000, B = 0x21800 (antes estavam trocados no texto da recuperação)
   - *Fonte:* `FUN_00831c9c`, tabela 0x80C04C (desmontagem de 0xC138D0-0xC13A94, `FUN_00c13b04`, `FUN_00c13a94`), `controle_laco_live_preset`, `leds_atualizar`; período: contador do temporizador 0x80C944 (+22.239 em 111.714 ticks de 1 ms = 5,02 ms) e configuração 5000
-  - *Estado / como validar:* confirmado no pedal por Gabriel (30/11): B liga/desliga o delay no LIVE, segurar B+C abre o afinador, segurar B+A desliga o Bluetooth. Detalhes em `estado-atual/pedal-usb-sysex-presets.md`, seção "Footswitches"
+  - *Estado / como validar:* confirmado no pedal por Gabriel (30/11): B liga/desliga o delay no LIVE, segurar B+C abre o afinador, segurar B+A desliga o Bluetooth. Detalhes em `firmware-original/docs/pedal-usb-sysex-presets.md`, seção "Footswitches"

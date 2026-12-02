@@ -26,23 +26,23 @@ A afirmação, o rótulo e a fonte são os da data indicada; o "Estado" é atual
 8. Citações do tipo "seção 6" no texto dos itens = arquivo `06-...` (os números foram mantidos).
 
 ## Índice
-| Arquivo (`docs/referencia/descobertas/`) | O que tem | Estado atual em `docs/referencia/estado-atual/` |
+| Arquivo (`docs/referencia/descobertas/`) | O que tem | Estado atual (no `docs/` de cada área) |
 |---|---|---|
-| [01-pedal-e-backups.md](referencia/descobertas/01-pedal-e-backups.md) | identidade USB/SysEx, backups de dados, prova de que o pedal roda o .up A | `pedal-usb-sysex-presets.md` |
-| [02-arquivo-up-e-variantes.md](referencia/descobertas/02-arquivo-up-e-variantes.md) | CRC do .up, firmwares A/B/C, seção cifrada | `memoria-up-boot-e-variantes.md` |
-| [03-memoria-codigo-e-decompilacao.md](referencia/descobertas/03-memoria-codigo-e-decompilacao.md) | base de carga, mapa de memória, blocos de RAM, ROM, versões da decompilação | `memoria-up-boot-e-variantes.md`, `decompilacao-e-funcoes.md` |
-| [04-sysex.md](referencia/descobertas/04-sysex.md) | tratador SysEx, limites de leitura/escrita, dumps por SysEx, opcode 0x24 (proibido) | `pedal-usb-sysex-presets.md` |
-| [05-presets.md](referencia/descobertas/05-presets.md) | layout, setor 0x72000, preset → DSP, RAM de estado LIVE/PRESET | `pedal-usb-sysex-presets.md` |
-| [06-amps.md](referencia/descobertas/06-amps.md) | blocos dos 9 amps, `amp_processar`, curva, filtros, gravação de amp | `dsp-amps-ir-efeitos.md` |
-| [07-audio-dsp-ir-e-efeitos.md](referencia/descobertas/07-audio-dsp-ir-e-efeitos.md) | estado do DSP, IR, cadeia de áudio, nós 0x17/0x13, reverb | `dsp-amps-ir-efeitos.md` |
-| [08-cpu-e-ram.md](referencia/descobertas/08-cpu-e-ram.md) | clock, carga de CPU medida, RAM livre, área do código novo, watchdog | `cpu-e-ram.md` |
-| [09-boot-e-recuperacao.md](referencia/descobertas/09-boot-e-recuperacao.md) | cadeia de boot, modo C (ROM), gravações pelo modo C | `recuperacao-modo-c.md`, `memoria-up-boot-e-variantes.md` |
-| [10-cubesuite-e-fontes.md](referencia/descobertas/10-cubesuite-e-fontes.md) | CubeSuite, pacotes de firmware, servidor da fabricante | `software-da-fabricante.md` |
-| [11-ferramentas-e-studio.md](referencia/descobertas/11-ferramentas-e-studio.md) | Ghidra/JDK/REA, scripts, editor e Cube Baby Studio, compilador ARM, `patch.js`, testes automatizados | `studio-e-ferramentas.md`, `plano-firmware-novo.md` |
+| [01-pedal-e-backups.md](referencia/descobertas/01-pedal-e-backups.md) | identidade USB/SysEx, backups de dados, prova de que o pedal roda o .up A | `firmware-original/docs/pedal-usb-sysex-presets.md` |
+| [02-arquivo-up-e-variantes.md](referencia/descobertas/02-arquivo-up-e-variantes.md) | CRC do .up, firmwares A/B/C, seção cifrada | `firmware-original/docs/memoria-up-boot-e-variantes.md` |
+| [03-memoria-codigo-e-decompilacao.md](referencia/descobertas/03-memoria-codigo-e-decompilacao.md) | base de carga, mapa de memória, blocos de RAM, ROM, versões da decompilação | `firmware-original/docs/memoria-up-boot-e-variantes.md`, `firmware-original/docs/decompilacao-e-funcoes.md` |
+| [04-sysex.md](referencia/descobertas/04-sysex.md) | tratador SysEx, limites de leitura/escrita, dumps por SysEx, opcode 0x24 (proibido) | `firmware-original/docs/pedal-usb-sysex-presets.md` |
+| [05-presets.md](referencia/descobertas/05-presets.md) | layout, setor 0x72000, preset → DSP, RAM de estado LIVE/PRESET | `firmware-original/docs/pedal-usb-sysex-presets.md` |
+| [06-amps.md](referencia/descobertas/06-amps.md) | blocos dos 9 amps, `amp_processar`, curva, filtros, gravação de amp | `firmware-original/docs/dsp-amps-ir-efeitos.md` |
+| [07-audio-dsp-ir-e-efeitos.md](referencia/descobertas/07-audio-dsp-ir-e-efeitos.md) | estado do DSP, IR, cadeia de áudio, nós 0x17/0x13, reverb, motor Twin | `firmware-original/docs/dsp-amps-ir-efeitos.md`, `firmware-novo/docs/motor-amp.md` |
+| [08-cpu-e-ram.md](referencia/descobertas/08-cpu-e-ram.md) | clock, carga de CPU medida, RAM livre, área do código novo, watchdog | `firmware-original/docs/cpu-e-ram.md` |
+| [09-boot-e-recuperacao.md](referencia/descobertas/09-boot-e-recuperacao.md) | cadeia de boot, modo C (ROM), gravações pelo modo C | `firmware-novo/docs/recuperacao-modo-c.md`, `firmware-original/docs/memoria-up-boot-e-variantes.md` |
+| [10-cubesuite-e-fontes.md](referencia/descobertas/10-cubesuite-e-fontes.md) | CubeSuite, pacotes de firmware, servidor da fabricante | `firmware-original/docs/software-da-fabricante.md` |
+| [11-ferramentas-e-studio.md](referencia/descobertas/11-ferramentas-e-studio.md) | Ghidra/JDK/REA, scripts, editor e Cube Baby Studio, compilador ARM, `patch.js`, testes automatizados | `studio/docs/studio-e-ferramentas.md`, `firmware-novo/docs/plano-firmware-novo.md` |
 | [12-validacao-dupla.md](referencia/descobertas/12-validacao-dupla.md) | rodadas de validação dupla dos dumps | — |
 | [13-conclusoes-superadas.md](referencia/descobertas/13-conclusoes-superadas.md) | conclusões que deixaram de valer (**não usar**) e o que as substituiu | — |
 | [14-documentacao.md](referencia/descobertas/14-documentacao.md) | reorganizações da documentação e decisões de Gabriel sobre o plano | `AGENTS.md` |
-| [15-bluetooth.md](referencia/descobertas/15-bluetooth.md) | modos e perfis BT, BLE ausente, SPP | `bluetooth.md` |
+| [15-bluetooth.md](referencia/descobertas/15-bluetooth.md) | modos e perfis BT, BLE ausente, SPP | `firmware-original/docs/bluetooth.md` |
 
 ## Histórico deste registro
 - Versão cronológica antiga: `docs/historico/HISTORICO-FINDINGS.md`.

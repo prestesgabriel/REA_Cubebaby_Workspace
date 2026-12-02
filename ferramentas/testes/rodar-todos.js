@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync, spawn } = require('child_process');
 const RAIZ = path.resolve(__dirname, '..', '..'), F = path.join(RAIZ, 'ferramentas'), NODE = process.execPath;
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
-const CAM = require('../caminhos.js'), ST = CAM.STUDIO, FN = CAM.FIRMWARE_NOVO; // studio/ e firmware-novo/ (ver caminhos.js)
+const CAM = require('../caminhos.js'), ST = CAM.STUDIO, STT = path.join(ST, 'testes'), FN = CAM.FIRMWARE_NOVO; // studio/, studio/testes/ e firmware-novo/ (ver caminhos.js)
 const UP = achar(CAM.FABRICA, 'cubebaby_A_20220706.up');
 const externas = require('../externas.js'); // programas externos: PC de Gabriel ou variáveis CUBE_* (ver o arquivo)
 const JAVA = externas.java();
@@ -14,11 +14,11 @@ const t = (nome) => { const d = path.join(TMP, nome); fs.mkdirSync(d, { recursiv
 
 const PATCH_TESTE = path.join(TMP, 'patch-teste');
 const suites = [
-  ['protocolo do editor (SysEx, amps, IRs)', [path.join(ST, 'teste-protocolo.js'), UP, path.join(CAM.RELATORIOS, 'amps-dados.json')]],
-  ['gravação de setores pelo editor (quadros, travas, flash falsa)', [path.join(ST, 'teste-gravacao.js'), UP, t('gravacao')]],
-  ['ajuste fino de efeitos', [path.join(ST, 'teste-fino.js')]],
-  ['Studio no navegador com pedal falso: recuperação, importar IR, salvar no preset', [path.join(ST, 'teste-studio-navegador.js'), UP, t('studio-navegador')]],
-  ['simulador de áudio x referência Java', JAVA ? [path.join(ST, 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
+  ['protocolo do editor (SysEx, amps, IRs)', [path.join(STT, 'teste-protocolo.js'), UP, path.join(CAM.RELATORIOS, 'amps-dados.json')]],
+  ['gravação de setores pelo editor (quadros, travas, flash falsa)', [path.join(STT, 'teste-gravacao.js'), UP, t('gravacao')]],
+  ['ajuste fino de efeitos', [path.join(STT, 'teste-fino.js')]],
+  ['Studio no navegador com pedal falso: recuperação, importar IR, salvar no preset', [path.join(STT, 'teste-studio-navegador.js'), UP, t('studio-navegador')]],
+  ['simulador de áudio x referência Java', JAVA ? [path.join(STT, 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
   ['ferramenta de patch (patch.js) e recusas', [path.join(FN, 'teste-patch.js'), t('patch')]],
   ['gerar o patch de teste', [path.join(FN, 'patch.js'), path.join(FN, 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
   ['gravar-patch: plano e recusas', [path.join(FN, 'teste-gravar-patch.js'), PATCH_TESTE, t('gravar-patch')]],
@@ -45,7 +45,7 @@ function contar(saida) { const okN = (saida.match(/^OK\b/gm) || []).length; cons
 async function ponte() {
   const srv = spawn(NODE, [path.join(ST, 'servidor.js'), '', '8799'], { stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
   for (let i = 0; i < 50 && !/localhost/.test(s); i++) await new Promise((r) => setTimeout(r, 100));
-  const r = spawnSync(NODE, [path.join(ST, 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
+  const r = spawnSync(NODE, [path.join(STT, 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
 }
 (async () => {
   const resumo = []; const t0 = Date.now();

@@ -1,6 +1,6 @@
 # 10. CubeSuite e fontes de firmware
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [software-da-fabricante.md](../estado-atual/software-da-fabricante.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [software-da-fabricante.md](../../../firmware-original/docs/software-da-fabricante.md).
 
 - **27/11** · `VERIFICADO` · Servidor 47.107.244.214 sem resposta (7080 e 80)
   - *Fonte:* teste do PC de Gabriel; depois curl (23:00)

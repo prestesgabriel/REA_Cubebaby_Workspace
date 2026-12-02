@@ -1,6 +1,6 @@
 # 3. Mapa de memória, código e decompilação
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../estado-atual/memoria-up-boot-e-variantes.md), [decompilacao-e-funcoes.md](../estado-atual/decompilacao-e-funcoes.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../../../firmware-original/docs/memoria-up-boot-e-variantes.md), [decompilacao-e-funcoes.md](../../../firmware-original/docs/decompilacao-e-funcoes.md).
 
 - **27/11** · `VERIFICADO` · Código é Thumb-2 com FPU de precisão simples, núcleo Cortex-M
   - *Fonte:* padrões `70 47`, ~1000 destinos de BL, instruções VFP, 439 cargas de 0x40000000 e 37 de 0xE000xxxx

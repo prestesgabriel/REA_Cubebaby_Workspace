@@ -9,4 +9,4 @@ Onde se cria o firmware modificado (fase 7). Regras de gravação e estado atual
 
 A gravação no pedal é feita por `ferramentas/cube-rom.ps1` (modo C), chamado pelo Studio (`studio/servidor.js`).
 
-Documentos do assunto em `docs/referencia/estado-atual/`: `plano-firmware-novo.md`, `motor-amp.md`, `roteiro-twin-leve.md`, `recuperacao-modo-c.md`.
+- `docs/`: estado atual e planos (`plano-firmware-novo.md`, `motor-amp.md`, `roteiro-twin-leve.md`, `recuperacao-modo-c.md`).

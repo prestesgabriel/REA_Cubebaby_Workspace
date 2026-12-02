@@ -1,6 +1,6 @@
 # 8. CPU e RAM
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [cpu-e-ram.md](../estado-atual/cpu-e-ram.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [cpu-e-ram.md](../../../firmware-original/docs/cpu-e-ram.md).
 
 - **28/11** · `VERIFICADO (2 leituras) / SUPOSIÇÃO (livre de fato)` · RAM medida 2x no pedal: ~59 KB em trechos parados/constantes, maior 28 KB zerados no fim (0x837FD8-0x83F000); folga de pilha ~9,6 KB (padrão A5); tick de 1 kHz e relógio de 1 MHz; carga de CPU ainda não medida
   - *Fonte:* `backup\ram-medicao-20261128\`, `RamCmp.java`

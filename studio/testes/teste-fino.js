@@ -1,5 +1,5 @@
 // Teste offline do ajuste fino de efeitos (protocolo.js: fxRamWriteRequest / fxRamReadRequest). Uso: node teste-fino.js
-const P = require('./protocolo.js');
+const P = require('../protocolo.js');
 let ok = 0, falhas = 0; const t = (nome, cond) => { if (cond) ok++; else { falhas++; console.log('FALHOU:', nome); } };
 const dec = (fr) => { const m = P.parse(Uint8Array.from(fr)); const c = m.content; return { tipo: m.type, mem: c[0], off: (c[1] | c[2] << 8 | c[3] << 16 | c[4] << 24) >>> 0, n: c[5] | c[6] << 8 | c[7] << 16, dados: c.slice(8) }; };
 const f32 = (b) => new DataView(Uint8Array.from(b).buffer).getFloat32(0, true);
