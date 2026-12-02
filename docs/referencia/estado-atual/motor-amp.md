@@ -20,9 +20,8 @@
 
 ### Suposição ou a confirmar
 - Se o CubeSuite preserva os bytes 13-15 (baixa prioridade: o Studio é a ferramenta).
-- Núcleo exato (CPUID, L6): até lá, só precisão simples (`fpv4-sp-d16`).
-- A 1.884 B candidata aceita escrita (teste no pedal).
-- Nível de entrada do conversor (quanto vale 1,0 em volts): define onde o "Gain 5" do Twin começa a quebrar; o ajuste final é por ouvido.
+- Nível de entrada do conversor (quanto vale 1,0 em volts): define onde o "Gain 5" do Twin começa a quebrar; o ajuste final é por ouvido (no teste de 01/12 Gabriel aprovou o som).
+- Esquema exato do Twin AB763 (C3 0,047 x 0,022 µF e ligação do pot de médios). *(Nota: núcleo L6 Cortex-M4 r0p1 FPv4-SP e RAM 0x8358A4-0x836000 já foram verificados no pedal em 30/11 e usados em 01/12.)*
 
 ### O que muda no slot 1 (aviso)
 O tone de 16 posições e Range/Comp/Mix do setor do amp de fábrica deixam de valer no slot 1; o knob Tone controla a banda escolhida no preset. Posições 2-9 não mudam. O IR de gabinete continua no nó 0x13.

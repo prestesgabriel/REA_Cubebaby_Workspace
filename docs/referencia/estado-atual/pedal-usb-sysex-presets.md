@@ -8,8 +8,8 @@
 - [VERIFICADO] HCF4051 (mux analógico de 8 canais) e 74HC595D (registrador de deslocamento).
 - [VERIFICADO] CI de 8 pinos sem marcação ao lado do U4.
 - [VERIFICADO] Serigrafia sob J12: 普通版本 / AC版本 / BASS版本.
-- [SUPOSIÇÃO] WS102 é da SmartLink (慧联): o 52audio.com o lista nessa seção, sem especificações. Núcleo, SDK, RAM e mapa de memória são desconhecidos.
-- [SUPOSIÇÃO] O CI de 8 pinos é a flash. O 74HC595D aciona LEDs ou endereça o mux.
+- [SUPOSIÇÃO] WS102 é da SmartLink (慧联): o 52audio.com o lista nessa seção, sem especificações. SDK e datasheet são desconhecidos; núcleo (dual Cortex-M4 r0p1, FPv4-SP), RAM (~224 KB até ~0x838000) e mapa de memória já foram verificados no pedal (`cpu-e-ram.md` e `memoria-up-boot-e-variantes.md`).
+- [SUPOSIÇÃO] O CI de 8 pinos é a flash. [VERIFICADO no código] O 74HC595D aciona os LEDs por GPIO (`FUN_00831868`, `plano-firmware-novo.md` item 9).
 
 **Jieli:** o projeto trata o chip como não Jieli, e por isso não aplica `.fwsc`, `jl-uboot-tool` nem as ferramentas do UltraRig e do FM-1. A base é a marcação WS102 e a pista da SmartLink. Como a marcação de um chip pode não revelar a origem dele, reabrir a questão se surgir evidência (VID:PID, disco "UBOOT"). Até lá, não usar ferramentas Jieli no pedal.
 [RELATO] Numa unidade LEKATO, trocar o resistor de bias da entrada (~20 kΩ por 1 MΩ) abriu o som: https://ameblo.jp/kutakap/entry-12892069515.html . Pode ser particular daquela unidade. Testar antes com um buffer externo. Abrir o pedal envolve bateria de lítio e pode anular a garantia.

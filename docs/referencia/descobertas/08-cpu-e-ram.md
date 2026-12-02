@@ -13,16 +13,16 @@
   - *Estado / como validar:* medido depois (linha "CPU medida")
 - **28/11** · `SUPOSIÇÃO (contagem estática)` · Contagem de ciclos (modelo M4F): amp ~2.000 + IR ~1.800 + reverb ~600 + delay ~380 ≈ 4.800 ciclos/amostra (> 4.000 disponíveis a 192 MHz/48 kHz) → modelo pessimista; com VMLA de 1 ciclo ≈ 3.300 (84%). EQ 4 bandas +3-4% provável; IR 1024 provavelmente não cabe
   - *Fonte:* `CycleCount.java`, ciclos.txt
-  - *Estado / como validar:* instrumentar no firmware novo; confirmar taxa
+  - *Estado / como validar:* fechado: taxa de 48 kHz provada (01/12, abaixo), CPU medida no pedal (28/11 e Twin leve 35% em 01/12) e IR 1024 descartado
 - **28/11** · `VERIFICADO (.up + RAM 2x + Ghidra)` · Áudio USB 48 kHz (descritores); ponteiros das funções de áudio na RAM 0x825ED8 (amp) e 0x825F18 (efeitos); medidor de CPU (DWT) preparado em 0x83A000, nada enviado
   - *Fonte:* descritores 0xC0A20A/0xC0A23C; ram-medicao; medidor_0x83A000.bin
-  - *Estado / como validar:* 0x83A000 não é RAM e o DWT não tem contador de ciclos: o medidor usado foi outro, em 0x80BD00 (linhas abaixo)
+  - *Estado / como validar:* fechado: 0x83A000 não é RAM e o DWT não tem contador de ciclos; o medidor usado foi outro, em 0x80BD00 (linhas abaixo)
 - **28/11** · `VERIFICADO (medidor na RAM) / SUPOSIÇÃO (2º núcleo)` · CPU medida no pedal: nó do amp 59% (tudo ligado; 2% desligado), blocos de 128 amostras a 48 kHz (375/s); nó dos efeitos ~84% medido com resolução de 1 ms, indicando 2º núcleo
   - *Fonte:* `cube-medidor.ps1`, medidor4_0x80BD00.bin
-  - *Estado / como validar:* confirmar 2º núcleo
+  - *Estado / como validar:* fechado: 2º núcleo confirmado por 3 métodos (30/11, abaixo); nota de 01/12 (abaixo e seção 13): o medidor de 28/11 usou `0x800168` (`xNextTaskUnblockTime`) em vez de `0x801528` (`xTickCount`), trazendo ruído nos tempos
 - **28/11** · `VERIFICADO` · CORREÇÃO: 0x83A000 não é RAM; 0x818500 é buffer dos efeitos; sobras reais 0x80BC7C-0x80C000 e 0x805DA8-0x806000 (0 referências)
   - *Fonte:* escrita ignorada / medidor sobrescrito / busca de referências
-  - *Estado / como validar:* —
+  - *Estado / como validar:* fechado (parcialmente superado em 30/11, abaixo e seção 13): `0x805DA8-0x806000` NÃO é livre (reseta o pedal) e saiu do `patch.js`; `0x80BC7C-0x80C000` e `0x8358A4-0x836000` seguem válidas
 - **28/11** · `VERIFICADO` · DWT sem contador de ciclos (NOCYCCNT); SysTick 1 MHz externo, LOAD 999
   - *Fonte:* leituras SCS 2x
   - *Estado / como validar:* —
@@ -31,22 +31,22 @@
   - *Estado / como validar:* —
 - **29/11** · `VERIFICADO (código da ROM)` · Com o CRC do cabeçalho HLKJ errado, a ROM não inicia o app e fica em laço infinito; o footswitch C é lido antes da flash (modo C sempre disponível)
   - *Fonte:* FUN_00067718, FUN_00067b78, FUN_000679b4
-  - *Estado / como validar:* confirmar no pedal na prova da Etapa 2.4
+  - *Estado / como validar:* fechado: prova no hardware (Etapa 2.4) dispensada por Gabriel em 01/12 (`CLAUDE.md`); validado na ROM e no simulador
 - **29/11** · `VERIFICADO (ausência na busca) / SUPOSIÇÃO (não existe)` · Watchdog não identificado: nenhum texto nem chave típica no .up e na ROM
   - *Fonte:* busca de textos e de constantes
-  - *Estado / como validar:* aberto
+  - *Estado / como validar:* ampliado em 01/12 (item L5 abaixo); segue aberto sem datasheet do chip
 - **30/11** · `VERIFICADO 2x (código + 2 leituras de RAM)` · A sobra de RAM 0x833E14-0x834214 NÃO é livre: é a pilha de 1 KB do 2º núcleo (a entrada 0xC49974 faz SP = 0x833E14 + 0x400); nas 2 leituras a pilha foi usada de 0x834214 até 0x834158 (188 B), exatamente onde a "sobra zerada" terminava
   - *Fonte:* desmontagem 0xC49974 (literal 0xC499A0); `firmware-original\analise\ram-sobras.js 833E14 834158 400`; `backup\ram-medicao-20261128\`
   - *Estado / como validar:* fechado; não usar a faixa
 - **30/11** · `VERIFICADO 2x (ausência de referência) / SUPOSIÇÃO (livre de fato)` · Sobra 0x8358A4-0x836000 (1.884 B): zerada no .up e nas 2 leituras (feitas com os buffers de efeitos em 0x818500 zerados, ou seja, provavelmente com efeitos desligados: a mesma armadilha de 0x818500); nenhuma palavra nem par MOVW/MOVT aponta para ela (margem 1 KB) no .up, na RAM e na ROM; fica depois da última função do bloco 0x8355D0 e antes de 0x836000 (palavra de controle usada só com deslocamento 0); fora do heap (0x81ECA8-0x825EA0) e do .bss (0x80C800-0x825EA0). 2º método: no decompilado (Ghidra) o último rótulo do bloco é DAT_008358a0. Base+deslocamento: todos os usos de 0x8355CC (FUN em 0xC4D724 e código RAM2 0x832148/448/E48) acessam só o deslocamento 0; o memset que parte de 0x834660 limpa 0xF70 B (até 0x8355D0)
   - *Fonte:* `ram-sobras.js 8358A3 836000 400`; cadeia heap_4 achada nas 2 leituras; entrada 0x806000 (zera 0x80C800-0x825EA0)
-  - *Estado / como validar:* candidata a RAM livre (não comprovada); SUPOSIÇÃO forte de que aceita escrita (fica entre 0x8355CC e 0x836000, ambos escritos); confirmar no pedal (escrever e reler 2x) quando Gabriel liberar
+  - *Estado / como validar:* fechado: comprovada livre no pedal com tudo ligado em 30/11 (item L9 abaixo) e usada pelo Twin leve em 01/12 (`07-audio-dsp-ir-e-efeitos.md`)
 - **30/11** · `VERIFICADO (3 métodos)` · **Existe o 2º núcleo** e ele roda o nó dos efeitos (0x13): (1) `main` (FUN_00c4976c) chama FUN_00c4ad4c, que grava 0xC49975 em 0x30000F00, liga um bit em 0x40080020 e pulsa 0x400800C0 bit 0; o reset da ROM (0x40) lê 0x4000000C e, se ≠ 0, pula para *(0x30000F00); a entrada 0xC49974 não tem chamador, monta a própria pilha, liga a FPU (CPACR) e entra no laço FUN_008045ac (espera mensagem com WFI e chama *0x80D2DC = 0x80A389); (2) FUN_0080a302 só roda o nó se o bit 19 do campo +8 bater com o núcleo; nas 2 leituras: nó 0x17 = 0x17080000 (núcleo 0, tarefa "karaoke") e nó 0x13 = 0x13000000 (núcleo 1, chamado por FUN_0080a388); (3) bate com a medição de CPU de 28/11 (efeitos em resolução de 1 ms)
   - *Fonte:* desmontagem 0xC4AD4C, 0xC49974, ROM 0x40/0x1960/0x104C; FUN_008045ac, FUN_0080a388, FUN_0080a302; structs 0x825EB0 e 0x825EF0 na RAM
   - *Estado / como validar:* fechado; o papel exato de 0x30000F00/0x4000000C é inferido pela sequência (sem manual do chip)
 - **30/11** · `VERIFICADO 2x (código + 2 leituras)` · O nó do amp roda na tarefa FreeRTOS "karaoke" (FUN_00809ac8, prioridade 9, pilha 0x100 palavras = 1 KB em 0x821660; blocos de 0x80 amostras); nas 2 leituras 564 B da pilha nunca foram usados (padrão A5). Folga das outras tarefas: IDLE 900, Tmr Svc 1868, tuner 692, track task 548, bt_isr_bh 736, task bth 816, task btc 748 B
   - *Fonte:* xTaskCreate (ROM 0x8ED0) em FUN_00c4623e (literal 0xC46390, nome 0xC4638C); TCBs na RAM (pxStack em +0x30)
-  - *Estado / como validar:* folga = pico visto em 111 s, provavelmente com efeitos desligados, não o pior caso; uma troca de contexto no ponto mais fundo do gancho põe na pilha da tarefa até ~104 B (quadro de exceção com FPU) + ~100 B (r4-r11, lr e s16-s31 do PendSV). Medir de novo com tudo ligado
+  - *Estado / como validar:* fechado: medido de novo com todos os efeitos ligados em 30/11 (abaixo: 460 B e 188 B, abaixo dos piores casos estáticos 472/312 B)
 - **30/11** · `VERIFICADO (código da ROM)` · A FPU é preservada na troca de tarefa: vTaskStartScheduler (0x9130) → 0x9D9E liga CPACR e FPCCR ASPEN+LSPEN; o PendSV (0xB440) salva/restaura s16-s31 quando a tarefa usou FPU; BASEPRI de sistema = 0x50
   - *Fonte:* desmontagem ROM 0x9DA0-0x9DDC e 0xB440-0xB49C; 2º método: a tabela de vetores na RAM (0x800000, 2 leituras) tem PendSV = 0xB441 em +0x38 (a da ROM tem o tratador padrão; VTOR apontando para 0x800000 = SUPOSIÇÃO forte)
   - *Estado / como validar:* fechado
@@ -60,8 +60,9 @@
   - *Fonte:* desmontagem 0x83218C-0x832190 (r8 de 0x832150) e 0x8045D4; `ram-sobras.js 834C9C 834CA8 0`; `PILHA_LISTAR=1 pilha-estatica.js C49974`
   - *Estado / como validar:* fechado; a premissa do NVIC privado foi validada no item seguinte
 - **30/11** · `VERIFICADO (medição no pedal + desmontagem) / RELATO (arquitetura ARMv7-M)` · **O bloco SCS (0xE000E000: SysTick, NVIC) é privado de cada núcleo**, logo o núcleo 0 não habilita interrupções no núcleo 1. (1) Medido em 28/11: a função de tempo do medidor (0x80BD80, desmontada hoje) é T = tick(0x800168) × 1000 + 999 − SYST_CVR (0xE000E018). No núcleo 0 (nó do amp) os tempos têm resolução abaixo de 1 ms; no núcleo 1 (nó dos efeitos) são sempre múltiplos de 1.000 µs, então lá SYST_CVR fica parado. Se o SCS fosse compartilhado, o núcleo 1 leria o SysTick do núcleo 0, que está rodando (CTRL = 3). (2) No ARMv7-M o NVIC fica dentro do mesmo SCS, que é privado de cada processador. Sem a premissa, a soma de todos os tratadores registrados na tabela compartilhada 0x800000 passaria de 2.308 B, com chamadas por ponteiro ainda abertas, e o limite não fecharia; com ela, valem os 312 B
-  - *Fonte:* `C:Usersprest	oolsea_workarmedidor4_0x80BD00.bin` (0x80BD80); resultados do medidor (item de 28/11 acima); tabela de vetores na RAM (2 leituras): IRQs 1, 2, 5, 7, 0xB, 0x13, 0x16, 0x19, 0x1D, 0x20, 0x21, 0x24, 0x28 com tratador próprio
-  - *Estado / como validar:* fechado. A prova direta, que é ler o NVIC ISER do núcleo 1, não é possível por SysEx, porque o tratador roda no núcleo 0
+  - *Fonte:* `C:Usersprest	ools
+ea_workarmedidor4_0x80BD00.bin` (0x80BD80); resultados do medidor (item de 28/11 acima); tabela de vetores na RAM (2 leituras): IRQs 1, 2, 5, 7, 0xB, 0x13, 0x16, 0x19, 0x1D, 0x20, 0x21, 0x24, 0x28 com tratador próprio
+  - *Estado / como validar:* fechado (nota de 01/12 abaixo: `0x800168` era `xNextTaskUnblockTime` e o `xTickCount` real é `0x801528`, mas a prova do SCS privado pela resolução de `SYST_CVR` continua válida). A prova direta, que é ler o NVIC ISER do núcleo 1, não é possível por SysEx, porque o tratador roda no núcleo 0
 - **30/11** · `VERIFICADO 2x (pedal, OK de Gabriel)` · **L6:** CPUID (0xE000ED00) = 0x410FC241 → ARM Cortex-M4 r0p1; MVFR0 = 0x10110021, MVFR1 = 0x11000011 → FPv4-SP (simples, divisão, raiz, FMA, sem double); CPACR = 0x00F00000. **Pilhas com todos os efeitos ligados** (flags do DSP 0x10/0x63C/0x694/0x6E0/0x764 = 2; Gabriel tocando): tarefa "karaoke" 460 B, núcleo 1 188 B (iguais às de 28/11; abaixo dos 472/312 B estáticos). **L9:** 0x8358A4-0x835FFF zerada em 2 leituras com tudo ligado; padrão 55 AA 5A A5 escrito e lido 2x em 0x8358A4, 0x835C50 e 0x835FFC, zeros devolvidos e lidos 2x, faixa inteira zerada no fim (2 leituras) → RAM real e livre neste uso
   - *Fonte:* `cube-read.ps1 -Mem 4` (leituras em `backupleiturasmem04_0xdf7da6a0…`, `…0xdf7da8e0…`, `…0xdf7da728…`), `cube-ram-sonda.ps1 -Confirmar "SONDAR RAM"` (6 quadros 0x22 mem 4 mostrados antes)
   - *Estado / como validar:* fechado
@@ -73,7 +74,7 @@
   - *Estado / como validar:* fechado; vale para todas as contas que dependiam de "48 kHz = SUPOSIÇÃO" (passa-alta ~20 Hz, ms do delay, velocidade do chorus, Tone do reverb)
 - **01/12** · `VERIFICADO 2x (estático)` · **Custo do Twin leve, antes do teste no pedal:** laço por amostra (0x835BD0-0x835EC6, na RAM) = 199 instruções, ~433 ciclos ponderados (6 vdiv + 1 vsqrt a 14 ciclos, 71 acessos à memória); ×128 + passa-alta de fábrica ≈ 62 mil ciclos ≈ **0,32 ms por bloco a 192 MHz**. Parte fria na flash: `leve_controle` (89 instr. + ts_analogico/ts_preparar/motor_taper/mt_db) 8x por bloco e `leve_knobs` (130 instr.) 1x; mesmo com a flash 8x mais lenta ≈ 0,35 ms. **Total estimado 0,4-0,7 ms de 2,667 ms** (fusível em 2,0/2,6 ms)
   - *Fonte:* `arm-none-eabi-objdump -d` de `motor/leve/obj/twin_leve.elf` e `saidas/motor-leve/obj/firmware.elf`
-  - *Estado / como validar:* estimativa; confirmar com `ler` no pedal (MAIOR/SOMA/BLOCOS) no roteiro do Twin leve
+  - *Estado / como validar:* fechado: medido no pedal em 01/12 (`07-audio-dsp-ir-e-efeitos.md` e item `xTickCount` abaixo) — média **934 µs** (35,0% de 2.667 µs) em 93.188 blocos, menor 356 µs, maior 2.151 µs, 0 disparos do fusível
 - **01/12** · `VERIFICADO 2x (compilador + desmontagem)` · **Pilha do Twin leve no pior caso = 208 B** (twin_leve 48 → leve_iniciar 24 → leve_controle 64 → ts_analogico 72; folhas 0 B; passa-alta de fábrica sem pilha). `-fstack-usage` e os prólogos desmontados (stmdb 12 registradores = 48; push+vpush = 24; push+vpush+sub 36 = 64) batem. Com os 88 B antes do nó e 208 B de troca de contexto com FPU: 504 B de 1.024 (orçamento do gancho ≈ 624 B)
   - *Fonte:* gcc 15.3 com as flags de `construir.js` + `-fstack-usage`; `twin_leve.elf`/`firmware.elf`
   - *Estado / como validar:* fechado

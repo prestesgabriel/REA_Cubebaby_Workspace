@@ -51,10 +51,10 @@
   - *Estado / como validar:* —
 - **28/11** · `VERIFICADO (ouvido por Gabriel)` · O pedal relê o amp da flash ao trocar de amp; 4ª posição do seletor = amp 3
   - *Fonte:* teste da fase 4
-  - *Estado / como validar:* testar outras posições
+  - *Estado / como validar:* fechado para posição 1 = amp 0 (provado 2x em 01/12, item abaixo, e confirmado no pedal com o Twin leve em 01/12); demais posições seguem por monotonia do seletor
 - **28/11** · `VERIFICADO 2x (pedal, só leitura)` · Amp tocando na RAM: byte k do setor = estado + 0x10 + k (k=1 = índice do ganho, do knob)
   - *Fonte:* RAM x flash amp 0: 1 B dif. (k=1)
   - *Estado / como validar:* —
 - **01/12** · `VERIFICADO 2x (código + pedal)` · **Posição 1 do seletor = amp 0:** FUN_00831e3c põe em APLICADO[0] o resultado direto de FUN_00831e1c (conta quantos limiares 11, 30, 40, 56, 70, 85, 100, 115 o valor cru do knob passou), sem tabela de troca; a ordem é monotônica, e a prova "4ª posição = amp 3" descarta o sentido invertido (daria amp 5). O próprio Twin leve só liga com APLICADO[0] = 0, então o `ler` no pedal confirma de novo
   - *Fonte:* decompilado v6 FUN_00831e1c/FUN_00831e3c; `studio-e-ferramentas.md` (prova da 4ª posição)
-  - *Estado / como validar:* fechado. **Divergência de nome:** `motor-amp.md` diz que o Twin entra "no lugar do Power-Zone Clean", mas o manual [RELATO] põe na posição 1 o "US GOLD 50 B" (Power-Zone Clean = posição 5). Gabriel conferiu em 01/12: o pedal tem "US GOLD 50 B" na posição 1, igual ao manual; `motor-amp.md` corrigido
+  - *Estado / como validar:* fechado e reconfirmado no pedal em 01/12 (Twin leve tocou na posição 1, `07-audio-dsp-ir-e-efeitos.md`). **Divergência de nome:** `motor-amp.md` dizia "no lugar do Power-Zone Clean", mas o manual [RELATO] põe na posição 1 o "US GOLD 50 B" (Power-Zone Clean = posição 5); Gabriel conferiu em 01/12 no pedal físico e `motor-amp.md` foi corrigido

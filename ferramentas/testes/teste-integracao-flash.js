@@ -10,8 +10,8 @@ let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') +
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
 const UP = fs.readFileSync(achar(require('../caminhos.js').FABRICA, 'cubebaby_A_20220706.up'));
 const FAB = UP.subarray(0x100, 0x60100);                                // imagem de fábrica da flash 0x0-0x5FFFF
-// imagem base = backup real do pedal (código = .up A; dados = os de Gabriel)
-const BASE_DIR = fs.readdirSync(path.join(RAIZ, 'backup')).filter((d) => d.startsWith('rom-modo-c-studio-')).sort().pop();
+// imagem base = backup de referência firmware-original (código = .up A; dados = os de Gabriel; L3 do CLAUDE.md)
+const BASE_DIR = 'rom-modo-c-studio-20261129-183939';
 const BASE = fs.readFileSync(path.join(RAIZ, 'backup', BASE_DIR, 'flash_0x00000-0x80000_leitura1.bin'));
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 let n = 0;

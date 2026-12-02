@@ -14,7 +14,7 @@
   - *Fonte:* FUN_00831e9c, FUN_008319cc
 - **28/11 08:30** · `VERIFICADO (ausência, 4 métodos) / SUPOSIÇÃO (onde está)` · Amp e delay não são referenciados no .up; ordem da cadeia fica fora do arquivo
   - *Fonte:* `Any.java`, `Adr.java`, `MovW.java`, `Ptr2.java`
-  - *Estado / como validar:* a cadeia foi achada pelos nós de áudio (linha abaixo); só a ordem entre os 2 nós segue em aberto
+  - *Estado / como validar:* fechado: cadeia achada nos nós de áudio (abaixo) e ordem 0x17 → 0x13 provada em 01/12 (item abaixo)
 - **28/11** · `VERIFICADO` · Bloco de IR na flash = 2056 B (flag 4 + ganho 4 + 512 floats), não 2052
   - *Fonte:* 8 slots do .up (zeros depois do byte 2056) + `ir_carregar_slot_flash` lê 0x807 B de +1
   - *Estado / como validar:* `teste-protocolo.js`
@@ -29,7 +29,7 @@
   - *Estado / como validar:* `ins-cab-ir-20261128.txt`
 - **28/11** · `SUPOSIÇÃO` · Ordem nó 0x17 antes do 0x13
   - *Fonte:* ligação dos nós está na ROM/SDK
-  - *Estado / como validar:* ler o grafo de áudio na ROM
+  - *Estado / como validar:* fechado: provado 2x em 01/12 no código e na RAM (item abaixo: amp 0x17 antes dos efeitos 0x13 no mesmo buffer)
 - **28/11** · `VERIFICADO 2x` · Simulador JS = referência Java (dif. 0 em 9 casos, 2 rodadas)
   - *Fonte:* `teste-simulador.js` + `AmpRender.java`
   - *Estado / como validar:* rodar de novo
@@ -41,10 +41,10 @@
   - *Estado / como validar:* FUN_00c49934 (38 B, 1 chamador) lê os literais com ldr r3,[pc] e grava em nó+0x28; gancho previsto para o firmware novo (CLAUDE.md, "PRÓXIMOS PASSOS", Etapa 3)
 - **30/11** · `VERIFICADO 2x (código + 2 leituras de RAM)` · Base do motor de amp novo (pedido de Gabriel: Gain, Bass, Mid, Treble, Presence e Master 0-10; Twin Reverb na posição 1): o nó do amp (`FUN_00832c10`) no modo 2 faz Q31 × 2^-31 → passa-alta `FUN_00832b80` → `amp_processar(buf, n, 0x834670)` → float→Q31; 0x80CB14 guarda o preset aplicado ([0] amp, [12] seção amp); knobs crus em 0x80CB04 (`DAT_00831e94`; +1 Gain, +2 Tone; cru 62/57 → LIVE 3/7 nas leituras); seletor com limiares 11/30/40/56/70/85/100/115 (0x80C060) → posição 1 = amp 0 por monotonia + "4ª posição = amp 3" (confirmar com leitura)
   - *Fonte:* decompilado `FUN_00832c10`, `FUN_00831e9c`, `FUN_00831e3c`, `FUN_00831e1c`; `backup\ram-medicao-20261128\`
-  - *Estado / como validar:* relatório e arquitetura em `estado-atual/motor-amp.md`
+  - *Estado / como validar:* fechado: posição 1 = amp 0 provada 2x em 01/12 (`06-amps.md` + Twin leve no pedal); arquitetura em `estado-atual/motor-amp.md`
 - **30/11** · `VERIFICADO 2x (testes no PC)` · Protótipo do motor de amp (`firmware-novo\motor\`: `motor.c/h`, `perfil_twin.c`, `meiabanda.h` gerado por `gerar-meiabanda.js`; testes `pc\teste_motor.c`, compilados com o w64devkit 2.11.0, SHA256 54c2bb99… conferido por sha256sum e certutil): **20/20 OK**. Tone stack: a fórmula de Yeh & Smith (igual, termo a termo, à do código de David Yeh no CAPS) bate com a solução nodal do circuito com **diferença de 0,00002 dB**, mas só na ligação em que o C3 vai ao cursor do pot de médios (a ligação "pot de médios como resistor variável" difere em até 4,4 dB; qual é a do Twin real: SUPOSIÇÃO, conferir no esquema). A forma direta de 3ª ordem em float a 96 kHz erra 0,91 dB nos graves mesmo com coeficientes exatos → trocada por polo de 1ª ordem + SVF em TPT (polos reais da rede RC; raiz por Newton): erro 0,00003 dB medido rodando o código. Também: meia-banda Kaiser N = 55 (−0,0007 dB até 18 kHz, −70,6 dB a partir de 28 kHz); 729 combinações 0/5/10 × 3 níveis + regime linear sem amostra inválida nem acima de 1,0; sem auto-oscilação; laço do power estável (gp·beta·(1+pres_baixo) = 0,72); giro rápido dos knobs ≤ +4,9 dB de agudos; EQ, Presence e Master sobem sempre (maior passo ≤ 31% do total); THD sobe com Gain (1,6% → 7,4% → 28,7%) e Master; latência 27 amostras (0,56 ms); estado 504 B (cabe nos 900 B comprovados)
   - *Fonte:* `teste_motor.exe` (2 rodadas iguais); defeitos achados pelos próprios testes e corrigidos: ligação do tone stack no teste, precisão da forma direta, oscilação do power com Presence baixo, estalo do Treble (atualização a cada 16 amostras)
-  - *Estado / como validar:* sons ainda não ouvidos; valores do Twin (C3 0,047 x 0,022 µF; ligação do pot de médios) a conferir num esquema. O Smart App Control do Windows bloqueia parte dos executáveis novos (`medir.exe`, diagnósticos): não contornar
+  - *Estado / como validar:* sons ouvidos offline (30/11) e no pedal com guitarra real no Twin leve (01/12, aprovado por Gabriel); segue pendente conferir C3 (0,047 x 0,022 µF) e ligação do pot de médios num esquema AB763. O Smart App Control do Windows bloqueia parte dos executáveis novos (`medir.exe`, diagnósticos): não contornar
 - **30/11** · `VERIFICADO 2x (JS x C) / PENDENTE (C depois do ajuste de nível)` · Cópia em JS do motor (`motor\motor.js`, float32 por `Math.fround` na ordem do C; constantes lidas de `perfil_twin.c` e `meiabanda.h`): `teste-motor-js.js` deu 8/8 iguais ao `teste_motor.exe` (latência 27; níveis Bass 14,6 / Mid 7,6 / Treble 31,6 / Presence 3,4 / Master 32,0 dB; THD Gain 1,57/7,39/28,65 x 28,7 e Master 7,15/7,39/18,26 x 18,3), 2 rodadas. Medições e áudios em JS (`gerar-medicoes.js`, `gerar-pagina.js`, página publicada em claude.ai): Twin com tudo em 5 igualado à fábrica da posição 1 (RMS −20,8 dBFS, `nivel` 3,05; compensação do Gain agora a partir do Gain 5, `gain_comp` 0,7); aliasing com Gain 10: rebatida máxima −36 a −45 dB do fundamental (senos de 5-10 kHz)
   - *Fonte:* `firmware-novo\motor\saidas\` (fora do git)
   - *Estado / como validar:* o `teste_motor.exe` recompilado depois do ajuste foi bloqueado pelo Smart App Control: rodar de novo a suíte em C quando liberar. "Gain 8 + Master 7" chega ao pico 1,0 depois do IR: ajustar o alcance do Master por ouvido. Sinal de guitarra ainda sintético (Karplus-Strong)
@@ -53,7 +53,7 @@
   - *Estado / como validar:* a aba Ouvir do editor passa a tocar com gabinete nesses slots; ouvir no pedal confirma
 - **30/11** · `VERIFICADO (pedal)` · **Motor Twin rodou no pedal pela RAM, mas pesado demais:** com o estado em 0x8358A8 e a lógica do gancho em 0x835B00 chamando as funções do motor na flash 0x50000: início 555-580 µs; blocos de áudio 2.083, 2.561 e >2.600 µs (bloco = 2.667 µs); fusível devolveu o som de fábrica em todas as vezes, sem travar. ~3.100+ ciclos/amostra contra ~2.000 estimados offline. SUPOSIÇÃO: lentidão de rodar da flash (o áudio de fábrica roda da RAM)
   - *Fonte:* `cube-twin-ram.ps1 -Acao ler`
-  - *Estado / como validar:* medir uma versão leve e/ou com o laço quente na RAM
+  - *Estado / como validar:* fechado em 01/12 (item abaixo): Twin leve com laço quente na RAM rodou em 934 µs (35% CPU) em 93.188 blocos; nota: a medição de 30/11 também usou `0x800168` (`xNextTaskUnblockTime`, seção 08) em vez de `0x801528` (`xTickCount`)
 - **01/12** · `VERIFICADO 2x (código + 2 leituras)` · **Ordem dos nós: amp (0x17) antes dos efeitos (0x13), no mesmo buffer.** (1) Código: FUN_0080a400 (tarefa "karaoke", núcleo 0) roda FUN_0080a302(...,0) = só os nós do núcleo 0 (bit 19 de +8 = 1) e depois entrega o mesmo buffer (endereço e nº de amostras) ao núcleo 1 por mensagem 4 (FUN_00804654); no núcleo 1, FUN_0080a388 roda FUN_0080a302(...,1) = nós do núcleo 1 nesse buffer. No caminho de um núcleo só (+0xB = 0), a passada 0 também vem antes da passada 1. (2) RAM, 2 leituras: grafo 0x820D00 (+0xB = 1, dois núcleos) → lista +0x10 = 0x825EB0 (0x17080000, fn 0x809E81 = amp) → próximo (+0x34) = 0x825EF0 (0x13000000, fn 0x809E71 = efeitos) → fim
   - *Fonte:* decompilado v6 FUN_0080a400, FUN_0080a302, FUN_0080a388; `backup\ram-medicao-20261128\`
   - *Estado / como validar:* fechado. Consequência: o IR, a modulação, o delay e o reverb recebem a saída do amp (do Twin, quando ligado)

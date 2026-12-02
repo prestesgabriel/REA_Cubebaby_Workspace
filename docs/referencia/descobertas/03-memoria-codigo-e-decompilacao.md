@@ -43,7 +43,7 @@
   - *Estado / como validar:* as 3 primeiras confirmadas com a RAM lida; 0xBDDD92/0xBDDDDA caem na faixa que a v5 mostrou ser falso positivo (SUPOSIÇÃO)
 - **27/11 22:05** · `VERIFICADO (existe a comparação) / SUPOSIÇÃO (valor do piso)` · Gravadores do app têm piso de endereço (não gravam no código)
   - *Fonte:* FUN_00c2023c, c202c0, c23818
-  - *Estado / como validar:* ler as constantes (o piso do SysEx, >= 0x60000, está confirmado: seção 4)
+  - *Estado / como validar:* fechado: piso 0x73000 (app), 0x72000 (presets) e 0x60000 (SysEx) confirmados no código e na RAM (L1, seção 08, 29/11)
 - **28/11** · `VERIFICADO` · Arquivo 0x2200-0xA200 roda em RAM 0x804000-0x80C000
   - *Fonte:* `Ovl3.java`, `Ovl4.java`, `Ovl5.java`
   - *Estado / como validar:* refinado com a RAM lida (linhas abaixo): 0x2200-0x2230 = cabeçalho TB20 não carregado; 0x5200-0x9200 cifrado
@@ -96,7 +96,7 @@
   - *Fonte:* decompilado v2, nome em 0xC492D0
 - **28/11 08:00** · `VERIFICADO (mudança) / SUPOSIÇÃO (firmware salva estado ao religar)` · Setor 0x7D030-0x7D03C mudou 5 bytes entre 27/11 22:29 e hoje, sem escrita nossa
   - *Fonte:* `Y.java`
-  - *Estado / como validar:* repetiu-se em 29/11 (5 B e 4 B nas leituras do modo C)
+  - *Estado / como validar:* fechado: confirmado no código (tabela RAM 0x80D530+8 = 0x7D000, L1, seção 08, 29/11) e repetido nas leituras do modo C (29/11, 30/11, 01/12)
 - **01/12** · `VERIFICADO 2x` · Área livre para o código novo: flash 0x4EEBC-0x5FFFF zerada no `.up` A (69.956 B; último byte não zero em flash 0x4EEBB). Tira o "a confirmar" do ~68 KB.
   - *Fonte:* Python (busca do último byte não zero) e `dd` + `cmp` contra zeros, no `.up` A de `firmware-original/fabrica` (arquivo = flash + 0x100)
   - *Estado / como validar:* confirmado; o `patch.js` usa só 0x50000-0x5FFFF (64 KB em setores inteiros). Zerado no .up não prova que o firmware não use em tempo de execução; para 0x50000-0x5FFFF isso é a L1 (resolvida)

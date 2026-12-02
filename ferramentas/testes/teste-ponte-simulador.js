@@ -9,7 +9,7 @@ fs.mkdirSync(tmp, { recursive: true });
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
 const UP = fs.readFileSync(achar(require('../caminhos.js').FABRICA, 'cubebaby_A_20220706.up'));
-const BASE_DIR = fs.readdirSync(path.join(RAIZ, 'backup')).filter((d) => d.startsWith('rom-modo-c-studio-')).sort().pop();
+const BASE_DIR = 'rom-modo-c-studio-20261129-183939';
 const BASE = fs.readFileSync(path.join(RAIZ, 'backup', BASE_DIR, 'flash_0x00000-0x80000_leitura1.bin'));
 const IMG = path.join(tmp, 'pedal.bin'); fs.writeFileSync(IMG, BASE);
 const PATCH = path.join(RAIZ, 'firmware-novo', 'saidas', 'teste-contador');
