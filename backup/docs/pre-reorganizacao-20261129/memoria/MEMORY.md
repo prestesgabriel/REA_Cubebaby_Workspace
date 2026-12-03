@@ -1,4 +1,0 @@
-- [CLAUDE.md como registro](claude-md-como-registro.md) — consultar o CLAUDE.md da pasta e atualizá-lo ao fim de cada tarefa
-- [Cube Baby: documento mestre](cube-baby-master.md) — fatos VERIFICADOS/SUPOSIÇÕES, protocolo SysEx, plano e registro de alterações do firmware do Cube Baby
-- [Usar Chrome para o editor](usar-chrome-para-editor.md) — testes do editor web vão direto no Chrome de Gabriel (painel do app não tem Web MIDI)
-- [Validação dupla antes de seguir](validacao-dupla-antes-de-seguir.md) — só avançar quando 2+ validações de cada dado forem idênticas
