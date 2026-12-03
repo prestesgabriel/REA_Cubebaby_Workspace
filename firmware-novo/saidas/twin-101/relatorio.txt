@@ -1,0 +1,18 @@
+Patch: twin-101
+Gerado em: 2026-12-02T23:46:22.703Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-original\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 908bd091b698b3ef5fa88b51a1089a96bc056621e2e9531c8ed4ec3acd2aa42e
+Código: 5776 B em 0xC50000 (arquivo 0x50100), SHA256 36a8eefa9d196357
+Símbolos: cadeia = 0xC50B6E, coef_exp.constprop.0 = 0xC506D0, leve_controle = 0xC50328, leve_iniciar = 0xC5046C, leve_knobs = 0xC50114, lv_coef.constprop.0 = 0xC500EC, motor_iniciar = 0xC50D8A, motor_knobs = 0xC50D2C, motor_knobs_ja = 0xC50D68, motor_no_17 = 0xC50000, motor_processar = 0xC50E60, motor_taper = 0xC50708, mt_db = 0xC506F8, mt_exp2 = 0xC506B2, mt_exp2.part.0 = 0xC505DC, triodo = 0xC50670, ts_amostra = 0xC50AF0, ts_analogico = 0xC50768, ts_atualizar = 0xC50A94, ts_preparar = 0xC50998
+Ganchos:
+  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C50001 (motor_no_17)
+CRC CONFIG (0x14): 0xACDE -> 0x2FD3
+Bytes mudados: 5557 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (3):
+  flash 0x49000: setor_49000.bin  CRC-16 0xDCD7  SHA256 ace486e6e763d894
+  flash 0x50000: setor_50000.bin  CRC-16 0x73F3  SHA256 c9c1747f9b0dc55a
+  flash 0x51000: setor_51000.bin  CRC-16 0xB023  SHA256 1afafe37010c08bc
+RAM do código: 0x8358A8 a 0x835FFF (1880 B)
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A8u -DRAM_TAMANHO=1880u
