@@ -319,12 +319,11 @@ const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag)
 const FIELDS = ['type', 'gain', 'tone', 'reverb', 'feedback', 'volume', 'time', 'mix', 'modulation', 'cabinet', 'irSection', 'delaySection', 'toneSection'];
 const MAX = Object.fromEntries(FIELDS.map((f, i) => [f, P.LIMITES[i]]));
 /* Nomes do manual Sinco (RELATO); 4ª posição = TYPE 4 = amp 3 do firmware VERIFICADA de ouvido. */
-const AMPS = [['US Gold 50 B', 'od'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
+const AMPS = [['Twin Reverb (1.0.1)', 'clean'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
 const KIND = { clean: 'Clean', od: 'Crunch', dist: 'Hi-Gain' };
-/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Nenhuma está confirmada
-   (RELATO/SUPOSIÇÃO, ver "Nomes dos amps" em docs/referencia/estado-atual/dsp-amps-ir-efeitos.md); não é análise do som do pedal. */
+/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Slot 1 = Twin 1.0.1; 2-9 = fábrica (RELATO). */
 const FICHAS = [
-  ['Friedman de 50 W', 'Crunch britânico moderno: graves firmes e médios presentes.'],
+  ['Fender Twin Reverb AB763 (firmware 1.0.1)', 'Limpo americano com headroom amplo, graves firmes e brilho cristalino (Gain, Bass, Mid, Treble, Presence, Master 0–10). No firmware original de fábrica este slot era o US Gold 50 B.'],
   ['Um Marshall (modelo não identificado)', 'Limpo britânico, com médios presentes e brilho.'],
   ['Mesa/Boogie Mark III', 'Limpo encorpado, com agudos claros.'],
   ['Koch Powertone', 'Distorção encorpada, com bastante sustain.'],
@@ -497,7 +496,7 @@ const vivoFila = new Map(); let vivoRodando = false, ultimaEdicao = 0;
 function enviarVivo(campo, valor) {
   vivoFila.set(campo, valor); ultimaEdicao = Date.now(); if (vivoRodando) return; vivoRodando = true;
   (async () => {
-    try { while (vivoFila.size) { const [k, v] = vivoFila.entries().next().value; vivoFila.delete(k); const r = await xferVivo(P.liveRamWriteRequest(k, v)); if (!P.ackOk(r)) throw new Error('edição no LIVE recusada pelo pedal'); ultimaEdicao = Date.now(); marcarNaoSalvo(true); } }
+    try { while (vivoFila.size) { const [k, v] = vivoFila.entries().next().value; vivoFila.delete(k); const req = k === 'twin' ? P.liveExtraWriteRequest(v) : P.liveRamWriteRequest(k, v); const r = await xferVivo(req); if (!P.ackOk(r)) throw new Error('edição no LIVE recusada pelo pedal'); ultimaEdicao = Date.now(); marcarNaoSalvo(true); } }
     catch (e) { fail(e); } finally { vivoRodando = false; }
   })();
 }
@@ -547,7 +546,10 @@ async function lerSalvo() { const log = await ler2x(0, 0x72000, 0x1000, 'setor d
 async function gravarBanco(img, titulo, desc, frase, { confirmado = false, avisarIgual = true } = {}) {
   const atual = await ler2x(5, 0, 48, 'presets'); P.conferirBanco(img); const salvo = await lerSalvo(); const ref = salvo ? salvo.bytes : atual;
   if (igual(ref, img) && igual(atual, img)) { if (avisarIgual) toast('Os presets já estão salvos assim no pedal. Nada foi gravado.'); return null; } /* null = já igual; false = cancelado */
-  const mud = []; for (let s = 0; s < 3; s++) for (let k = 0; k < 13; k++) if (ref[s * 16 + k] !== img[s * 16 + k]) mud.push(`${'ABC'[s]}.${FIELDS[k]}: ${ref[s * 16 + k]} → ${img[s * 16 + k]}`);
+  const mud = []; for (let s = 0; s < 3; s++) {
+    for (let k = 0; k < 13; k++) if (ref[s * 16 + k] !== img[s * 16 + k]) mud.push(`${'ABC'[s]}.${FIELDS[k]}: ${ref[s * 16 + k]} → ${img[s * 16 + k]}`);
+    if ([13, 14, 15].some((k) => ref[s * 16 + k] !== img[s * 16 + k])) mud.push(`${'ABC'[s]}.${img[s * 16] === 0 ? 'twin' : 'eq4'} (bytes 13-15): ${hex(ref.slice(s * 16 + 13, s * 16 + 16))} → ${hex(img.slice(s * 16 + 13, s * 16 + 16))}`);
+  }
   if (!mud.length) mud.push('nenhuma em relação ao salvo (a memória de trabalho volta a ficar igual ao salvo)');
   if (!confirmado && !await ask(titulo, desc + `<ul>${mud.slice(0, 14).map((t) => `<li>${t}</li>`).join('')}${mud.length > 14 ? `<li>… e mais ${mud.length - 14}</li>` : ''}</ul><p style="margin-top:8px;color:var(--mute);font-size:13px">O pedal grava um registro novo no setor de presets (como o CubeSuite). A cópia dos presets atuais é baixada antes.</p>`, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return false; }
   baixar(`presets_antes_${carimbo()}.json`, JSON.stringify({ format: 'cubebaby-bank', bytes: ref, ram: atual }), 'application/json');
@@ -890,13 +892,52 @@ async function salvarAmp(n) {
 }
 /* Painel do amp (pedido de Gabriel, 2026-11-28): grupo GAIN = Gain (knob do preset) + Range (quanto o knob alcança, do modelo),
    como o grupo "Overdrive" de um amp; depois Volume, Bass, Tone, Presence; Mix e Comp em "Avançado". */
+function editarExtraAmp(decodeFn, encodeFn, bandas, initTreble, campo, valor) {
+  if (!isPedal()) { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); return; }
+  const atual = decodeFn(cur().livres);
+  if (!atual.ativo && initTreble) atual.treble4 = initTreble(cur());
+  atual[campo] = valor; atual.ativo = true;
+  cur().livres = encodeFn(atual);
+  const bandaChave = bandas[atual.banda] + '4';
+  if (conectado()) enviarVivo('twin', cur().livres.slice());
+  if (cur().tone !== atual[bandaChave]) { cur().tone = atual[bandaChave]; if (conectado()) enviarVivo(2, cur().tone); }
+  marcarNaoSalvo(true); drawChain();
+}
+function painelTwin(p) {
+  const titulo = el('h4', { class: 'tit-modelo' }, `TYPE 1: ${AMPS[0][0]}`);
+  const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
+  const tw = P.decodeTwinBytes(p.livres);
+  if (!tw.ativo) tw.treble4 = p.tone;
+  const f10 = (v) => (v * 10 / 15).toFixed(1);
+  const gVal = isPedal() ? p.gain * (10 / 7) : P.twinGainFromPresetBytes(p.gain, p.tone, tw.ativo);
+  const aplicarTwin = (campo, valor) => editarExtraAmp(P.decodeTwinBytes, P.encodeTwinBytes, P.TWIN_BANDAS, (c) => c.tone, campo, valor);
+  const kt = (chave, label) => knob({ label, min: 0, max: 15, step: 1, value: tw[chave], def: 8, fmt: f10, onChange: (v) => aplicarTwin(chave, v) });
+  const gainKnob = isPedal()
+    ? knob({ label: 'Gain', min: 0, max: 7, step: 1, value: p.gain, def: 3, fmt: (v) => (v * 10 / 7).toFixed(1), onChange: (v) => setP('gain', v) })
+    : knob({ label: 'Gain', min: 0, max: 127, step: 1, value: Math.round(gVal * 12.7), def: 64, fmt: (v) => (v * 10 / 127).toFixed(1), onChange: () => { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); } });
+  const bandaOpts = [['bass', 'Bass'], ['mid', 'Mid'], ['treble', 'Treble'], ['presence', 'Presence'], ['master', 'Master']].map(([k, l], i) => [k, l, i + 1]);
+  const selBanda = dropdown('Knob Tone no pedal', [[null, bandaOpts]], P.TWIN_BANDAS[tw.banda], (k) => aplicarTwin('banda', P.TWIN_BANDAS.indexOf(k)), { key: 'twin-banda', redesenhar: false });
+  return [titulo, el('div', { class: 'knobs' }, grupo('Pré', gainKnob), grupo('EQ (AB763)', kt('bass4', 'Bass'), kt('mid4', 'Mid'), kt('treble4', 'Treble'), kt('presence4', 'Presence')), grupo('Power', kt('master4', 'Master'))),
+    el('div', { class: 'curva-linha', style: 'margin-top:10px' }, selBanda),
+    el('p', { class: 'cap' }, 'Slot 1 do firmware Twin 1.0.1/1.0.2 (bytes 13–15 do preset salvam Bass, Mid, Treble, Presence, Master e a banda do knob Tone; Gain salva em 7 bits nos presets). Os slots TYPE 2–9 mantêm os modelos originais.')];
+}
+function controlesEq4(p) {
+  const eq = P.decodeEq4Bytes(p.livres);
+  const fmtDb4 = (v) => { const d = P.eq4NibbleToDb(v); return (Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)) + ' dB'; };
+  const aplicarEq4 = (campo, valor) => editarExtraAmp(P.decodeEq4Bytes, P.encodeEq4Bytes, P.EQ4_BANDAS, null, campo, valor);
+  const keq = (chave, label) => knob({ label, min: 0, max: 14, step: 1, value: eq[chave], def: 7, fmt: fmtDb4, onChange: (v) => aplicarEq4(chave, v) });
+  const bandaOpts = [['bass', 'Bass'], ['mid', 'Middle'], ['treble', 'Treble'], ['presence', 'Presence']].map(([k, l], i) => [k, l, i + 1]);
+  const selBanda = dropdown('Knob Tone no pedal', [[null, bandaOpts]], P.EQ4_BANDAS[eq.banda], (k) => aplicarEq4('banda', P.EQ4_BANDAS.indexOf(k)), { key: 'eq4-banda', redesenhar: false });
+  return { knobs: [keq('bass4', 'Bass'), keq('mid4', 'Middle'), keq('treble4', 'Treble'), keq('presence4', 'Presence')], selBanda };
+}
 function painelAmp(p) {
-  const n = p.type, ed = ampEd[n], titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${n + 1}: ${AMPS[n][0]}`), grupo = (titulo, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, titulo), el('div', { class: 'gk' }, ...ks));
+  const n = p.type; if (n === 0) return painelTwin(p);
+  const ed = ampEd[n], titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${n + 1}: ${AMPS[n][0]}`), grupo = (titulo, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, titulo), el('div', { class: 'gk' }, ...ks));
   if (!ed) { edAmp(n).then(() => { if (state.block === 'amp' && cur().type === n) drawEditor(); }).catch(fail);
     return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3)), pk('tone', 'Tone', 8)), el('p', { class: 'cap' }, 'Carregando o modelo…')]; }
-  const m = knobsModelo(n);
-  /* grupos pedidos por Gabriel (2026-11-28): GAIN [Gain, Range] | EQ [Bass, Tone, Presence] | VOLUME [Volume, Mix, Comp] */
-  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ', m.bass, pk('tone', 'Tone', 8), m.presence), grupo('Volume', m.volume, m.mix, m.comp)), painelCurva(n), recupAmp(n)];
+  const m = knobsModelo(n), eq4 = controlesEq4(p);
+  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ (4 bandas)', ...eq4.knobs), grupo('Volume', m.volume, m.mix, m.comp)),
+    el('div', { class: 'curva-linha', style: 'margin-top:10px' }, eq4.selBanda), painelCurva(n), recupAmp(n)];
 }
 function knobsModelo(n) {
   const ed = ampEd[n];
@@ -1093,7 +1134,15 @@ $('#btnSave').onclick = () => {
     /* amp e IR que também vão para a flash: entram na MESMA confirmação digitada (1/12) */
     const extra = [ampsSujos().includes(data.type) ? `amp TYPE ${data.type + 1} (vale para todos os presets que usam este TYPE)` : '', data.cabinet && irsSujos().includes(data.cabinet - 1) ? `IR ${data.cabinet} (vale para todos os presets que usam este slot)` : ''].filter(Boolean);
     const extraHtml = extra.length ? `<p><b>Também grava na flash:</b></p><ul>${extra.map((x) => `<li>${x}</li>`).join('')}</ul>` : '', frase = `GRAVAR preset ${'ABC'[dest]}`;
-    busy(async () => { const atual = await ler2x(5, 0, 48, 'presets'); const img = atual.slice(); toBytes(data).slice(0, 13).forEach((v, k) => img[dest * 16 + k] = v);
+    busy(async () => { const atual = await ler2x(5, 0, 48, 'presets'); const img = atual.slice();
+      const bytes = toBytes(data);
+      if (data.type === 0) {
+        const tw = P.decodeTwinBytes(data.livres);
+        if (!tw.ativo) { const b = P.encodeTwinBytes({ ...tw, treble4: data.tone, ativo: true }); bytes[13] = b[0]; bytes[14] = b[1]; bytes[15] = b[2]; }
+        const gain10 = isPedal() ? data.gain * (10 / 7) : P.twinGainFromPresetBytes(data.gain, data.tone, tw.ativo);
+        const [g1, g2] = P.twinGainToPresetBytes(gain10); bytes[1] = g1; bytes[2] = g2;
+      }
+      bytes.slice(0, 16).forEach((v, k) => img[dest * 16 + k] = v);
       const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, extraHtml + 'Mudanças nos presets salvos:', frase, { avisarIgual: !extra.length });
       if (r === null) { if (extra.length && !await ask(`Gravar no pedal`, `<p>O preset ${'ABC'[dest]} já está salvo assim.</p>` + extraHtml, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return; } ok = true; marcarNaoSalvo(false); return; } if (!r) return;
       state.presets[dest].name = nome; persist(); marcarNaoSalvo(false); render(); ok = true; toast(`Preset ${'ABC'[dest]} gravado no pedal e conferido (memória 2x + registro na flash).`); })

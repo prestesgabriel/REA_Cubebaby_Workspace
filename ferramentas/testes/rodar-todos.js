@@ -28,6 +28,8 @@ const suites = [
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
   ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(FN, 'motor', 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
   ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(FN, 'motor', 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
+  ['Twin 1.0.1 permanente: RAM auto-carregada, pilha <= 256 B, gravar-patch e simulador', [path.join(FN, 'motor', 'teste-twin-101.js'), path.join(TMP, 'twin-101')]],
+  ['Twin 1.0.2 permanente (Twin + EQ 4 bandas): pilha, DSP float32 e simulador', [path.join(FN, 'motor', 'teste-twin-102.js'), path.join(TMP, 'twin-102')]],
   ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FN, 'motor', 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
@@ -36,8 +38,8 @@ const suites = [
 
 // o que cada suíte precisa além do Node; sem isso ela é PULADA (com o motivo), não FALHOU. No PC de Gabriel nada falta.
 function faltando(nome) {
-  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|Twin leve|MUTAÇÃO/.test(nome);
-  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|motor de amp: patch|Twin leve|MUTAÇÃO/.test(nome);
+  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|Twin leve|Twin 1\.0\.1|Twin 1\.0\.2|MUTAÇÃO/.test(nome);
+  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|motor de amp: patch|Twin leve|Twin 1\.0\.1|Twin 1\.0\.2|MUTAÇÃO/.test(nome);
   const f = []; if (arm && !externas.armBin()) f.push('sem o compilador ARM 15.3.rel2: CUBE_ARM_BIN'); if (ps && !externas.powershell()) f.push('sem PowerShell: CUBE_POWERSHELL');
   return f.join('; ');
 }

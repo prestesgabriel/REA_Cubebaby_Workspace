@@ -170,6 +170,71 @@
     if (!(Number.isInteger(valor) && valor >= 0 && valor <= LIMITES[campo])) throw new Error('valor fora do limite');
     return frame(0x22, [4, ...le32((ESTADO.live + campo - ESTADO.base) >>> 0), 1, 0, 0, valor]);
   }
+  // Slot 1 Twin Reverb (bytes 13..15 do preset/LIVE):
+  // bits 0..3 Bass, 4..7 Mid, 8..11 Treble, 12..15 Presence, 16..19 Master (4 bits cada, 0..15 -> 0..10),
+  // bits 20..22 banda do knob físico Tone (0=bass..4=master), bit 23 = 1 (configurado).
+  const TWIN_BANDAS = ['bass', 'mid', 'treble', 'presence', 'master'];
+  function encodeTwinBytes(twin) {
+    const q4 = (v) => Math.max(0, Math.min(15, Math.round((Number.isFinite(v) ? v : 8) * 1)));
+    const raw = (k, def) => (Number.isInteger(twin[k]) && twin[k] >= 0 && twin[k] <= 15) ? twin[k] : q4(def);
+    const bd = Number.isInteger(twin.banda) && twin.banda >= 0 && twin.banda <= 4 ? twin.banda : 2;
+    const ativo = twin.ativo !== false ? 1 : 0;
+    const x = (raw('bass4', 8) | (raw('mid4', 8) << 4) | (raw('treble4', 8) << 8) | (raw('presence4', 8) << 12) |
+      (raw('master4', 8) << 16) | (bd << 20) | (ativo << 23)) >>> 0;
+    return [x & 0xff, (x >>> 8) & 0xff, (x >>> 16) & 0xff];
+  }
+  function decodeTwinBytes(livres) {
+    const b = livres || [0, 0, 0];
+    const x = ((b[0] || 0) | ((b[1] || 0) << 8) | ((b[2] || 0) << 16)) >>> 0;
+    if (!(x & (1 << 23))) return { ativo: false, bass4: 8, mid4: 8, treble4: 8, presence4: 8, master4: 8, banda: 2 };
+    const bd = (x >>> 20) & 7;
+    return {
+      ativo: true,
+      bass4: x & 15, mid4: (x >>> 4) & 15, treble4: (x >>> 8) & 15, presence4: (x >>> 12) & 15, master4: (x >>> 16) & 15,
+      banda: bd <= 4 ? bd : 2,
+    };
+  }
+  function twinGainToPresetBytes(gain10) {
+    const g7 = Math.max(0, Math.min(127, Math.round((Number.isFinite(gain10) ? gain10 : 5) * 12.7)));
+    return [(g7 >> 4) & 7, g7 & 15];
+  }
+  function twinGainFromPresetBytes(b1, b2, ativo) {
+    return ativo ? ((((b1 & 7) << 4) | (b2 & 15)) * (10 / 127)) : ((b1 & 7) * (10 / 7));
+  }
+  // Trava: só os 3 bytes extras do LIVE (0x80CB81..0x80CB83), dentro da área de estado [0x80CB00, 0x80CC00).
+  function liveExtraWriteRequest(bytes) {
+    if (!(Array.isArray(bytes) && bytes.length === 3 && bytes.every((v) => Number.isInteger(v) && v >= 0 && v <= 255))) {
+      throw new Error('bytes extras LIVE invalidos');
+    }
+    return frame(0x22, [4, ...le32((ESTADO.live + 13 - ESTADO.base) >>> 0), 3, 0, 0, ...bytes]);
+  }
+  // Slots 2..9 EQ 4 bandas (bytes 13..15 do preset/LIVE): nibbles 0..14 (7 = 0 dB, +-12 dB),
+  // bits 20..22 banda do knob físico Tone (0=bass, 1=mid, 2=treble, 3=presence), bit 23 = 1 (ativo).
+  const EQ4_BANDAS = ['bass', 'mid', 'treble', 'presence'];
+  function encodeEq4Bytes(eq) {
+    const clamp14 = (v) => (Number.isInteger(v) ? Math.max(0, Math.min(14, v)) : 7);
+    const bd = Number.isInteger(eq.banda) && eq.banda >= 0 && eq.banda <= 3 ? eq.banda : 2;
+    const ativo = eq.ativo !== false ? 1 : 0;
+    const x = (clamp14(eq.bass4) | (clamp14(eq.mid4) << 4) | (clamp14(eq.treble4) << 8) |
+      (clamp14(eq.presence4) << 12) | (bd << 20) | (ativo << 23)) >>> 0;
+    return [x & 0xff, (x >>> 8) & 0xff, (x >>> 16) & 0xff];
+  }
+  function decodeEq4Bytes(livres) {
+    const b = livres || [0, 0, 0];
+    const x = ((b[0] || 0) | ((b[1] || 0) << 8) | ((b[2] || 0) << 16)) >>> 0;
+    if (!(x & (1 << 23))) return { ativo: false, bass4: 7, mid4: 7, treble4: 7, presence4: 7, banda: 2 };
+    const clamp14 = (v) => (v > 14 ? 14 : v);
+    const bd = (x >>> 20) & 7;
+    return {
+      ativo: true,
+      bass4: clamp14(x & 15), mid4: clamp14((x >>> 4) & 15), treble4: clamp14((x >>> 8) & 15),
+      presence4: clamp14((x >>> 12) & 15), banda: bd <= 3 ? bd : 2,
+    };
+  }
+  function eq4NibbleToDb(n) {
+    const c = Math.max(0, Math.min(14, Number.isFinite(n) ? n : 7));
+    return ((c - 7) * 12) / 7;
+  }
 
   // ---------- IR tocando agora (RAM do DSP, estado 0x834660) ----------
   // ir_carregar_slot_flash copia 0x807 B da flash (setor do slot, a partir de +1) para estado+0x765: o "distance" (float,
@@ -239,6 +304,8 @@
 
   const api = { enc7, dec7, sum8inv, frame, parse, identityRequest, readRequest, MAP, decodePreset, decodeAmp, cascadeDb, decodeIr, f32, ampRamWriteRequest,
     SETOR, setorAlvo, eraseRequest, writeRequest, quadrosSetor, isAck, ackOk, LIMITES, conferirBanco, saveBankRequest, liveParamRequest, ESTADO, ramReadRequest, liveRamWriteRequest,
+    TWIN_BANDAS, encodeTwinBytes, decodeTwinBytes, twinGainToPresetBytes, twinGainFromPresetBytes, liveExtraWriteRequest,
+    EQ4_BANDAS, encodeEq4Bytes, decodeEq4Bytes, eq4NibbleToDb,
     IR_RAM, irRamWriteRequest, irRamReadRequest, FX, fxRamWriteRequest, fxRamReadRequest, fxPara };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CubeProto = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,8 @@
+{
+  "nome": "twin-101",
+  "base": "0xC50000",
+  "fpu": true,
+  "ram": { "inicio": "0x8358A8", "tamanho": 1880 },
+  "fontes": ["gancho_101.c", "frio_101.c", "../motor.c", "../perfil_twin.c"],
+  "ganchos": { "no17": "motor_no_17" }
+}

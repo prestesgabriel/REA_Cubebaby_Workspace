@@ -55,6 +55,35 @@ const lw = P.parse(P.liveRamWriteRequest(3, 10)).content;
 ok(lw[0] === 4 && ((lw[1] | (lw[2] << 8) | (lw[3] << 16) | (lw[4] << 24)) >>> 0) === ((0x80cb77 - 0x834660) >>> 0) && lw[5] === 1 && lw[8] === 10, 'LIVE: reverb = 10 vai para mem 4 @0xFFFD8517 (RAM 0x80CB77)');
 recusa(() => P.liveRamWriteRequest(13, 0), 'LIVE campo 13'); recusa(() => P.liveRamWriteRequest(0, 9), 'LIVE amp 9'); recusa(() => P.liveRamWriteRequest(7, 119), 'LIVE mix 119'); recusa(() => P.liveRamWriteRequest(-1, 0), 'LIVE campo -1');
 
+// 3d2 slot 1 Twin Reverb (bytes 13..15 no LIVE e no preset)
+const twEnc = P.encodeTwinBytes({ bass4: 12, mid4: 3, treble4: 15, presence4: 6, master4: 9, banda: 3, ativo: true });
+const twDec = P.decodeTwinBytes(twEnc);
+ok(twEnc.length === 3 && twEnc[0] === 0x3c && twEnc[1] === 0x6f && twEnc[2] === 0xb9 && twDec.ativo && twDec.bass4 === 12 && twDec.mid4 === 3 && twDec.treble4 === 15 && twDec.presence4 === 6 && twDec.master4 === 9 && twDec.banda === 3,
+  'Twin bytes 13-15: encode/decode exato (nibbles 0..15, banda 3, bit 23 = 1)');
+ok(!P.decodeTwinBytes([0, 0, 0]).ativo && P.decodeTwinBytes([0, 0, 0]).banda === 2, 'Twin bytes zerados = inativo, banda Treble');
+const [gb1, gb2] = P.twinGainToPresetBytes(6.5);
+ok(gb1 >= 0 && gb1 <= 7 && gb2 >= 0 && gb2 <= 15 && Math.abs(P.twinGainFromPresetBytes(gb1, gb2, true) - 6.5) < 0.08, 'Twin Gain 7 bits no preset (byte 1 + byte 2)');
+const ex = P.parse(P.liveExtraWriteRequest(twEnc)).content;
+ok(ex[0] === 4 && ((ex[1] | (ex[2] << 8) | (ex[3] << 16) | (ex[4] << 24)) >>> 0) === ((0x80cb81 - 0x834660) >>> 0) && ex[5] === 3 && ex[8] === twEnc[0] && ex[10] === twEnc[2],
+  'LIVE Twin extras (bytes 13-15) vao para mem 4 @0x80CB81..0x80CB83');
+const bComTwin = fab.slice(); bComTwin[0] = 0; bComTwin[1] = gb1; bComTwin[2] = gb2; bComTwin[13] = twEnc[0]; bComTwin[14] = twEnc[1]; bComTwin[15] = twEnc[2];
+const sbTwin = P.parse(P.saveBankRequest(bComTwin)).content;
+ok(sbTwin[8 + 13] === twEnc[0] && sbTwin[8 + 14] === twEnc[1] && sbTwin[8 + 15] === twEnc[2], 'saveBankRequest preserva bytes 13-15');
+const eqEnc = P.encodeEq4Bytes({ bass4: 0, mid4: 14, treble4: 7, presence4: 11, banda: 1, ativo: true });
+const eqDec = P.decodeEq4Bytes(eqEnc);
+ok(eqEnc.length === 3 && eqDec.ativo && eqDec.bass4 === 0 && eqDec.mid4 === 14 && eqDec.treble4 === 7 && eqDec.presence4 === 11 && eqDec.banda === 1 &&
+  Math.abs(P.eq4NibbleToDb(7)) < 1e-9 && Math.abs(P.eq4NibbleToDb(0) + 12) < 1e-9 && Math.abs(P.eq4NibbleToDb(14) - 12) < 1e-9,
+'EQ4 bytes 13-15: encode/decode exato (0..14 = -12..+12 dB, 7 = 0 dB, banda 1, bit 23 = 1)');
+const eqClamp = P.decodeEq4Bytes([0xff, 0xff, 0xff]);
+ok(eqClamp.ativo && eqClamp.bass4 === 14 && eqClamp.presence4 === 14 && eqClamp.banda === 2, 'EQ4 clamp em 14 e banda > 3 volta para Treble');
+const bComEq4 = fab.slice(); bComEq4[16] = 3; bComEq4[16 + 13] = eqEnc[0]; bComEq4[16 + 14] = eqEnc[1]; bComEq4[16 + 15] = eqEnc[2];
+const sbEq4 = P.parse(P.saveBankRequest(bComEq4)).content;
+ok(sbEq4[8 + 16 + 13] === eqEnc[0] && sbEq4[8 + 16 + 14] === eqEnc[1] && sbEq4[8 + 16 + 15] === eqEnc[2], 'saveBankRequest preserva EQ4 nos slots 2-9');
+recusa(() => P.liveExtraWriteRequest([0, 0]), 'LIVE Twin com 2 bytes');
+recusa(() => P.liveExtraWriteRequest([0, 0, 0, 0]), 'LIVE Twin com 4 bytes');
+recusa(() => P.liveExtraWriteRequest([0, 256, 0]), 'LIVE Twin byte 256');
+recusa(() => P.liveExtraWriteRequest([-1, 0, 0]), 'LIVE Twin byte -1');
+
 // 3e IR na RAM do DSP: mem 4 com deslocamento direto (estado 0x834660 + 0x768..)
 const iw = P.parse(P.irRamWriteRequest(0x768, [0, 0, 0x33, 0x3f])).content;
 ok(iw[0] === 4 && ((iw[1] | (iw[2] << 8) | (iw[3] << 16) | (iw[4] << 24)) >>> 0) === 0x768 && iw[5] === 4 && iw[8] === 0 && iw[11] === 0x3f, 'IR RAM: distance em mem 4 @0x768 (RAM 0x834DC8)');
@@ -90,4 +119,13 @@ const orig = Array.from(flash.slice(0x3000, 0x4000)), teste = casos[5][2];
 let r = gravarF('amp', 3, teste); ok(r.ok && r.antes.every((v, i) => v === orig[i]), 'flash falsa: gravar teste no amp 3 e reler 2x = teste');
 r = gravarF('amp', 3, orig); ok(r.ok, 'flash falsa: restaurar amp 3 e reler 2x = original');
 ok(flash.slice(0, 0x11000).every((v, i) => v === up[0x60100 + i]), 'flash falsa: 9 amps + 8 IRs iguais ao .up no fim (nada fora do setor mudou)');
+
+// 5 sintaxe dos scripts do studio.html (inclui painelTwin e gravação 16 B sem navegador)
+{
+  const vm = require('vm');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'studio.html'), 'utf8');
+  const js = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((x) => x.slice(8, -9)).join('\n');
+  let synOk = false; try { new vm.Script(js, { filename: 'studio.html' }); synOk = true; } catch (e) { console.log(e); }
+  ok(synOk && /painelTwin/.test(js) && /controlesEq4/.test(js) && /encodeTwinBytes/.test(js) && /encodeEq4Bytes/.test(js), 'studio.html: sintaxe JS OK, painelTwin e controlesEq4 presentes');
+}
 console.log(falhas ? falhas + ' FALHA(S)' : 'TODOS OS TESTES OK'); process.exit(falhas ? 1 : 0);

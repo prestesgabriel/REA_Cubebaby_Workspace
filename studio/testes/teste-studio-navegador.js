@@ -102,8 +102,9 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     await dlg.waitFor({ state: 'visible' }); await digitarEConfirmar(); await esperarLivre();
     conf(igual(setor(aIr), irOriginal), '(1) a cópia antes_ir….bin volta pelo "Gravar arquivo de setor…"');
 
-    // ---- (3) salvar no preset com amp alterado: a frase cobre o amp ----
-    await pg.getByText('AMP / Drive', { exact: true }).click(); await esperarLivre();
+    // ---- (3) salvar no preset com amp alterado (TYPE 2..9 = setor original): a frase cobre o amp ----
+    await pg.getByText('AMP / Drive', { exact: true }).click();
+    await pg.evaluate(() => { window.__studio.setP('type', 1); window.__studio.render(); }); await esperarLivre();
     const tipo = await pg.evaluate(() => window.__studio.cur().type), aAmp = 0x60000 + tipo * 0x1000, ampOriginal = setor(aAmp);
     await pg.evaluate((t) => { const s = window.__studio, ed = s.ampEd[t]; ed.v.nivel = (ed.v.nivel || 0) - 6; s.marcarAmpRam(t); }, tipo);
     await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
@@ -139,6 +140,51 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     await pg.click('#btnMenu'); await pg.click('#btnRestore'); await dlg.waitFor({ state: 'visible' }); conf(await frase() === 'GRAVAR presets', '(1) "Voltar ao estado da conexão" exige a frase digitada');
     await digitarEConfirmar(); await esperarLivre();
     conf(igual(banco, BANCO0), '(1) "Voltar ao estado da conexão": banco = o lido ao conectar');
+
+    // ---- (4) Slot 1 (TYPE 1 = Twin Reverb): painel 6 knobs, LIVE bytes 13-15 e salvar preset com 16 bytes ----
+    await pg.getByText('AMP / Drive', { exact: true }).click();
+    await pg.evaluate(() => { window.__studio.setP('type', 0); window.__studio.render(); });
+    const bassDial = pg.locator('#editor .dial[aria-label="Bass"]');
+    const midDial = pg.locator('#editor .dial[aria-label="Mid"]');
+    const masterDial = pg.locator('#editor .dial[aria-label="Master"]');
+    conf(await bassDial.isVisible() && await midDial.isVisible() && await masterDial.isVisible() && !(await pg.locator('#editor .dial[aria-label="Range"]').count()),
+      '(4) slot 1 mostra painel Twin Reverb (Bass/Mid/Master) sem Range de fábrica');
+    await bassDial.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(150);
+    await pg.click('#editor [data-k="twin-banda"]'); await pg.locator('#editor [data-k="twin-banda"] + .pop button', { hasText: 'Presence' }).click();
+    await pg.waitForTimeout(200);
+    const live13_15 = [13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0);
+    const decRam = P.decodeTwinBytes(live13_15);
+    conf(decRam.ativo && decRam.bass4 === 9 && decRam.banda === 3 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8,
+      '(4) LIVE slot 1 grava bytes 13-15 na RAM (Bass=9, Tone=Presence) e sincroniza LIVE[2]');
+    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
+    await dlg.waitFor({ state: 'visible' });
+    const dlgTxt = await pg.locator('#dlgText').textContent();
+    conf(/A\.twin \(bytes 13-15\)/.test(dlgTxt), '(4) janela de confirmação lista mudança em bytes 13-15');
+    await digitarEConfirmar(); await esperarLivre();
+    const regIdx = ultimoRegistro(), logRec = Array.from(flash.slice(REG + regIdx * 64, REG + regIdx * 64 + 16));
+    const decReg = P.decodeTwinBytes(logRec.slice(13, 16));
+    conf(banco[0] === 0 && decReg.ativo && decReg.bass4 === 9 && decReg.banda === 3,
+      '(4) "Salvar no preset…" grava todos os 16 bytes do Twin no banco e no registro 0x72000');
+
+    // ---- (5) TYPE 2..9 com EQ 4 bandas (LIVE bytes 13-15 e salvar preset A.eq4) ----
+    await pg.evaluate(() => { window.__studio.setP('type', 1); window.__studio.render(); }); await esperarLivre();
+    const midEq = pg.locator('#editor .dial[aria-label="Middle"]');
+    conf(await midEq.isVisible() && await pg.locator('#editor .dial[aria-label="Range"]').isVisible(),
+      '(5) TYPE 2 mostra EQ (4 bandas) junto com Range de fábrica');
+    await midEq.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(150);
+    await pg.click('#editor [data-k="eq4-banda"]'); await pg.locator('#editor [data-k="eq4-banda"] + .pop button', { hasText: 'Middle' }).click();
+    await pg.waitForTimeout(200);
+    const eqRam = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
+    conf(eqRam.ativo && eqRam.mid4 === 8 && eqRam.banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8,
+      '(5) LIVE TYPE 2 grava EQ4 bytes 13-15 na RAM (Middle=+1.7dB, Tone=Middle) e sincroniza LIVE[2]');
+    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
+    await dlg.waitFor({ state: 'visible' });
+    conf(/A\.eq4 \(bytes 13-15\)/.test(await pg.locator('#dlgText').textContent()), '(5) janela de confirmação lista A.eq4 (bytes 13-15)');
+    await digitarEConfirmar(); await esperarLivre();
+    const logEq = Array.from(flash.slice(REG + ultimoRegistro() * 64, REG + ultimoRegistro() * 64 + 16));
+    const decEqReg = P.decodeEq4Bytes(logEq.slice(13, 16));
+    conf(banco[0] === 1 && decEqReg.ativo && decEqReg.mid4 === 8 && decEqReg.banda === 1,
+      '(5) "Salvar no preset…" grava todos os 16 bytes do EQ4 no banco e em 0x72000');
 
     conf(igual(flash.slice(0, 0x60000), FLASH0.slice(0, 0x60000)), 'nada foi escrito abaixo de 0x60000 (área de código)');
     conf(!erros.length, 'console do navegador sem erros' + (erros.length ? ': ' + erros.slice(0, 3).join(' | ') : ''));

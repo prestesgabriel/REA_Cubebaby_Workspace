@@ -10,8 +10,8 @@
   - Início: `716 µs` | Média: **`934 µs`** (**35,0% da CPU** de 2.667 µs; ~65% de folga) | Menor: `356 µs` | Maior: `2.151 µs` | > 2.000 µs: `15` (0,016%) | Fusível: **0 disparos**.
   - **Som:** aprovado por Gabriel ("ficou bom").
 
-## Próximos passos (decidir com Gabriel)
-- **Versão permanente (Etapa 5.1):** projetar o patch com gancho na flash (setor `0x49000`) que copia o laço quente para a RAM (`0x8359C0`) na 1ª chamada e usa o estado em `0x8358A8` (sem precisar carregar via PC).
-- **Versão 1.0.1:** depois de gravar a versão permanente e confirmar tocando estável, backup novo pelo modo C (flash inteira lida 2x) = **firmware-novo 1.0.1** (registrar na L3 de `plano-firmware-novo.md`).
-- **Studio:** painel do slot 1 (Bass, Mid, Treble, Presence, Master e banda do knob Tone nos bytes 13-15 do preset).
-- **Pendentes da lista:** EQ de 4 bandas nos amps 2-9; tap tempo (plano, item 9); conferir o esquema do Twin (C3 e ligação do pot de médios); 2ª porta micro-USB e mistura do áudio do PC.
+## Próximos passos (atualizado 02/12)
+- **Versão permanente (Etapa 5.1) — PRONTA OFFLINE (`02/12`):** `firmware-novo/motor/twin101/` gera `saidas/twin-101/firmware.up` (gancho `0x49A60` -> `0xC50000`, autocópia para RAM `0x8359C0`, 21/21 OK em `teste-twin-101.js`, pilha 248 B). Falta gravar no pedal com OK explícito de Gabriel.
+- **Versão 1.0.1:** depois de gravar `twin-101` no pedal e confirmar tocando estável, backup novo pelo modo C (flash inteira lida 2x) = **firmware-novo 1.0.1** (registrar na L3 de `plano-firmware-novo.md`).
+- **Studio — PRONTO OFFLINE (`02/12`):** painel do slot 1 (`TYPE 1` = Twin Reverb: Gain, Bass, Mid, Treble, Presence, Master, seletor do knob Tone no pedal, `liveExtraWriteRequest` para bytes 13-15 no LIVE e salvamento de 16 B nos presets).
+- **Pendentes da lista:** EQ de 4 bandas nos amps 2-9 e efeitos customizados (Etapa 5); tap tempo (plano, item 9); 2ª porta micro-USB e mistura do áudio do PC (esquema AB763 já conferido em 02/12: C3 0,047 µF e pot Mid 10k A).

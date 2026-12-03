@@ -14,6 +14,35 @@ static void ler_knobs(float k[K_N])                          /* = gancho_motor.c
 {
     const volatile u8 *pr = 0; float tone = -1.0f;
     for (int i = 0; i < K_N; i++) k[i] = 5.0f;
+#ifdef TWIN_101
+    if (MODO_PEDAL == 0) { pr = LIVE; }
+    else if (MODO_PEDAL == 1 && PRESET_IDX < 3u) { pr = BANCO + 16u * PRESET_IDX; }
+    u32 banda = K_TREBLE, tem_twin = 0u;
+    if (pr) {
+        u32 x = (u32)pr[13] | ((u32)pr[14] << 8) | ((u32)pr[15] << 16);
+        tem_twin = (x & (1u << 23)) != 0u;
+        if (tem_twin) {
+            k[K_BASS] = de4bits(x); k[K_MID] = de4bits(x >> 4); k[K_TREBLE] = de4bits(x >> 8);
+            k[K_PRESENCE] = de4bits(x >> 12); k[K_MASTER] = de4bits(x >> 16);
+            u32 b = (x >> 20) & 7u; banda = b == 0 ? K_BASS : b == 1 ? K_MID : b == 2 ? K_TREBLE : b == 3 ? K_PRESENCE : b == 4 ? K_MASTER : K_TREBLE;
+        }
+        if (MODO_PEDAL == 0) {
+            /* LIVE: knob físico 7 bits quando bate com o bucket em LIVE; se o Studio mudou LIVE[1..2], obedece ao Studio */
+            k[K_GAIN] = ((KNOB_CRU[1] >> 4) == (pr[1] & 7u)) ? (float)KNOB_CRU[1] * (10.0f / 127.0f) : (float)(pr[1] & 7u) * (10.0f / 7.0f);
+            if (!tem_twin || ((KNOB_CRU[2] >> 3) == (pr[2] & 15u))) {
+                tone = ((KNOB_CRU[2] >> 3) == (pr[2] & 15u)) ? (float)KNOB_CRU[2] * (10.0f / 127.0f) : (float)(pr[2] & 15u) * (10.0f / 15.0f);
+            }
+        } else {
+            /* PRESET: com bit 23 = 1 usa Gain 7 bits (byte 1 + nibble de byte 2); com bit 23 = 0 é preset de fábrica */
+            if (tem_twin) {
+                k[K_GAIN] = (float)(((pr[1] & 7u) << 4) | (pr[2] & 15u)) * (10.0f / 127.0f);
+            } else {
+                k[K_GAIN] = (float)(pr[1] & 7u) * (10.0f / 7.0f);
+                tone = (float)(pr[2] & 15u) * (10.0f / 15.0f);
+            }
+        }
+    }
+#else
     if (MODO_PEDAL == 0) { pr = LIVE; k[K_GAIN] = (float)KNOB_CRU[1] * (10.0f / 127.0f); tone = (float)KNOB_CRU[2] * (10.0f / 127.0f); }
     else if (MODO_PEDAL == 1 && PRESET_IDX < 3u) { pr = BANCO + 16u * PRESET_IDX; k[K_GAIN] = (float)(((pr[1] & 7u) << 4) | (pr[2] & 15u)) * (10.0f / 127.0f); }
     u32 banda = K_TREBLE;
@@ -25,6 +54,7 @@ static void ler_knobs(float k[K_N])                          /* = gancho_motor.c
             u32 b = (x >> 20) & 7u; banda = b == 0 ? K_BASS : b == 1 ? K_MID : b == 2 ? K_TREBLE : b == 3 ? K_PRESENCE : b == 4 ? K_MASTER : K_TREBLE;
         }
     }
+#endif
     if (tone >= 0.0f) k[banda] = tone;
 }
 
