@@ -186,6 +186,24 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     conf(banco[0] === 1 && decEqReg.ativo && decEqReg.mid4 === 8 && decEqReg.banda === 1,
       '(5) "Salvar no preset…" grava todos os 16 bytes do EQ4 no banco e em 0x72000');
 
+    // ---- (6) Volume Master (MV01 em 0x80BF40): bloqueado sem MV01, editavel em LIVE e PRESET com MV01 ----
+    conf(await pg.locator('#masterKnob.mestre').count() === 1, '(6) sem MV01, #masterKnob permanece bloqueado (.mestre)');
+    const mvBytes = [0x31, 0x30, 0x56, 0x4d, 127, 0, 0, 0, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00];
+    mvBytes.forEach((b, idx) => ram.set(ramAddr(0x80bf40 + idx), b));
+    await pg.locator('#masterKnob:not(.mestre)').waitFor({ timeout: 5000 });
+    await pg.locator('#masterKnob .dial').focus();
+    await pg.keyboard.press('ArrowDown');
+    await pg.waitForTimeout(200);
+    conf(ram.get(ramAddr(0x80bf44)) === 126 && !(await pg.locator('#btnSave').textContent()).includes('●'),
+      '(6) com MV01 em LIVE, #masterKnob grava 1 B em 0x80BF44 (=126) sem sujar btnSave');
+    ram.set(ramAddr(P.ESTADO.modo), 1);
+    await pg.locator('#modeSel [data-k="mpreset"][aria-checked="true"]').waitFor({ timeout: 5000 });
+    await pg.locator('#masterKnob .dial').focus();
+    await pg.keyboard.press('ArrowDown');
+    await pg.waitForTimeout(200);
+    conf(ram.get(ramAddr(0x80bf44)) === 125 && !(await pg.locator('#btnSave').textContent()).includes('●'),
+      '(6) com MV01 em PRESET, #masterKnob continua editavel via mem 4 (=125)');
+
     conf(igual(flash.slice(0, 0x60000), FLASH0.slice(0, 0x60000)), 'nada foi escrito abaixo de 0x60000 (área de código)');
     conf(!erros.length, 'console do navegador sem erros' + (erros.length ? ': ' + erros.slice(0, 3).join(' | ') : ''));
   } catch (e) { conf(false, 'erro no teste: ' + e.message.split('\n')[0]); }

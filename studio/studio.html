@@ -338,7 +338,7 @@ const FABRICA = [[7, 7, 9, 5, 0x34, 0x41, 0x14, 0x1e, 7, 4, 1, 1, 1, 0, 0, 0], [
 const fromBytes = (b, name) => { const p = { name, livres: [b[13] || 0, b[14] || 0, b[15] || 0] }; FIELDS.forEach((f, i) => p[f] = b[i]); return p; };
 const toBytes = (p) => [...FIELDS.map((f) => p[f]), ...(p.livres || [0, 0, 0])];
 
-const state = { mode: 'preset', slot: 0, block: 'amp', irSel: 0, presets: FABRICA.map((b, i) => fromBytes(b, 'Preset ' + 'ABC'[i])), pedalLive: null, pedal: null,
+const state = { mode: 'preset', slot: 0, block: 'amp', irSel: 0, presets: FABRICA.map((b, i) => fromBytes(b, 'Preset ' + 'ABC'[i])), pedalLive: null, pedal: null, masterCtrl: null,
   slotNames: Array.from({ length: 8 }, (_, i) => 'IR ' + (i + 1)), amps: [], irs: [], origem: 'fábrica', up: null };
 const irs = Array.from({ length: 8 }, () => ({ source: null, pedal: null, samples: null, backup: null, fileName: '', distance: 70, lowCut: 20, highCut: 20000, gainDb: 0, trim: true, norm: true }));
 const parked = [{}, {}, {}, {}];
@@ -408,12 +408,32 @@ async function lerRam(addr, len) {
   const m = await xfer(P.ramReadRequest(addr, len), (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 1500);
   return m.content.slice(8, 8 + len);
 }
-/* 0x80CB04..13: knobs físicos 0-127 (+5 = master), +14 preset ativo, +15 modo; 0x80CB74: 13 campos aplicados no LIVE */
-async function lerEstadoPedal() { const k = await lerRam(0x80cb04, 16), l = await lerRam(P.ESTADO.live, 16); return { preset: k[14], modo: k[15], master: k[5], live: l }; }
+let ultimaEdicaoMaster = 0, masterEmArraste = false, avisouMasterFisicoMudo = false;
+async function lerMasterCtrl() {
+  const off = (P.MASTER_CTRL.addr - P.ESTADO.base) >>> 0;
+  const m = await xfer(P.masterRamReadRequest(), (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 1500);
+  return P.decodeMasterCtrl(m.content.slice(8, 8 + P.MASTER_CTRL.len));
+}
+/* 0x80CB04..13: knobs físicos 0-127 (+5 = master), +14 preset ativo, +15 modo; 0x80CB74: 13 campos aplicados no LIVE; 0x80BF40: MV01 (Master global) */
+async function lerEstadoPedal() { const k = await lerRam(0x80cb04, 16), l = await lerRam(P.ESTADO.live, 16), masterCtrl = await lerMasterCtrl(); return { preset: k[14], modo: k[15], master: k[5], live: l, masterCtrl }; }
 const liveValido = (b) => b && b.length >= 13 && P.LIMITES.every((m, k) => Number.isInteger(b[k]) && b[k] >= 0 && b[k] <= m);
 const nomeModo = (e) => !e ? '' : e.modo === 0 ? 'LIVE' : e.modo === 1 ? 'PRESET ' + ('ABC'[e.preset] || '?') : 'afinador/outro modo';
 function aplicarEstado(e, primeira) {
-  const antes = state.pedal || {}; state.pedal = e;
+  const antes = state.pedal || {};
+  const antesMasterCtrl = state.masterCtrl;
+  const antesSuportado = Boolean(antesMasterCtrl?.suportado);
+  const antesMasterValor = antesMasterCtrl?.valor;
+  state.pedal = e;
+  if (e.master >= 5) avisouMasterFisicoMudo = false;
+  const editandoMaster = !primeira && (Date.now() - ultimaEdicaoMaster < 1500 || vivoRodando || masterEmArraste);
+  if (e.masterCtrl) {
+    if (editandoMaster && antesMasterCtrl?.suportado && e.masterCtrl.suportado) {
+      state.masterCtrl = { ...e.masterCtrl, valor: antesMasterCtrl.valor };
+    } else {
+      state.masterCtrl = { ...e.masterCtrl };
+    }
+  }
+  const novoSuportado = Boolean(state.masterCtrl?.suportado);
   if (e.modo === 0 && liveValido(e.live)) {
     const mudou = antes.modo !== 0 || !igual(antes.live || [], e.live);
     const editando = !primeira && antes.modo === 0 && (Date.now() - ultimaEdicao < 1500 || vivoRodando);
@@ -423,7 +443,12 @@ function aplicarEstado(e, primeira) {
   } else if (e.modo === 1 && e.preset <= 2) {
     if (primeira || antes.modo !== 1 || antes.preset !== e.preset) { state.mode = 'preset'; state.slot = e.preset; if (cur().cabinet) state.irSel = cur().cabinet - 1; render(); if (!primeira) toast(`Pedal no preset ${'ABC'[e.preset]}.`); }
   } else if (primeira || antes.modo !== e.modo) drawTop();
-  if (primeira || antes.master !== e.master) desenharMaster();
+  const mudouMasterValor = novoSuportado && antesMasterValor !== state.masterCtrl.valor;
+  if (primeira || antesSuportado !== novoSuportado || mudouMasterValor || (antes.master !== e.master && !masterEmArraste && !editandoMaster)) {
+    desenharMaster();
+  } else if (antes.master !== e.master) {
+    atualizarTitleMaster();
+  }
   showConn();
   /* o pedal recarrega o amp/IR da flash ao trocar: se o que passou a tocar tem ajustes só na RAM, manda de novo */
   const a = ampAtivo(), c = cabAtivo();
@@ -464,7 +489,7 @@ async function conectar() {
     toast(e2.modo === 0 ? 'Conectado. Pedal em LIVE: gire os knobs aqui e o som muda na hora.' : e2.modo === 1 ? `Conectado. Pedal no preset ${'ABC'[e2.preset]}: o Studio mostra os parâmetros. Para editar, ponha o pedal em LIVE.` : 'Conectado. O pedal está no afinador ou em outro modo.');
   } catch (e) { midiIn = midiOut = null; showConn(); throw e; }
 }
-function desconectar() { clearInterval(pollT); if (midiIn) midiIn.onmidimessage = null; midiIn = midiOut = null; state.pedal = null; if (isPedal()) state.mode = 'preset'; showConn(); render(); }
+function desconectar() { clearInterval(pollT); if (midiIn) midiIn.onmidimessage = null; midiIn = midiOut = null; state.pedal = null; state.masterCtrl = null; ultimaEdicaoMaster = 0; masterEmArraste = false; avisouMasterFisicoMudo = false; vivoFila.delete('master'); if (isPedal()) state.mode = 'preset'; showConn(); render(); }
 let fundo = null;
 async function lerFundo(addr, len) { const out = []; for (let o = 0; o < len; o += P.MAP.readChunk) { if (!conectado()) throw new Error('desconectado'); const n = Math.min(P.MAP.readChunk, len - o); out.push(...await run(() => ler(0, addr + o, n))); } return out; }
 async function lerFundo2x(addr, len, nome) { for (let t = 0; t < 3; t++) { const a = await lerFundo(addr, len), b = await lerFundo(addr, len); if (igual(a, b)) return a; } throw new Error(nome + ': as 2 leituras diferem'); }
@@ -494,9 +519,10 @@ const precisaPedal = () => { if (!conectado()) { toast('Conecte o pedal para usa
 /* ---------- edição no LIVE: escreve o campo em 0x80CB74 (RAM). O pedal aplica na hora; girar o knob físico sobrescreve. ---------- */
 const vivoFila = new Map(); let vivoRodando = false, ultimaEdicao = 0;
 function enviarVivo(campo, valor) {
-  vivoFila.set(campo, valor); ultimaEdicao = Date.now(); if (vivoRodando) return; vivoRodando = true;
+  vivoFila.set(campo, valor); if (campo === 'master') ultimaEdicaoMaster = Date.now(); else ultimaEdicao = Date.now();
+  if (vivoRodando) return; vivoRodando = true;
   (async () => {
-    try { while (vivoFila.size) { const [k, v] = vivoFila.entries().next().value; vivoFila.delete(k); const req = k === 'twin' ? P.liveExtraWriteRequest(v) : P.liveRamWriteRequest(k, v); const r = await xferVivo(req); if (!P.ackOk(r)) throw new Error('edição no LIVE recusada pelo pedal'); ultimaEdicao = Date.now(); marcarNaoSalvo(true); } }
+    try { while (vivoFila.size) { const [k, v] = vivoFila.entries().next().value; vivoFila.delete(k); const req = k === 'master' ? P.masterRamWriteRequest(v) : (k === 'twin' ? P.liveExtraWriteRequest(v) : P.liveRamWriteRequest(k, v)); const r = await xferVivo(req); if (!P.ackOk(r)) throw new Error(k === 'master' ? 'ajuste do Master recusado pelo pedal' : 'edição no LIVE recusada pelo pedal'); if (k === 'master') ultimaEdicaoMaster = Date.now(); else { ultimaEdicao = Date.now(); marcarNaoSalvo(true); } } }
     catch (e) { fail(e); } finally { vivoRodando = false; }
   })();
 }
@@ -564,7 +590,7 @@ async function gravarBanco(img, titulo, desc, frase, { confirmado = false, avisa
 }
 
 /* ---------- knob (design) ---------- */
-function knob({ label, min = 0, max, value, def, fmt = (v) => `${v} / ${max}`, color = 'var(--c)', step = 1, onChange }) {
+function knob({ label, min = 0, max, value, def, fmt = (v) => `${v} / ${max}`, color = 'var(--c)', step = 1, onChange, onDrag }) {
   const dial = el('div', { class: 'dial', role: 'slider', tabindex: 0, 'aria-label': label, 'aria-valuemin': min, 'aria-valuemax': max });
   const out = el('output'), box = el('div', { class: 'knob' }, dial, el('label', {}, label), out); let v = value;
   const pt = (a, r) => [40 + r * Math.sin(a * Math.PI / 180), 40 - r * Math.cos(a * Math.PI / 180)].map((n) => n.toFixed(2)).join(' ');
@@ -574,13 +600,14 @@ function knob({ label, min = 0, max, value, def, fmt = (v) => `${v} / ${max}`, c
     out.textContent = fmt(v); dial.setAttribute('aria-valuenow', v); dial.setAttribute('aria-valuetext', fmt(v)); };
   const set = (n) => { n = Math.max(min, Math.min(max, Math.round(n / step) * step)); if (n !== v) { v = n; draw(); onChange(v); } };
   let drag = null;
-  dial.onpointerdown = (e) => { e.preventDefault(); dial.focus(); dial.setPointerCapture(e.pointerId); drag = { y: e.clientY, v }; };
+  dial.onpointerdown = (e) => { e.preventDefault(); dial.focus(); dial.setPointerCapture?.(e.pointerId); drag = { y: e.clientY, v }; onDrag?.(true); };
   dial.onpointermove = (e) => { if (drag) set(drag.v + (drag.y - e.clientY) / (e.shiftKey ? 600 : 170) * (max - min)); };
-  dial.onpointerup = dial.onpointercancel = () => drag = null;
+  dial.onpointerup = dial.onpointercancel = () => { drag = null; onDrag?.(false); };
   let tap = 0; dial.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') { const n = Date.now(); if (n - tap < 300) set(def); tap = n; } });
   dial.ondblclick = () => set(def);
   dial.onwheel = (e) => { if (document.activeElement === dial) { e.preventDefault(); set(v - Math.sign(e.deltaY) * step); } };
   dial.onkeydown = (e) => { const d = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: step * 5, PageDown: -step * 5 }[e.key]; if (d) { e.preventDefault(); set(v + d); } else if (e.key === 'Home') { e.preventDefault(); set(min); } else if (e.key === 'End') { e.preventDefault(); set(max); } };
+  dial._syncValue = (n) => { n = Math.max(min, Math.min(max, Math.round(n / step) * step)); if (n !== v) { v = n; draw(); } };
   draw(); return box;
 }
 const pct = (v, m) => Math.round(v / m * 100) + '%';
@@ -591,11 +618,70 @@ const modIntens = (v) => v <= 6 ? 7 - v : v >= 9 ? v - 8 : 0;
 const modText = (v) => modLado(v) === 'off' ? 'Desligado' : `${modLado(v) === 'chorus' ? 'Chorus' : 'Phaser'} ${pct(modIntens(v), 7)}`;
 const msDelay = (t) => Math.round((2400 + 450 * t) / 48) + ' ms'; /* 2400 + 450 × passo amostras (código); ms supondo 48 kHz */
 
-/* ---------- master (knob físico, só leitura) ---------- */
+/* ---------- master (MV01 editável no firmware novo; espelho do knob físico no original) ---------- */
+const MASTER_TITLE_PADRAO = 'Master = knob de volume físico do pedal. Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal.';
+let masterModoRenderizado = null;
+function atualizarTitleMaster() {
+  const box = $('#masterKnob'); if (!box) return;
+  const conn = conectado(), ctrl = conn && state.masterCtrl?.suportado ? state.masterCtrl : null;
+  if (!ctrl) { box.title = MASTER_TITLE_PADRAO; return; }
+  const v = Number.isInteger(ctrl.valor) ? ctrl.valor : 127;
+  const m = state.pedal ? state.pedal.master : null;
+  const studioTxt = v === 0 ? 'mudo' : pct(v, 127);
+  const fisicoTxt = m == null ? '—' : (m < 5 ? 'mudo' : pct(m, 127));
+  let t = `Master (Studio): ${studioTxt}. Knob físico no pedal: ${fisicoTxt}.`;
+  if (state.pedal?.modo === 1 && m != null && m < 5 && v > 0) t += ' Aviso: no modo PRESET o knob físico no pedal está mudo (< 4%).';
+  box.title = t;
+}
 function desenharMaster() {
-  const m = state.pedal && conectado() ? state.pedal.master : null;
-  $('#masterKnob').replaceChildren(knob({ label: 'Master', max: 127, value: m ?? 0, def: m ?? 0, color: 'var(--ink)', fmt: (v) => m == null ? '—' : (v < 5 ? 'mudo' : pct(v, 127)),
-    onChange: () => { toast(m == null ? 'Conecte o pedal para ver o Master.' : 'O Master é o knob físico do pedal: gire no pedal e este knob acompanha. (Controlar pelo Studio exige o firmware novo.)', true); desenharMaster(); } }));
+  const box = $('#masterKnob'); if (!box) return;
+  const conn = conectado(), ctrl = conn && state.masterCtrl?.suportado ? state.masterCtrl : null;
+  const m = state.pedal && conn ? state.pedal.master : null;
+  const modoMaster = !conn ? 'off' : (ctrl ? 'ctrl' : 'fisico');
+  box.classList.toggle('mestre', !ctrl);
+  atualizarTitleMaster();
+  const dialAtual = box.querySelector('.dial');
+  const editandoMaster = Date.now() - ultimaEdicaoMaster < 1500 || vivoRodando || masterEmArraste;
+  const temFoco = Boolean(dialAtual && (dialAtual === document.activeElement || box.contains?.(document.activeElement)));
+  if (dialAtual && masterModoRenderizado === modoMaster && (masterEmArraste || (ctrl && editandoMaster) || temFoco)) {
+    if (!masterEmArraste && !(ctrl && editandoMaster)) {
+      const alvo = ctrl ? (Number.isInteger(ctrl.valor) ? ctrl.valor : 127) : (m ?? 0);
+      dialAtual._syncValue?.(alvo);
+    }
+    return;
+  }
+  masterModoRenderizado = modoMaster;
+  if (ctrl) {
+    const val = Number.isInteger(ctrl.valor) ? ctrl.valor : 127;
+    box.replaceChildren(knob({
+      label: 'Master', max: 127, value: val, def: 127, color: 'var(--ink)',
+      fmt: (v) => (v === 0 ? 'mudo' : pct(v, 127)),
+      onDrag: (ativo) => { masterEmArraste = ativo; },
+      onChange: (v) => {
+        if (!state.masterCtrl) return;
+        state.masterCtrl.valor = v;
+        ultimaEdicaoMaster = Date.now();
+        if (conectado()) enviarVivo('master', v);
+        const mf = state.pedal ? state.pedal.master : null;
+        if (mf != null && mf >= 5) avisouMasterFisicoMudo = false;
+        else if (state.pedal?.modo === 1 && mf != null && mf < 5 && v > 0 && !avisouMasterFisicoMudo) {
+          avisouMasterFisicoMudo = true;
+          toast('No modo PRESET, o knob físico Master no pedal está mudo (< 4%). Aumente-o no pedal para ouvir.');
+        }
+        atualizarTitleMaster();
+      }
+    }));
+    return;
+  }
+  box.replaceChildren(knob({
+    label: 'Master', max: 127, value: m ?? 0, def: m ?? 0, color: 'var(--ink)',
+    fmt: (v) => !(state.pedal && conectado()) ? '—' : (v < 5 ? 'mudo' : pct(v, 127)),
+    onChange: () => {
+      const mf = state.pedal && conectado() ? state.pedal.master : null;
+      toast(mf == null ? 'Conecte o pedal para ver o Master.' : 'O Master é o knob físico do pedal: gire no pedal e este knob acompanha. (Controlar pelo Studio exige o firmware novo.)', true);
+      desenharMaster();
+    }
+  }));
 }
 
 /* ---------- cadeia de sinal ---------- */
@@ -1260,9 +1346,9 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
   if (!state.amps.length) { state.amps = Array.from({ length: 9 }, (_, n) => Array.from(up.slice(o + P.MAP.amp(n), o + P.MAP.amp(n) + P.MAP.ampLen))); state.irs = Array.from({ length: 8 }, (_, n) => Array.from(up.slice(o + P.MAP.ir(n), o + P.MAP.ir(n) + P.MAP.irLen))); irs.forEach((x, i) => { if (!x.pedalBase && !x.source) baseDoPedal(x, state.irs[i]); }); if (state.block === 'cab') drawEditor(); } }
   catch (e) { mon('erro', null, 'dados de fábrica indisponíveis: ' + e.message); } })();
 render(); showConn();
-window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
+window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
   /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
-  get ocupado() { return working || !!fundo; }, ampEd, marcarAmpRam, cur, setP };
+  get ocupado() { return working || !!fundo; }, ampEd, marcarAmpRam, cur, setP, enviarVivo, desconectar, desenharMaster };
 })();
 </script>
 </body>

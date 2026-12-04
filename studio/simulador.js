@@ -40,8 +40,8 @@
   // passa-alta fixo da entrada (FUN_00832b80): b0=b2=0,9980581 b1=-1,996116 a1=-1,996112 a2=0,9961202
   const HPF = Float64Array.from([0.9980581, -1.996116, 0.9980581, -1.996112, 0.9961202]);
 
-  // amp: setor do amp (>= 0x62C B a partir do inicio do setor); tone: 56 B (2 etapas x 7 floats) ou null; ir: bloco de 2056 B ou null
-  function criar(amp, ganho, tone, ir, volume) {
+  // amp: setor do amp (>= 0x62C B a partir do inicio do setor); tone: 56 B (2 etapas x 7 floats) ou null; ir: bloco de 2056 B ou null; master: multiplicador global (padrao 1)
+  function criar(amp, ganho, tone, ir, volume, master) {
     const pre = readCoefs(amp, 0x50, 10, 20), post = readCoefs(amp, 0x51c, 10, 20), dec = readCoefs(amp, 0x5e8, 2, 28);
     const cv = new Float64Array(256); for (let i = 0; i < 256; i++) cv[i] = f32(amp, 0x11c + i * 4);
     const T = f32(amp, 0x0c + ganho * 4) * f32(amp, 0x118), G2 = f32(amp, 0x2c + ganho * 4);
@@ -53,6 +53,7 @@
     const sH = new Float64Array(4), sPre = new Float64Array(40), sPost = new Float64Array(40), sDec = new Float64Array(8), sTone = new Float64Array(8);
     const hist = new Float64Array(512); let hp = 0; let prev = 0; let g = T; // ganho ja no valor final (regime)
     const vol = volume === undefined ? 1 : volume;
+    const mst = master === undefined ? 1 : master;
     function amostra(xin) {
       const x = cascade(HPF, sH, 1, xin);
       const sub = [prev, (prev + x) * 0.5]; prev = x;
@@ -67,7 +68,7 @@
       if (tc) d = cascade(tc, sTone, 2, d);
       let y = sat(clipper(d * MP + x * MO, TH)); // nivel automatico = 1,0 em regime
       if (h) { hist[hp] = y; let acc = 0; for (let k = 0; k < 512; k++) acc += h[k] * hist[(hp - k + 512) & 511]; hp = (hp + 1) & 511; y = (1 - irG) * acc; }
-      y = y * vol; return y > 0.9999 ? 0.9999 : (y < -0.9999 ? -0.9999 : y);
+      y = y * vol * mst; return y > 0.9999 ? 0.9999 : (y < -0.9999 ? -0.9999 : y);
     }
     return { amostra, processar: (entrada) => { const o = new Float32Array(entrada.length); for (let i = 0; i < entrada.length; i++) o[i] = amostra(entrada[i]); return o; } };
   }

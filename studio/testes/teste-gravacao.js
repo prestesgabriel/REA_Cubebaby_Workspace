@@ -84,6 +84,21 @@ recusa(() => P.liveExtraWriteRequest([0, 0, 0, 0]), 'LIVE Twin com 4 bytes');
 recusa(() => P.liveExtraWriteRequest([0, 256, 0]), 'LIVE Twin byte 256');
 recusa(() => P.liveExtraWriteRequest([-1, 0, 0]), 'LIVE Twin byte -1');
 
+// 3d3 Volume Master (MV01 em 0x80BF40..0x80BF4F; escrita atomica de 1 B em 0x80BF44)
+const mr = P.parse(P.masterRamReadRequest()).content;
+ok(mr[0] === 4 && ((mr[1] | (mr[2] << 8) | (mr[3] << 16) | (mr[4] << 24)) >>> 0) === ((0x80bf40 - 0x834660) >>> 0) && mr[5] === 16,
+  'Master RAM leitura: mem 4 @0xFFFD78E0 (0x80BF40), 16 B');
+const mw = P.parse(P.masterRamWriteRequest(64)).content;
+ok(mw[0] === 4 && ((mw[1] | (mw[2] << 8) | (mw[3] << 16) | (mw[4] << 24)) >>> 0) === ((0x80bf44 - 0x834660) >>> 0) && mw[5] === 1 && mw[8] === 64,
+  'Master RAM escrita: mem 4 @0xFFFD78E4 (0x80BF44), 1 B');
+ok(!P.decodeMasterCtrl(new Array(16).fill(0)).suportado && P.decodeMasterCtrl(new Array(16).fill(0)).valor === 127,
+  'Master decode: bloco zerado -> suportado=false, valor=127');
+const mvOk = P.decodeMasterCtrl([0x31, 0x30, 0x56, 0x4d, 90, 0, 0, 0, 0x03, 0x00, 0x01, 0x00, 0, 0, 1, 0]);
+ok(mvOk.suportado && mvOk.valor === 90 && mvOk.versao === 0x00010003, 'Master decode: MV01 valido');
+recusa(() => P.masterRamWriteRequest(-1), 'Master valor -1');
+recusa(() => P.masterRamWriteRequest(128), 'Master valor 128');
+recusa(() => P.masterRamWriteRequest(10.5), 'Master nao inteiro');
+
 // 3e IR na RAM do DSP: mem 4 com deslocamento direto (estado 0x834660 + 0x768..)
 const iw = P.parse(P.irRamWriteRequest(0x768, [0, 0, 0x33, 0x3f])).content;
 ok(iw[0] === 4 && ((iw[1] | (iw[2] << 8) | (iw[3] << 16) | (iw[4] << 24)) >>> 0) === 0x768 && iw[5] === 4 && iw[8] === 0 && iw[11] === 0x3f, 'IR RAM: distance em mem 4 @0x768 (RAM 0x834DC8)');
@@ -126,6 +141,6 @@ ok(flash.slice(0, 0x11000).every((v, i) => v === up[0x60100 + i]), 'flash falsa:
   const html = fs.readFileSync(path.join(__dirname, '..', 'studio.html'), 'utf8');
   const js = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((x) => x.slice(8, -9)).join('\n');
   let synOk = false; try { new vm.Script(js, { filename: 'studio.html' }); synOk = true; } catch (e) { console.log(e); }
-  ok(synOk && /painelTwin/.test(js) && /controlesEq4/.test(js) && /encodeTwinBytes/.test(js) && /encodeEq4Bytes/.test(js), 'studio.html: sintaxe JS OK, painelTwin e controlesEq4 presentes');
+  ok(synOk && /painelTwin/.test(js) && /controlesEq4/.test(js) && /encodeTwinBytes/.test(js) && /encodeEq4Bytes/.test(js) && /masterRamWriteRequest/.test(js) && /decodeMasterCtrl/.test(js), 'studio.html: sintaxe JS OK, painelTwin, controlesEq4 e Master presentes');
 }
 console.log(falhas ? falhas + ' FALHA(S)' : 'TODOS OS TESTES OK'); process.exit(falhas ? 1 : 0);

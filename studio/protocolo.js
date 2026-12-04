@@ -161,6 +161,34 @@
     return readRequest(4, (addr - ESTADO.base) >>> 0, len);
   }
 
+  // ---------- Master global no firmware novo (RAM livre 0x80BF40, 16 B, magic "MV01") ----------
+  // +0x00 u32 magic (0x4D563031), +0x04 u8 valor (0..127, escrita atomica 1 B), +0x05 u8 flags,
+  // +0x08 u32 versao, +0x0C u32 atual_q16. Endereco relativo a ESTADO.base (0x834660).
+  const MASTER_CTRL = { addr: 0x80bf40, len: 16, magic: 0x4d563031, valorOff: 4, versaoOff: 8, max: 127 };
+  function masterRamReadRequest() {
+    return readRequest(4, (MASTER_CTRL.addr - ESTADO.base) >>> 0, MASTER_CTRL.len);
+  }
+  function decodeMasterCtrl(bytes) {
+    if (!bytes || bytes.length < MASTER_CTRL.len) {
+      return { suportado: false, magic: 0, valor: MASTER_CTRL.max, flags: 0, versao: 0, atualQ16: 65536 };
+    }
+    const u32 = (o) => ((bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16) | (bytes[o + 3] << 24)) >>> 0);
+    const magic = u32(0);
+    const rawValor = bytes[MASTER_CTRL.valorOff] & 0xff;
+    const clamped = rawValor > MASTER_CTRL.max ? MASTER_CTRL.max : rawValor;
+    const flags = bytes[5] & 0xff;
+    const versao = u32(MASTER_CTRL.versaoOff);
+    const atualQ16 = u32(12);
+    const suportado = magic === MASTER_CTRL.magic;
+    return { suportado, magic, valor: suportado ? clamped : MASTER_CTRL.max, flags, versao, atualQ16 };
+  }
+  function masterRamWriteRequest(valor) {
+    if (!(Number.isInteger(valor) && valor >= 0 && valor <= MASTER_CTRL.max)) {
+      throw new Error('master fora do limite (0..127)');
+    }
+    return frame(0x22, [4, ...le32((MASTER_CTRL.addr + MASTER_CTRL.valorOff - ESTADO.base) >>> 0), 1, 0, 0, valor]);
+  }
+
   // ---------- edição no modo LIVE (escrita mem 4 = RAM) ----------
   // No LIVE o laço de controle aplica 0x80CB74 (13 campos) a cada volta e só sobrescreve um campo quando o knob
   // físico correspondente muda (compara 0x80CB98 com 0x80CB88). Escrever ali muda o som até o knob físico ser girado.
@@ -304,6 +332,7 @@
 
   const api = { enc7, dec7, sum8inv, frame, parse, identityRequest, readRequest, MAP, decodePreset, decodeAmp, cascadeDb, decodeIr, f32, ampRamWriteRequest,
     SETOR, setorAlvo, eraseRequest, writeRequest, quadrosSetor, isAck, ackOk, LIMITES, conferirBanco, saveBankRequest, liveParamRequest, ESTADO, ramReadRequest, liveRamWriteRequest,
+    MASTER_CTRL, masterRamReadRequest, decodeMasterCtrl, masterRamWriteRequest,
     TWIN_BANDAS, encodeTwinBytes, decodeTwinBytes, twinGainToPresetBytes, twinGainFromPresetBytes, liveExtraWriteRequest,
     EQ4_BANDAS, encodeEq4Bytes, decodeEq4Bytes, eq4NibbleToDb,
     IR_RAM, irRamWriteRequest, irRamReadRequest, FX, fxRamWriteRequest, fxRamReadRequest, fxPara };
