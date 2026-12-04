@@ -1,6 +1,6 @@
 # Implementação offline: EQ de 4 bandas nos slots 2–9 (`twin-102`, Etapa 5.1)
 
-> Análise, implementação e testes offline concluídos em 2026-12-02 (`firmware-novo/motor/twin102/` → `saidas/twin-102/firmware.up`, SHA256 `B9068429…`; `saidas/twin-101/` intacto). Nada enviado ao pedal. Complementa `plano-firmware-novo.md` e `motor-amp.md`.
+> Análise, implementação e testes offline concluídos em 2026-12-02 (receita `firmware-novo/versoes/twin102/`, código em `dsp/amp/eq4_102.c` e `sistema/base/gancho_102.c` → `saidas/twin-102/firmware.up`, SHA256 `B9068429…`; `saidas/twin-101/` intacto). Nada enviado ao pedal. Complementa `plano-firmware-novo.md` e `motor-amp.md`.
 
 ## 1. Como o Tone de fábrica funciona nos amps 2–9 [VERIFICADO]
 - `amp_processar` (`0x8328F0`, decompilado v6 linhas 81132–81133) aplica 2 biquads de decimação (`+0x5E8`) na taxa base de 48 kHz e logo depois chama `biquad_cascata_7floats(0x8173C8, DAT_00832b70, 2)`.
@@ -36,7 +36,7 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
 | Presence | High Shelf | `4500 Hz` | `S = 1,0` (`Q = 0,7071`) | `±12 dB` |
 
 - Como `fc`, `fs` e `Q` são constantes, `cos(w0)`, `sin(w0)` e `alpha` são calculados em **tempo de compilação**; em execução, só `A = mt_db(dB * 0.5f)` e `sqrt(A) = mt_db(dB * 0.25f)` variam quando o ganho suavizado muda (`suav = 0,875` por bloco de `2,67 ms`, recomputando apenas se `|ΔdB| > 1e-4`).
-- **Implementado e validado offline (`02/12`, `motor/teste-twin-102.js`, `todos OK`):**
+- **Implementado e validado offline (`02/12`, `testes/teste-twin-102.js`, `todos OK`):**
   - Estabilidade: **0 polos instáveis** nos 60 ajustes `float32` (`0..14 × 4` bandas); monotonia estrita `0..14`; erro em neutro (`7`) = `0,00e+0 dB`.
   - Patch `twin-102`: **`7.124 B`** na flash `0xC50000` (`.data = 0`, `.bss = 0`; cabe nos 3 setores `0x49000, 0x50000, 0x51000`); parte quente em RAM `1.152 B` (`0x8359C0`, idêntica ao `1.0.1` com marca `T102`).
   - Pilha estática (`-fstack-usage`): pior caso Twin = **`256 B`**; caminho EQ4 (`motor_no_17 → eq4_no_17 → eq4_executar → rbj_coef → mt_exp2`) = **`184 B`** (ambos `<= 256 B`).

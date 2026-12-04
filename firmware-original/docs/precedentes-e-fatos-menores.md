@@ -1,6 +1,6 @@
 # Precedentes, pontos descartados e fatos menores
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
 
 ## Precedentes e pontos descartados
 - UltraRig (Tank-G/Tank-B, chip Jieli): https://github.com/manuaguirre9/ultrarig . Método a copiar: verificação só de leitura, dump duas vezes com comparação, backup completo, troca só da área de aplicação, volta ao firmware de fábrica.

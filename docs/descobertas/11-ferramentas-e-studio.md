@@ -1,0 +1,147 @@
+# 11. Ferramentas, editor e Cube Baby Studio
+
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [studio-e-ferramentas.md](../../../studio/docs/studio-e-ferramentas.md), [plano-firmware-novo.md](../../../firmware-novo/docs/plano-firmware-novo.md).
+
+- **27/11** · `VERIFICADO` · Ghidra 12.2 headless roda só com `JAVA_TOOL_OPTIONS=-Dapplication.settingsdir=C:\ghset`; o erro "data file must be inside the data dir" não era do Java (JDK 25 e 21 falhavam igual)
+  - *Fonte:* execuções de teste
+  - *Estado / como validar:* `gh1.bat`
+- **27/11** · `VERIFICADO` · JDK 21.0.13.1 extraído com OK de Gabriel em `tools\jdk-21.0.13.1+2` (junção `tools\jdk21`)
+- **27/11** · `VERIFICADO` · Não há Python instalado; scripts de análise em Java (modo arquivo único)
+  - *Estado / como validar:* Node.js portátil instalado depois (REA, editor)
+- **27/11 23:30** · `VERIFICADO` · REA 6.10.1 + Node 26.13.1 instalados localmente; provedor Ghidra disponível com JDK 25
+  - *Fonte:* rea doctor
+- **27/11 23:30** · `VERIFICADO` · REA no Windows recusa ARM cru (só PE, DOS MZ, 6502 cru) — não serve para o .up
+  - *Fonte:* rea analyze (erro target_format_unsupported)
+- **27/11 23:30** · `VERIFICADO` · REA analisa o CubeSuite.exe (PE)
+  - *Fonte:* rea analyze, 188 s
+- **28/11** · `VERIFICADO 2x (instruções + construtor do CubeSuite)` · Formato apagar (0x21) e gravar (0x22) com dados no byte 14
+  - *Fonte:* `instrucoes-tratador-sysex-c49cb8.txt`
+  - *Estado / como validar:* usado na fase 4 (seção 6)
+- **28/11** · `VERIFICADO` · Resposta de apagar/gravar é ACK fixo, não confirma a gravação
+  - *Fonte:* tratador + constante .up 0x4884C
+  - *Estado / como validar:* sempre reler
+- **28/11** · `VERIFICADO 2x (offline)` · `cube-write-sector.ps1` monta 65 quadros corretos (2 implementações e remontagem)
+  - *Fonte:* testes
+  - *Estado / como validar:* usado no pedal na fase 4
+- **28/11** · `VERIFICADO 2x (offline)` · Simulação da gravação (teste e restauração) 2x cada: OK
+  - *Fonte:* `cube-write-sector.ps1`
+- **28/11** · `VERIFICADO 2x` · Biblioteca do editor decodifica os 9 amps igual ao simulador Java
+  - *Fonte:* `teste-protocolo.js`, erro máx. 5e-5
+  - *Estado / como validar:* rodado de novo em 29/11 (OK)
+- **28/11** · `VERIFICADO (offline)` · Editor mostra amps/IRs de fábrica sem erro
+  - *Fonte:* painel do navegador, 0 NaN, console limpo
+  - *Estado / como validar:* abrir http://localhost:8765
+- **28/11 11:47** · `VERIFICADO 2x (2 leituras + comparação com dump 080038 e backup 080134)` · Editor v0 lê o pedal corretamente (presets, 9 amps, 8 IRs; 2x iguais em 29 s)
+  - *Fonte:* Chrome + Web MIDI, 2026-11-28 11:47
+  - *Estado / como validar:* repetir "Ler tudo"
+- **28/11** · `VERIFICADO 2x (offline)` · Editor v1 grava amps/IRs (0x21/0x22) com travas; quadros = PowerShell usado no pedal (6 setores, 2 rodadas); fluxo testado contra flash falsa e no navegador com pedal falso
+  - *Fonte:* `teste-gravacao.js`, `quadros-ps.ps1`
+  - *Estado / como validar:* usado no pedal real (linha abaixo); teste rodado de novo em 29/11 (51 OK)
+- **28/11 16:04** · `VERIFICADO 2x` · Gravação pelo editor validada no pedal real: restaurar já igual não envia 0x21/0x22; nível -12 dB no amp 3 (Gabriel confirmou e ouviu); restaurado; amps+IRs lidos 2x = referência 080038 (SHA-256 29c1d980…)
+  - *Fonte:* editor no Chrome de Gabriel, 2026-11-28 16:04-16:09
+  - *Estado / como validar:* —
+- **28/11** · `VERIFICADO (offline)` · Cube Baby Studio (layout da demo de Gabriel) com salvar preset, ao vivo, IR de WAV, dados do amp; testado offline 2x e com pedal falso
+  - *Fonte:* `studio.html`, `teste-gravacao.js`
+  - *Estado / como validar:* usado no pedal real depois (presets, ao vivo, LIVE, amps)
+- **28/11** · `VERIFICADO (pedal falso)` · Painel de IR novo (gravar ao escolher WAV, knobs ao vivo na RAM do IR + gravação automática) testado com pedal falso: RAM e flash conferem, slot inativo não vai à RAM
+  - *Fonte:* `studio.html`
+  - *Estado / como validar:* a gravação automática foi tirada depois (botão "Salvar IR"); teste no pedal real pendente
+- **28/11** · `VERIFICADO (offline/pedal falso)` · Editor dos amps (Nível, Drive, Limpo, Limite, Grave pré, Presença) ao vivo + gravação automática; testado com pedal falso
+  - *Fonte:* `studio.html`, `teste-gravacao.js`
+  - *Estado / como validar:* nomes na tela viraram Volume, Range, Mix, Comp, Bass, Presence; a gravação automática foi tirada depois (botão "Salvar amp")
+- **28/11** · `VERIFICADO (navegador, sem pedal)` · Painel do amp no Studio: grupo GAIN = Gain (preset) + Range (multiplicador do pré-ganho +0x118, do modelo); grupos EQ [Bass, Tone, Presence] e VOLUME [Volume, Mix, Comp], sem "Avançado" (pedido de Gabriel 2026-11-28)
+  - *Fonte:* `studio.html` (painelAmp/knobsModelo)
+  - *Estado / como validar:* teste no pedal real com Gabriel ouvindo
+- **28/11** · `VERIFICADO (pedal real, registro + ouvido)` · Studio: ajustes ao vivo ficavam presos atrás da gravação do setor (fila única); corrigido com prioridade por mensagem; Range +12 dB ouvido na hora por Gabriel
+  - *Fonte:* `studio.html` (xfer/adquirir/xferVivo)
+  - *Estado / como validar:* Gabriel confirmar Bass/Presence de ouvido
+- **28/11** · `VERIFICADO (pedal falso)` · Studio: amp e IR sem gravação automática; botões Salvar amp / Salvar IR; Salvar no preset grava também amp/IR pendentes; reenvio à RAM ao voltar para o amp/IR
+  - *Fonte:* `studio.html`
+  - *Estado / como validar:* Gabriel testar no pedal real
+- **28/11** · `VERIFICADO (código + teste-fino.js 2x + pedal falso)` · Studio: ajuste fino temporário de mod/delay/reverb (RAM; lista fechada P.FX); chorus/phaser identificados pela tabela de saltos em RAM 0x80C39C
+  - *Fonte:* `protocolo.js`, `studio.html`, `teste-fino.js`
+  - *Estado / como validar:* reverb enviado ao pedal real com OK de Gabriel (ouvido); mod e delay ainda não
+- **29/11** · `VERIFICADO (pedal falso)` · Studio: editor da curva de distorção (formas + mistura) e do ganho por posição do knob (8 pré + 8 nível); ao vivo envia só o campo alterado
+  - *Fonte:* `studio.html`
+  - *Estado / como validar:* Gabriel ouvir no pedal real
+- **29/11** · `VERIFICADO 2x (offline: desmontagem do .elf e do binário puro)` · Compilador ARM oficial instalado (Arm GNU Toolchain 15.3.rel2, GCC 15.3.1; zip de gitlab.arm.com, 289.240.072 B, SHA256 conferido) e testado: embrulho do nó 0x17 compilado para 0xC50000 (32 B) soma 1 em 0x80BC80 e salta para 0x809E81 com r0-r3 intactos
+  - *Fonte:* `firmware-novo\teste-compilador\gancho_teste.c`
+  - *Estado / como validar:* fechado: núcleo confirmado no pedal em 30/11 (L6, seção 08: ARM Cortex-M4 r0p1, FPv4-SP sem double); patch gravado e validado na Etapa 4 (30/11, abaixo)
+- **29/11** · `VERIFICADO 2x (offline: 2 rodadas idênticas; UpTool, cmp e desmontagem; teste-patch.js 2x com 10 recusas)` · Ferramenta de patch `patch.js`: compila, insere o código na área livre (0xC50000-0xC5FFFF), troca o gancho, recalcula o CRC do CONFIG e confere que só mudaram bytes permitidos. Patch de teste: 33 B mudados (código 0x50100, gancho 0x49A60 = 0x00C50001, CRC 0xACDE → 0xBE7E); setores flash 0x49000 e 0x50000
+  - *Fonte:* `firmware-novo\patch.js`, `teste-patch.js`
+  - *Estado / como validar:* nada gravado no pedal; próximo: modo de gravação de firmware modificado no cube-rom.ps1
+- **29/11** · `VERIFICADO 2x (offline, só frases erradas; 17 testes; ações antigas iguais)` · `cube-rom.ps1 -Acao gravar-patch`: confere de novo o firmware.up contra o .up A (só CRC, ganchos e área livre podem mudar; gancho precisa apontar para o código novo com bit Thumb), grava o código primeiro e o setor do gancho por último, relê a área de código 0x0-0x60000 2x no fim; frase `GRAVAR PATCH <8 hex do SHA256>`
+  - *Fonte:* `ferramentas\cube-rom.ps1`, `teste-gravar-patch.js`
+  - *Estado / como validar:* fechado: usado no pedal real em 30/11 (Etapa 4, `teste-contador`) e em 01/12 (`motor-leve`, seção 07)
+- **29/11** · `VERIFICADO 2x (offline: teste-ponte-firmware.js 24 OK) + navegador (só leitura)` · Studio: painel "Firmware do pedal" (verificar modo C, backup completo 2x, plano, gravar patch, voltar ao de fábrica) pela ponte do `servidor.js`, que roda o `cube-rom.ps1`; o navegador sozinho não acessa o disco do modo C. Travas: Origin, senha interna por sessão, JSON, ações fixas, nome de patch simples, frase conferida no servidor, uma operação por vez
+  - *Fonte:* `studio.html`, `servidor.js`
+  - *Estado / como validar:* fechado para backup (29/11, 30/11, 01/12), gravar patch (30/11 e 01/12) e restaurar código (30/11) no pedal real; apenas o botão "Voltar" específico de patch segue testado só no simulador
+- **29/11 18:39** · `VERIFICADO 2x (painel + hashes e cmp por fora)` · Backup completo pelo painel "Firmware do pedal" do Studio (1º uso real da ponte): flash inteira (512 KB) lida 2x, SHA256 12C08C5B… nas duas = backup de 13:11 (0 B dif.); área de código 0x0-0x60000 = .up A (0 B dif.)
+  - *Fonte:* `backup\rom-modo-c-studio-20261129-183939`
+  - *Estado / como validar:* fechado: backup e gravar patch validados no pedal real (29/11, 30/11 e 01/12); restauração validada por "Restaurar área de código" (30/11)
+- **29/11** · `VERIFICADO 2x (offline, só frases erradas: 13 + 11 testes; navegador)` · Restauração de fábrica completa: `cube-rom.ps1 -Acao restaurar-fabrica` (área de código 0x1000-0x5FFFF ou só o setor 0, conteúdo do .up A, ensaio com -Forcar, releitura 0x0-0x60000 2x no fim) e seção "Firmware de fábrica (recuperação)" no painel do Studio
+  - *Fonte:* `ferramentas\cube-rom.ps1`, `servidor.js`, `studio.html`, `teste-restaurar.js`
+  - *Estado / como validar:* fechado: `-Parte codigo` validado no pedal em 30/11 (seção 09); prova no hardware de `-Parte setor0` dispensada por Gabriel em 01/12 (`AGENTS.md`)
+- **29/11** · `VERIFICADO 2x (239 e 249 verificações OK; ferramenta igual por SHA256; backups reais intactos)` · Testes automatizados com pedal simulado (`cube-rom.ps1 -Simulador`, flash NOR + falhas injetadas): 12 suítes, inclusive integração com as frases certas (gravar patch, voltar, restaurar, corte de energia, falhas de gravação/apagar/leitura), ponta a ponta pela ponte do Studio e mutação (7 defeitos plantados, todos pegos); comando `node ferramentas\testes\rodar-todos.js`
+  - *Fonte:* `ferramentas\testes`
+  - *Estado / como validar:* fechado: área de código provada no hardware em 30/11 (seção 09); prova de setor 0/cabeçalho quebrado dispensada por Gabriel em 01/12 (`AGENTS.md`)
+- **29/11** · `VERIFICADO (offline; nada enviado ao pedal; área de fábrica 2x: Node e sha256sum, 0743D385…)` · Preparo do ensaio de restauração: 12 suítes / 249 verificações OK (389 s, com mutação); ferramenta e `backup\` sem mudança; backup 18:39 x .up A em 0x0-0x5FFFF = 0 setores diferentes; cabeçalho HLKJ CRC 0x4839; `node` fora do PATH (`C:\Users\prest\tools\node\node.exe`)
+  - *Fonte:* `rodar-todos.js` e comparação direta dos arquivos
+  - *Estado / como validar:* roteiro em `firmware-novo/docs/plano-firmware-novo.md`, Etapa 2
+- **30/11** · `VERIFICADO (offline)` · **Port do motor de amp para o firmware (nada gravado):** `patch.js` ganhou `"fpu": true` (`-mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion`) e `"ram": {inicio, tamanho}`, só dentro das sobras comprovadas (0x80BC7C-0x80C000, 0x805DA8-0x806000), passada como `RAM_INICIO`/`RAM_TAMANHO`. `motor\gancho_motor.c` + `motor\projeto.json`: no modo 2 do nó, com a seção amp ligada e o amp 0, troca só o `amp_processar` pelo motor (chama o passa-alta original 0x832B81 com float em s0 e reproduz a conversão Q31 saturada); senão salta para 0x809E81. Estado do motor em 0x805DA8 (512 B de 600), longe do medidor de CPU (0x80BD00-0x80BE1F). Patch gerado: código 3.724 B num setor (0x50000) + gancho (0x49000, CRC 0xDCD7, igual ao do patch de teste); ligação sem símbolos externos, 0 instruções double; literais conferidos na desmontagem (0x834660, 0x80CB00+, 0x805DA8+, 0x809E81, 2^-31). Pilha estática do gancho com o motor: 232 B (regra ≤ 256); caminho de áudio 320 B; tarefa inteira continua 472 B. CPU estimada: ~1.900-2.000 ciclos por amostra de 48 kHz (orçamento ~2.000)
+  - *Fonte:* `teste-patch-motor.js` (na suíte `rodar-todos.js`), `pilha-estatica.js` com `PILHA_UP`, `pilha\indiretas-nucleo0-motor.json`
+  - *Estado / como validar:* fechado: `0x805DA8` foi retirada do `patch.js` após resetar o pedal (30/11, seção 08), L6 confirmada (30/11), Etapa 2 encerrada (01/12) e o Twin leve com laço na RAM foi medido e aprovado no pedal em 01/12 (`934 µs` = 35% CPU, seção 07)
+- **30/11** · `VERIFICADO (C antes da troca do critério + JS 729×4)` · Teste de auto-oscilação do motor corrigido: com o nível novo, o resto depois de 250 ms de silêncio dava 1,19e-4 (igual no C e no JS) em Gain/Bass/Mid/Treble/Master 10, Presence 0, nível 1,0 — cauda que decai (1,3e-3 → 1,2e-4 → 6e-7 em 50-150, 150-250 e 350-450 ms), não oscilação. Critério novo: 0,5 s de silêncio; entre 350 e 450 ms o resto < 1e-5 e menor que entre 150 e 250 ms. Em JS nas 729 combinações × 4 níveis: 0 inválidas, 0 oscilações, maior saída 0,9993, pior resto 3,2e-6. `rodar-todos.js --rapido`: **15 suítes OK, 295 verificações**, com 2 suítes novas do motor (patch: 7 OK; JS × C: pulada por falta de saída do C mais nova que os fontes). A suíte não chama mais o `teste_motor.exe` (o Smart App Control trava a chamada de um .exe bloqueado em vez de falhar); usa `motor\saidas\teste_motor_c.txt` quando ele for mais novo que os fontes
+  - *Fonte:* `teste_motor.exe` (rodou com o perfil atual: 19 OK + esta falha), `oscila-js` (scratchpad), `rodar-todos.js`
+  - *Estado / como validar:* pendente rodar o `teste_motor.exe` com o critério novo quando o Windows liberar (`pc\teste_motor.exe > saidas\teste_motor_c.txt`)
+- **30/11** · `VERIFICADO 2x (pedal)` · **Etapa 4 feita:** patch `teste-contador` gravado pelo painel do Studio (20:38, `backup\gravacoes\20261130-203837_patch_EB0637EA`; setores = patch nos backups de 20:40/20:42); com o pedal ligado normal, contador em 0x80BC80 subindo 377,9/s entre 2 leituras (374,6/s desde o boot), som normal. A 1ª tentativa de ligar normal "não ligou" e a 2ª ligou (causa não identificada; não se repetiu). O botão de backup do painel chama-se "Ler a flash inteira 2x"
+  - *Fonte:* `cube-read.ps1 -Mem 4`; backups `rom-modo-c-studio-20261130-*`
+  - *Estado / como validar:* fechado; desfeito pelo modo C (seção 09)
+- **30/11** · `VERIFICADO 2x (offline)` · **Twin "código na flash, liga na RAM":** `motor/projeto-ram.json` gera `saidas/motor-twin-ram` (só o setor 0x50000; código = o do patch completo, SHA256 do setor b473aa47… nos dois; `cmp` dos dois .up: diferem só no CRC 0x14 e no literal 0x49A60). `ferramentas/cube-twin-ram.ps1` (mostrar/conferir/ligar/desligar/testar-travas) escreve só 4 B em 0x825ED8 com 0x00809E81 ou 0x00C50001; quadro de ligar `00 59 22 0C 00 00 04 78 18 FF FF 04 00 00 01 00 C5 00 A3` (PowerShell e Node iguais). Suíte nova no `rodar-todos.js` (11 verificações); todas as suítes OK (306, --rapido). **Nada enviado ao pedal.**
+  - *Fonte:* `firmware-novo/motor/teste-twin-ram.js`
+  - *Estado / como validar:* fechado: gravado e testado em 30/11 (item abaixo; trocando só 1 byte em `0x825ED9`), depois substituído pelo Twin leve em 01/12 (seção 07)
+- **30/11** · `VERIFICADO (pedal + offline)` · **Twin pela RAM:** setor 0x50000 gravado pelo Studio (patch motor-twin-ram, AFE539C6, só o código, sem gancho; backup 21:07 antes). `cube-twin-ram.ps1`: carrega `motor/fusivel/twin_ram.bin` (0x835B00) + trampolim (0x80BC80), liga trocando só 1 byte do ponteiro (0x825ED9: 0x9E→0xBC), porque a cópia da ROM (FUN_00068bc0) grava ≤31 B byte a byte (trocar os 4 B passa por endereços inválidos). Passo 0 = som de fábrica, 6 = motor com fusível. Testado: `motor/teste-twin-ram.js`; suítes OK (316, --rapido)
+  - *Fonte:* desmontagem da ROM 0x68BC0; saídas no pedal
+  - *Estado / como validar:* motor pesado demais (seção 07)
+- **30/11** · `VERIFICADO 2x (offline)` · **Twin leve montado:** `motor/leve/construir.js` gera a parte fria (patch saidas/motor-leve, setores 0x50000 e 0x51000, sem gancho), `enderecos.h` pelo nm, a parte quente `twin_leve.bin` (0x8359C0, 1.324 B) e o trampolim (0x80BC80 → 0x8359C1). `teste-twin-leve.js` recompila tudo e compara byte a byte (19 verificações); `cube-twin-ram.ps1` aponta para ele. **Nada gravado no pedal**
+  - *Fonte:* `firmware-novo/motor/leve/`
+  - *Estado / como validar:* fechado: gravado e aprovado no pedal com guitarra real em 01/12 (seção 07: `twin_leve.bin` corrigido para `xTickCount = 0x801528`, 1.320 B, `BB0D54134DFE72FE…`, 93.188 blocos, média 934 µs = 35% CPU, 0 disparos)
+- **01/12** · `VERIFICADO (offline)` · **Redesign do Studio aplicado no `studio.html`** (cópia anterior: `studio-antes-redesign-20261201.html`). Sintaxe do script OK, nenhum id usado sem elemento, `rodar-todos.js --rapido` com 315 verificações OK; `protocolo.js` e `servidor.js` não mudaram. Importar IR agora grava direto no slot
+  - *Fonte:* `studio/studio.html`; saída dos testes
+  - *Estado / como validar:* falta conferir na tela (desktop e celular) e, com OK de Gabriel, importar um IR no pedal real; os testes não executam a interface
+- **01/12** · `VERIFICADO (pedal falso)` · **Restaurar de fábrica completo no Studio** (presets + 9 amps + 8 IRs; decisão de Gabriel). 18 verificações num pedal em memória com o `protocolo.js` real e o .up A: só os setores diferentes são apagados, cancelar/sem .up/leituras diferentes não gravam nada, falha para no primeiro setor e repetir deixa os 17 = fábrica
+  - *Fonte:* `studio/studio.html` (`restaurarFabrica`); teste temporário fora do repositório
+  - *Estado / como validar:* falta conferir na tela e rodar no pedal real, com OK de Gabriel na hora
+- **01/12** · `ORGANIZAÇÃO` · `ferramentas/analise/` ganhou índice (`LEIA-ME.md`: 27 atuais, 40 de uma vez citados só no registro); 27 scripts sem nenhuma citação no repositório foram movidos sem alteração para `analise/rascunhos/`. As cópias antigas do Studio (`studio-v1.html`, `studio-antes-redesign-20261201.html`, `design-studio-20261128-1728.html`) foram para `editor/antigos/`; de lá não abrem funcionando (carregam `protocolo.js` por caminho relativo), o que evita usar por engano uma cópia com botões de gravar firmware. A tabela de situação saiu do README (fica só no CLAUDE.md).
+  - *Fonte:* revisão do repositório em 01/12 (sessão online); citações contadas por nome de arquivo, nome entre crases e `-preScript`/`-postScript` em todo o repositório, inclusive `docs/historico/` e `backup/`
+  - *Estado / como validar:* feito; os 67 scripts da raiz de `analise/` aparecem em exatamente um grupo do índice (conferido por script); `rodar-todos.js --rapido` com o mesmo resultado de antes da mudança
+- **01/12** · `VERIFICADO (nuvem, Linux)` · Testes e ponte portáveis: novo `ferramentas/externas.js` localiza compilador ARM, Java e PowerShell (PC de Gabriel = caminhos de sempre; fora dele, `CUBE_ARM_BIN`/`CUBE_JAVA`/`CUBE_POWERSHELL` ou PATH). Só o compilador 15.3.rel2 é aceito (patches byte a byte iguais aos validados), nunca um `arm-none-eabi-gcc` qualquer do PATH. `rodar-todos.js` marca como PULADA (com o motivo) a suíte sem o programa necessário e avisa que o resultado não vale como teste completo. **Defeito corrigido no `servidor.js`:** sem PowerShell, um pedido ao painel "Firmware do pedal" derrubava o servidor inteiro (erro do `spawn` sem tratamento); agora devolve erro e nada vai ao pedal.
+  - *Fonte:* `rodar-todos.js --rapido` na nuvem (antes: 10 FALHOU; depois: 6 OK, 10 PULADA, 0 FALHOU; o "simulador de áudio x Java" passou a rodar com o `java` do PATH: 10 OK); servidor testado por `curl` sem PowerShell e com `CUBE_POWERSHELL` inexistente (responde erro e continua no ar), e a versão anterior pelo `git stash` (caiu: sem resposta)
+  - *Estado / como validar:* **conferido no PC de Gabriel em 01/12** (item "Testes no PC de Gabriel após a revisão de 01/12", abaixo): `externas.js` acha os caminhos de sempre e `rodar-todos.js` completo deu 17 suítes OK, nenhuma PULADA, 2x
+- **01/12** · `VERIFICADO 2x (pedal falso no navegador)` · Studio, pedido de Gabriel depois da análise do redesign: (1) **recuperação de volta**: faixa "Recuperação" nos painéis do amp e do IR com "Voltar ao amp/IR anterior" (cópia da sessão) e "Gravar arquivo de setor…" (ex.: `antes_….bin`), e "Voltar ao estado da conexão" (presets) no menu, sempre com frase digitada, cópia baixada e releitura 2x; (2) **importar IR pede confirmação** (janela sem frase) antes de gravar; (3) **"Salvar no preset…": a frase `GRAVAR preset X` lista o amp/IR que também vão para a flash**, e é pedida mesmo com o preset igual (antes, nesse caso, amp/IR eram gravados sem frase). Defeito achado pelo teste e corrigido: depois de gravar amp/IR pelo "Salvar no preset…" o painel não era redesenhado (o botão de voltar não aparecia). Correção na análise: o editor técnico (`index.html`, "Modo técnico") já tinha "Gravar arquivo"; e a 1ª janela do "Salvar no preset…" já citava amp/IR em texto.
+  - *Fonte:* `studio/teste-studio-navegador.js` (novo, no `rodar-todos.js`): Chromium do Playwright + pedal falso no Node com o `protocolo.js` real e a flash do backup firmware-original em memória; 2 rodadas com todos OK (cancelar não grava; cada gravação e cada volta conferidas byte a byte; nada abaixo de 0x60000; console sem erros)
+  - *Estado / como validar:* **nada testado no pedal real**; sem Playwright a suíte fica PULADA (código 3). O item 4 da análise (gravações no firmware original x decisão de 29/11) continua para Gabriel decidir
+- **01/12** · `VERIFICADO 2x (PC de Gabriel, Windows, sem o pedal)` · **Testes no PC de Gabriel após a revisão de 01/12** (branch `claude/relaxed-ride-nwyi5f`, topo bba54b2): (1) árvore limpa antes do checkout; (2) `externas.js`: compilador ARM 15.3.rel2, `arm-none-eabi-gcc.exe`, `jdk21\bin\java.exe` e `powershell`, nenhum nulo; (3) `rodar-todos.js` completo, com mutação, 2x: "TODAS AS SUÍTES OK", 17 suítes, 324 verificações, nenhuma PULADA, resumos iguais (fora os tempos; 314 e 317 s); SHA256 do `cube-rom.ps1` (B42E78F9…) e as 416 somas de `backup\` iguais antes, entre e depois; (4) patch de teste gerado de novo numa pasta nova: SHA256 EB0637EA… por `sha256sum` e por `certutil`, `cmp` com `saidas\teste-contador\firmware.up` = 0 bytes diferentes; (5) Studio com o .up A, sem o pedal: abre sem erro no console; engrenagem → "Firmware do pedal" → `teste-contador` → "Ver plano" mostra o plano (setores 0x50000 e 0x49000) e "nada foi enviado"; pedidos só ao servidor local (token, patches, plano); servidor parado, porta 8765 livre; (6) hook: edição trivial passa calada; edição temporária com 31 linhas no AGENTS.md disparou "LIMITE DE DOCUMENTAÇÃO" (limite 30); ambas desfeitas, árvore limpa
+  - *Fonte:* sessão de 01/12 no PC de Gabriel; saídas em `%TEMP%\cube-testes-YXHKyz` e `cube-testes-8NFO89`
+  - *Estado / como validar:* fechado. Observação antiga, não da revisão: a suíte "motor de amp: cópia em JS x motor em C" aparece OK com 0 verificações porque o Smart App Control bloqueia `motor/pc/teste_motor.exe` (rodada sozinha: "PULADO … a conferência JS x C fica pendente"); o `rodar-todos.js` não a conta como PULADA. Os testes foram no topo bba54b2; o commit seguinte da main (b0cdc47, Studio: recuperação e suíte teste-studio-navegador.js) não foi testado no PC
+- **02/12** · `VERIFICADO (offline; simulador; pedal falso)` · **Painel do Twin Reverb (slot 1) + EQ de 4 bandas (`TYPE 2–9`) e `twin-102` offline:** `protocolo.js` ganhou `encodeTwinBytes`/`decodeTwinBytes`, `twinGainToPresetBytes`/`twinGainFromPresetBytes`, `encodeEq4Bytes`/`decodeEq4Bytes`/`eq4NibbleToDb` e `liveExtraWriteRequest` (`0x80CB81..0x80CB83`); `studio.html` ganhou `painelTwin` (slot 1), `controlesEq4` (`TYPE 2–9`, 4 bandas `−12..+12 dB` + seletor do knob `Tone` mantendo `Range/Mix/Comp/Curva`), sincronização de `LIVE[2]` e gravação completa de `16 B`. Suítes `teste-twin-101.js` e `teste-twin-102.js` integradas ao `rodar-todos.js`
+  - *Fonte:* `studio/protocolo.js`, `studio/studio.html`, `studio/testes/teste-gravacao.js`, `firmware-novo/motor/teste-twin-101.js`, `teste-twin-102.js`
+  - *Estado / como validar:* gravação `twin-101`/`twin-102` e `liveExtraWriteRequest` pendentes de teste no pedal real com OK de Gabriel
+- **04/12** · `VERIFICADO (offline: Node DSP/C host gcc + protocolo/simulador/UI em shim DOM)` · **Volume Master no firmware (`twin-103`) e Studio:** `firmware-novo/motor/twin103/` (`master_103.h/.c`, `construir.js`, `projeto.json`) envolve o nó `0x13` (`0x49A5C` → `master_no_13 | 1`) mantendo o nó `0x17` (`twin-102`), com `M_CTRL` em RAM `0x80BF40` (`16 B`, magic `MV01`, `valor` `0..127` em `0x80BF44`, `versao` `0x00010003`) e `M_DSP` em `0x80BF50` (`8 B`), inicialização `valor=127` + `dmb` antes de `magic`, rampa anti-clique (~20 ms) e bypass bit-exato em `127`. `studio/protocolo.js` ganhou `MASTER_CTRL`, `masterRamReadRequest`, `decodeMasterCtrl` e `masterRamWriteRequest` (`1 B` em `0x80BF44`, preservando travas `0x80CB00..0x80CC00` e `0..12`); `simulador.js` ganhou parâmetro opcional `master`; `studio.html` autodetecta `MV01` no `#masterKnob` (LIVE e PRESET sem sujar `#btnSave`, proteção contra polling no arraste, aviso anti-spam se knob físico `< 5` em PRESET e fallback `.mestre` sem `MV01`). `rodar-todos.js` ganhou `teste-master.js` e `teste-twin-103.js` (e blocos `MV01` em `teste-gravacao.js` e `teste-studio-navegador.js`)
+  - *Fonte:* `teste-master.js` (`36 OK`), `teste-twin-103.js --so-dsp` (`8 OK`: float32 em Node + `gcc -DHOST_TEST` com 12 checks C e invariante `dmb`) e `rodar-todos.js --rapido` no Linux (`174 verificações OK`, `14 PULADAS` por falta de `CUBE_ARM_BIN`, `CUBE_POWERSHELL`, `Playwright` e `--rapido`; não vale como teste completo)
+  - *Estado / como validar:* pendente rodar `rodar-todos.js` completo com ARM 15.3.rel2 + PowerShell + Playwright (build ARM/`objdump`/`-fstack-usage`/`-Simulador` do `twin-103` e `teste-studio-navegador.js`) e testar `twin-103` no pedal real com OK de Gabriel
+- **04/12** · `VERIFICADO 2x (offline, Linux, sem ARM/PowerShell)` · **Reorganização modular do `firmware-novo/` não muda o código compilado:** para as 15 fontes das 3 versões (mesma ordem), a parte quente (`T101` e `T102`), `leve_frio.c`, os 3 protótipos e `pc/teste_motor.c`, a árvore de antes (cópia) e a de depois deram **22/22 pares iguais por 2 métodos**: (1) saída do `gcc -E -P` idêntica; (2) assembly do `gcc -S` do host idêntico (fora os comentários de caminho em volta do `asm` inline). Suíte nova `teste-arquitetura.js` (**34 OK**; pega `.c` plantado em `versoes/` e include de `prototipos/` em `sistema/`). `teste_motor.c` compilado aqui (`gcc -std=gnu11`: 20 OK) e `teste-motor-js.js` com essa saída: **8 OK, 0 falhas**. `rodar-todos.js --rapido`: 211 verificações OK, **14 suítes PULADAS** (sem `CUBE_ARM_BIN`, `CUBE_POWERSHELL`, Playwright; mutação por `--rapido`): não vale como teste completo
+  - *Fonte:* `firmware-novo/testes/teste-arquitetura.js`, `ferramentas/testes/rodar-todos.js --rapido`, comparação antes/depois feita só nesta sessão (script no scratchpad, não guardado)
+  - *Estado / como validar:* no PC de Gabriel, rodar `rodar-todos.js` completo. Ele refaz `twin-101`/`twin-102` e compara byte a byte com `saidas/` (o `twin-103` ainda não tem `saidas/`). Depois rodar `node firmware-novo/versoes/twin10{1,2,3}/construir.js` e conferir com `git status` que os `quente_bin.h` e `saidas/twin-10{1,2}/firmware.up` não mudaram (o `relatorio.txt` muda pela data e pela linha nova de `-I`)
+- **04/12** · `VERIFICADO (offline, Linux)` · **Scripts do `firmware-original/` rodam do lugar novo:**
+  - `sistema/base/pilha-estatica.js C50000 pilha/indiretas-nucleo0-motor.json` lê o decompilado em `decompilacao/` e roda até o fim.
+  - `ram-sobras.js 80BC7C 80C000` encontrou TOTAL 0.
+  - `perifericos.py` compila (`py_compile`); não rodou por falta de LLVM.
+  - O teste "simulador × referência Java" usou `dsp/amp/AmpRender.java`: 10 OK.
+  - `teste-arquitetura.js`: 37 OK.
+  - `rodar-todos.js --rapido`: 214 verificações OK, 14 suítes PULADAS (sem ARM, PowerShell e Playwright): não vale como teste completo.
+  - Scripts Ghidra não testados aqui: falta Ghidra.
+  - *Fonte:* rodadas desta sessão
+  - *Estado / como validar:*
+    - no PC de Gabriel, rodar `rodar-todos.js` completo; ele inclui `teste-patch-motor.js`, que chama `ORIGINAL_BASE/pilha-estatica.js`;
+    - na próxima vez que usar o Ghidra, passar `-scriptPath` com `sistema\base` e `decompilacao`

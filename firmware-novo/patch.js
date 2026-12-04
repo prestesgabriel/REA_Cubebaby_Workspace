@@ -3,6 +3,8 @@
 //
 // projeto.json: { "nome": "...", "fontes": ["a.c", ...], "base": "0xC50000",
 //                 "ganchos": { "no17": "simbolo", "no13": "simbolo" } }   (ganchos opcionais)
+// Caminhos de "fontes" e "incluir" são relativos ao projeto.json. "incluir" (opcional): pastas passadas ao gcc com -I, para os
+// .c de dsp/ e sistema/ acharem um cabeçalho gerado pela versão (ex.: quente_bin.h em versoes/twin101/). Não muda o código gerado.
 //
 // O que faz:
 //  1. confere o .up A de fábrica (SHA256) e o próprio projeto;
@@ -65,6 +67,12 @@ function gerar(projetoPath, saida, upPath) {
   if (!(base >= AREA_LIVRE[0] && base < AREA_LIVRE[1] && base % 4 === 0)) falhar('base ' + proj.base + ' fora da área livre ' + hex(AREA_LIVRE[0]) + '-' + hex(AREA_LIVRE[1] - 1) + ' ou desalinhada.');
   if (!Array.isArray(proj.fontes) || !proj.fontes.length) falhar('projeto sem fontes.');
   const ganchos = proj.ganchos || {}; for (const k of Object.keys(ganchos)) if (!GANCHOS[k]) falhar('gancho desconhecido: ' + k + ' (permitidos: ' + Object.keys(GANCHOS).join(', ') + ').');
+  let incluir = [];
+  if (proj.incluir !== undefined) {
+    if (!Array.isArray(proj.incluir) || proj.incluir.some((d) => typeof d !== 'string')) falhar('"incluir" deve ser uma lista de pastas.');
+    incluir = proj.incluir.map((d) => path.resolve(dirProj, d));
+    for (const d of incluir) if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) falhar('pasta de "incluir" não existe: ' + d + '.');
+  }
   // opções: FPU e RAM do projeto
   let opcoes = [...OPCOES_GCC];
   if (proj.fpu === true) opcoes = [...opcoes.filter((o) => o !== '-mfloat-abi=soft'), ...OPCOES_FPU];
@@ -78,7 +86,7 @@ function gerar(projetoPath, saida, upPath) {
   }
   // 2. compilar e ligar (numa pasta temporária dentro da saída)
   const obj = path.join(saida, 'obj'); fs.mkdirSync(obj, { recursive: true });
-  const objs = proj.fontes.map((f, i) => { const o = path.join(obj, i + '_' + path.basename(f).replace(/\.c$/, '.o')); ferramenta('gcc', [...opcoes, '-c', path.join(dirProj, f), '-o', o]); return o; });
+  const objs = proj.fontes.map((f, i) => { const o = path.join(obj, i + '_' + path.basename(f).replace(/\.c$/, '.o')); ferramenta('gcc', [...opcoes, ...incluir.map((d) => '-I' + d), '-c', path.join(dirProj, f), '-o', o]); return o; });
   const elf = path.join(obj, 'firmware.elf');
   ferramenta('ld', ['-Ttext=' + hex(base), '--no-undefined', '-e', '0', '-o', elf, ...objs]);
   // 3. só código e constantes (nada em RAM)
@@ -131,6 +139,7 @@ function gerar(projetoPath, saida, upPath) {
     'Setores de flash a gravar (' + setores.length + '):', ...linhasSet,
     'RAM do código: ' + (ram ? hex(ram.ini) + ' a ' + hex(ram.ini + ram.tam - 1) + ' (' + ram.tam + ' B)' : 'nenhuma'),
     'Opções do gcc: ' + opcoes.join(' '),
+    ...(incluir.length ? ['Pastas de include (-I): ' + incluir.map((d) => path.relative(dirProj, d) || '.').join(', ')] : []),
   ].join('\r\n') + '\r\n';
   fs.writeFileSync(path.join(saida, 'relatorio.txt'), rel);
   return { rel, novo, setores, simbolos, codigo };

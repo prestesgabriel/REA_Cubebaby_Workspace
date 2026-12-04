@@ -19,7 +19,7 @@ const REGRAS = [
   { nome: 'regra de pasta (<pasta>/AGENTS.md)', casa: (r) => r.endsWith('/AGENTS.md'), linhas: 40, caracteres: 4000,
     fonte: 'projeto: regras entram no contexto quando a pasta é usada; devem ser lembretes curtos que apontam para docs/' },
   { nome: 'central do registro (docs/FINDINGS.md)', casa: (r) => r === 'docs/FINDINGS.md', linhas: 80, caracteres: 12000,
-    fonte: 'projeto: a central só tem regras e índice; descobertas vão para docs/referencia/descobertas/' },
+    fonte: 'projeto: a central só tem regras e índice; descobertas vão para docs/descobertas/' },
   { nome: 'MEMORY.md (índice da memória)', casa: (r) => r === 'memoria/MEMORY.md', linhas: 200, caracteres: 25000,
     fonte: 'Anthropic: só as primeiras 200 linhas ou 25 KB do MEMORY.md são carregadas' },
   { nome: 'arquivo de memória do Claude', casa: (r) => r.startsWith('memoria/'), linhas: 300, caracteres: 40000,
@@ -54,7 +54,7 @@ function todos() {
   if (!process.argv.includes('--so-projeto') && fs.existsSync(MEMORIA)) for (const f of fs.readdirSync(MEMORIA)) if (f.toLowerCase().endsWith('.md')) lista.push(path.join(MEMORIA, f));
   return lista;
 }
-const msg = (c) => `${c.r}: ${c.problemas.join('; ')}. Regra: ${c.regra.nome} (${c.regra.fonte}). Dividir o conteúdo por assunto em docs/referencia/ e deixar aqui só o essencial e o apontador.`;
+const msg = (c) => `${c.r}: ${c.problemas.join('; ')}. Regra: ${c.regra.nome} (${c.regra.fonte}). Dividir o conteúdo por assunto em docs/ da área (ou docs/descobertas/) e deixar aqui só o essencial e o apontador.`;
 
 const args = process.argv.slice(2);
 if (args[0] === '--hook') {

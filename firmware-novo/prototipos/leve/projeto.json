@@ -1,0 +1,6 @@
+{
+  "nome": "motor Twin LEVE (48 kHz, sem sobreamostragem): parte fria na flash 0x50000, sem gancho e sem RAM própria; a parte quente vai na RAM pelo cube-twin-ram.ps1",
+  "fontes": ["../../dsp/amp/leve_frio.c", "../../dsp/amp/motor.c", "../../dsp/amp/perfil_twin.c"],
+  "base": "0xC50000",
+  "fpu": true
+}

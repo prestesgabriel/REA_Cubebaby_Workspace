@@ -1,6 +1,6 @@
 # Plano do firmware novo: lacunas, etapas, testes e recursos
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `AGENTS.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `AGENTS.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
 
 ## Ajustes no firmware atual (congelados em 2026-11-29)
 
@@ -25,7 +25,7 @@
 | L6 | Núcleo exato | **RESOLVIDA (30/11, 2x pedal)** | `CPUID 0x410FC241` = **ARM Cortex-M4 r0p1**; `MVFR0/1 = 0x10110021 / 0x11000011` = **FPv4-SP** (precisão simples, divisão, raiz, FMA; **sem double**); `CPACR = 0x00F00000` (FPU ligada). Opções `-mcpu=cortex-m4 -mfpu=fpv4-sp-d16` confirmadas |
 | L7 | 2º núcleo (efeitos) | **RESOLVIDA (30/11, 3 métodos)** | Existe; roda nó `0x13` (efeitos) em laço próprio, sem FreeRTOS, pilha de 1 KB; nó `0x17` (amp) roda no núcleo 0. Ver `cpu-e-ram.md` |
 | L8 | Folga de CPU | **MEDIDA** | Fábrica (amp): 59% em 28/11 (com ruído de `0x800168` = `xNextTaskUnblockTime`). **Twin leve (01/12, `xTickCount = 0x801528`): média 934 µs = 35,0% CPU (~65% livre) em 93.188 blocos.** Medir após cada recurso |
-| L9 | RAM livre para estado novo | **~2,8 KB comprovados** | `0x80BC7C–0x80C000` (900 B) e `0x8358A4–0x836000` (1.884 B; 30/11, pedal com todos os efeitos ligados: zerada em 2 leituras, escrita e releitura 2x em 3 pontos, zeros devolvidos, `cube-ram-sonda.ps1`). **Não usar:** `0x833E14–0x834214` (pilha do 2º núcleo) e `0x805DA8–0x806000` (reseta o pedal em 30/11; retirada do `patch.js`) |
+| L9 | RAM livre para estado novo | **~2,8 KB comprovados** | `0x80BC7C–0x80C000` (900 B) e `0x8358A4–0x836000` (1.884 B; 30/11, pedal com todos os efeitos ligados: zerada em 2 leituras, escrita e releitura 2x em 3 pontos, zeros devolvidos, `legado/cube-ram-sonda.ps1`). **Não usar:** `0x833E14–0x834214` (pilha do 2º núcleo) e `0x805DA8–0x806000` (reseta o pedal em 30/11; retirada do `patch.js`) |
 | L10 | Pilha e contexto do áudio | **RESOLVIDA no código (30/11)** | Amp = FreeRTOS "karaoke" (prioridade 9, pilha 1 KB, ~564 B nunca usados); efeitos = núcleo 1 (pilha 1 KB, 188 B usados); FPU preservada (`PendSV` da ROM). Pior caso estático: áudio 192 B, tarefa inteira 472 B, núcleo 1 312 B c/ interrupção; sobram ~624 B. Regra: gancho do amp ≤ ~256 B, sem recursão, parâmetros atômicos 32 bits. Reavaliado com tudo ligado (30/11): 460 B e 188 B |
 | L11 | Bytes 13–15 dos presets | **Baixa prioridade** | O firmware grava os 48 B inteiros (`FUN_0083180c`, `0x30 B`). Como o Studio é a ferramenta, o CubeSuite fica fora |
 | L12 | Testes automatizados | **FEITO (2026-11-29)** | Pedido de Gabriel ("sem ensaio no pedal, testes automatizados igual um dev sênior"). Limite: simulador imita protocolo e flash NOR, não o chip; no hardware, só área de código provada (30/11) |

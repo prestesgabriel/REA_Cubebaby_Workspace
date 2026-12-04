@@ -12,11 +12,12 @@ const UP = fs.readFileSync(achar(require('../caminhos.js').FABRICA, 'cubebaby_A_
 const BASE_DIR = 'rom-modo-c-studio-20261129-183939';
 const BASE = fs.readFileSync(path.join(RAIZ, 'backup', BASE_DIR, 'flash_0x00000-0x80000_leitura1.bin'));
 const IMG = path.join(tmp, 'pedal.bin'); fs.writeFileSync(IMG, BASE);
-const PATCH = path.join(RAIZ, 'firmware-novo', 'saidas', 'teste-contador');
+const PATCHES_DIR = path.join(RAIZ, 'firmware-novo', 'prototipos', 'saidas');
+const PATCH = path.join(PATCHES_DIR, 'teste-contador');
 const FW = fs.readFileSync(path.join(PATCH, 'firmware.up')); const SHA8 = crypto.createHash('sha256').update(FW).digest('hex').slice(0, 8).toUpperCase();
 const PORTA = 8798, B = 'http://127.0.0.1:' + PORTA;
 const GRAV = path.join(RAIZ, 'backup', 'gravacoes'); const listaBackups = () => fs.readdirSync(GRAV).concat(fs.readdirSync(path.join(RAIZ, 'backup'))).sort().join('|'); const backupsAntes = listaBackups();
-const srv = spawn(process.execPath, [path.join(RAIZ, 'studio', 'servidor.js'), '', String(PORTA)], { env: { ...process.env, CUBE_ROM_SIMULADOR: IMG }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn(process.execPath, [path.join(RAIZ, 'studio', 'servidor.js'), '', String(PORTA)], { env: { ...process.env, CUBE_ROM_SIMULADOR: IMG, CUBE_PATCHES_DIR: PATCHES_DIR }, stdio: ['ignore', 'pipe', 'pipe'] });
 let saidaSrv = ''; srv.stdout.on('data', (d) => saidaSrv += d);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {

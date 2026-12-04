@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync, spawn } = require('child_process');
 const RAIZ = path.resolve(__dirname, '..', '..'), F = path.join(RAIZ, 'ferramentas'), NODE = process.execPath;
 const achar = (d, nome) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const x = achar(p, nome); if (x) return x; } else if (e.name === nome) return p; } return null; };
-const CAM = require('../caminhos.js'), ST = CAM.STUDIO, STT = path.join(ST, 'testes'), FN = CAM.FIRMWARE_NOVO; // studio/, studio/testes/ e firmware-novo/ (ver caminhos.js)
+const CAM = require('../caminhos.js'), ST = CAM.STUDIO, STT = path.join(ST, 'testes'), FN = CAM.FIRMWARE_NOVO, FNT = CAM.TESTES_FN; // studio/, studio/testes/, firmware-novo/ e firmware-novo/testes/
 const UP = achar(CAM.FABRICA, 'cubebaby_A_20220706.up');
 const externas = require('../externas.js'); // programas externos: PC de Gabriel ou variáveis CUBE_* (ver o arquivo)
 const JAVA = externas.java();
@@ -19,21 +19,22 @@ const suites = [
   ['ajuste fino de efeitos', [path.join(STT, 'teste-fino.js')]],
   ['Studio no navegador com pedal falso: recuperação, importar IR, salvar no preset', [path.join(STT, 'teste-studio-navegador.js'), UP, t('studio-navegador')]],
   ['simulador de áudio x referência Java', JAVA ? [path.join(STT, 'teste-simulador.js'), UP, JAVA, t('simulador')] : null],
-  ['ferramenta de patch (patch.js) e recusas', [path.join(FN, 'teste-patch.js'), t('patch')]],
-  ['gerar o patch de teste', [path.join(FN, 'patch.js'), path.join(FN, 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
-  ['gravar-patch: plano e recusas', [path.join(FN, 'teste-gravar-patch.js'), PATCH_TESTE, t('gravar-patch')]],
-  ['restaurar-fabrica: plano e recusas', [path.join(FN, 'teste-restaurar.js')]],
+  ['firmware novo: arquitetura modular (dsp/, sistema/, versoes/ só receitas, protótipos fora da produção)', [path.join(FNT, 'teste-arquitetura.js')]],
+  ['ferramenta de patch (patch.js) e recusas', [path.join(FNT, 'teste-patch.js'), t('patch')]],
+  ['gerar o patch de teste', [path.join(FN, 'patch.js'), path.join(FNT, 'teste-compilador', 'projeto.json'), PATCH_TESTE]],
+  ['gravar-patch: plano e recusas', [path.join(FNT, 'teste-gravar-patch.js'), PATCH_TESTE, t('gravar-patch')]],
+  ['restaurar-fabrica: plano e recusas', [path.join(FNT, 'teste-restaurar.js')]],
   ['ponte do Studio: acesso, nomes e frases (servidor real, sem pedal)', 'ponte'],
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
-  ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(FN, 'motor', 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
-  ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(FN, 'motor', 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
-  ['Twin 1.0.1 permanente: RAM auto-carregada, pilha <= 256 B, gravar-patch e simulador', [path.join(FN, 'motor', 'teste-twin-101.js'), path.join(TMP, 'twin-101')]],
-  ['Twin 1.0.2 permanente (Twin + EQ 4 bandas): pilha, DSP float32 e simulador', [path.join(FN, 'motor', 'teste-twin-102.js'), path.join(TMP, 'twin-102')]],
+  ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(FNT, 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
+  ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(FNT, 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
+  ['Twin 1.0.1 permanente: RAM auto-carregada, pilha <= 256 B, gravar-patch e simulador', [path.join(FNT, 'teste-twin-101.js'), path.join(TMP, 'twin-101')]],
+  ['Twin 1.0.2 permanente (Twin + EQ 4 bandas): pilha, DSP float32 e simulador', [path.join(FNT, 'teste-twin-102.js'), path.join(TMP, 'twin-102')]],
   ['Studio: master (protocolo, simulador, UI)', [path.join(STT, 'teste-master.js')]],
-  ['Twin 1.0.3 (DSP/C)', [path.join(FN, 'motor', 'teste-twin-103.js'), '--so-dsp']],
-  ['Twin 1.0.3 permanente (Twin + EQ4 + Master): pilha, objdump e simulador', [path.join(FN, 'motor', 'teste-twin-103.js'), path.join(TMP, 'twin-103')]],
-  ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FN, 'motor', 'teste-motor-js.js')]],
+  ['Twin 1.0.3 (DSP/C)', [path.join(FNT, 'teste-twin-103.js'), '--so-dsp']],
+  ['Twin 1.0.3 permanente (Twin + EQ4 + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-twin-103.js'), path.join(TMP, 'twin-103')]],
+  ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FNT, 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],
@@ -48,7 +49,7 @@ function faltando(nome) {
 }
 function contar(saida) { const okN = (saida.match(/^OK\b/gm) || []).length; const m = saida.match(/(\d+) OK, (\d+) falhas/); return m ? +m[1] : okN; }
 async function ponte() {
-  const srv = spawn(NODE, [path.join(ST, 'servidor.js'), '', '8799'], { stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
+  const srv = spawn(NODE, [path.join(ST, 'servidor.js'), '', '8799'], { env: { ...process.env, CUBE_PATCHES_DIR: path.join(CAM.PROTOTIPOS, 'saidas') }, stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
   for (let i = 0; i < 50 && !/localhost/.test(s); i++) await new Promise((r) => setTimeout(r, 100));
   const r = spawnSync(NODE, [path.join(STT, 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
 }

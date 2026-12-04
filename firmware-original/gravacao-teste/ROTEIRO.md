@@ -21,11 +21,11 @@ Simulação (sem enviar), 2x cada arquivo: 1 apagar + 64 gravar; quadros conferi
 ## Passo a passo (só com OK explícito de Gabriel, na hora)
 1. **Referência de som (Gabriel):** pedal em LIVE, volume baixo, tocar passando pelas posições do seletor de amp e anotar o som da posição do amp 3 (SUPOSIÇÃO: 4ª posição, se a 1ª for o amp 0).
 2. **Gravar o teste** (o script lê o setor 2x e guarda backup antes, apaga, grava, relê 2x):
-   `powershell -ExecutionPolicy Bypass -File ferramentas\cube-write-sector.ps1 -Kind amp -N 3 -File firmware-original\gravacao-teste\amp3_teste_menos12dB.bin -Send -Confirm "GRAVAR amp 3"`
+   `powershell -ExecutionPolicy Bypass -File ferramentas\legado\cube-write-sector.ps1 -Kind amp -N 3 -File firmware-original\gravacao-teste\amp3_teste_menos12dB.bin -Send -Confirm "GRAVAR amp 3"`
    Só segue se sair "GRAVADO E CONFERIDO".
 3. **Ouvir (Gabriel):** girar o seletor para outro amp e voltar ao amp 3 (força recarregar); o amp 3 deve soar ~12 dB mais baixo, com o mesmo timbre. Os outros amps devem soar iguais.
 4. **Restaurar:**
-   `powershell -ExecutionPolicy Bypass -File ferramentas\cube-write-sector.ps1 -Kind amp -N 3 -File firmware-original\gravacao-teste\amp3_original.bin -Send -Confirm "GRAVAR amp 3"`
+   `powershell -ExecutionPolicy Bypass -File ferramentas\legado\cube-write-sector.ps1 -Kind amp -N 3 -File firmware-original\gravacao-teste\amp3_original.bin -Send -Confirm "GRAVAR amp 3"`
    Só segue se sair "GRAVADO E CONFERIDO".
 5. **Conferência final (só leitura):** ler a área de dados `0x60000-0x80000` 2x e comparar com o dump de referência `backup\flash-dump-20261128-080038`: esperado 0 bytes diferentes nos amps e IRs (o setor de sistema `0x7D000` e o log de presets podem mudar sozinhos).
 6. Ouvir o amp 3 de novo (girar o seletor e voltar): deve voltar ao som original.

@@ -1,6 +1,6 @@
 # Cube Baby Studio, UpTool, cube-write-sector e Fase 4
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca em `docs/referencia/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
 
 ## Cube Baby Studio e ferramentas
 
@@ -55,12 +55,12 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - Salvar preset e ao vivo também validados no pedal (2026-11-28: Gabriel ouviu o ajuste ao vivo na hora; o registro salvo no setor 0x72000 foi conferido).
 
 ### UpTool.java (offline)
-- `firmware-original\analise\UpTool.java` (rodar com o JDK: `java UpTool.java <comando>`): `info` (cabeçalho, CRC-16 do corpo), `extrair` (setor de 4 KB de amp 0-8 ou IR 0-7), `inserir` (troca o setor e recalcula o CRC em 0x14; grava em arquivo NOVO), `autoteste`.
+- `firmware-original\sistema\comunicacao\UpTool.java` (rodar com o JDK: `java UpTool.java <comando>`): `info` (cabeçalho, CRC-16 do corpo), `extrair` (setor de 4 KB de amp 0-8 ou IR 0-7), `inserir` (troca o setor e recalcula o CRC em 0x14; grava em arquivo NOVO), `autoteste`.
 - Travas: só setores de amp (flash 0x60000-0x68FFF) e IR (0x69000-0x70FFF); nunca altera código, cabeçalho (exceto o CRC), presets nem sistema; recusa sobrescrever arquivos; confere que nada mudou fora do setor.
 - [VERIFICADO 2x] `info` no .up: CRC gravado 0xACDE = calculado. `autoteste` 2x: extrair+reinserir os 17 setores sem mudança = arquivo IDÊNTICO (SHA-256 d99a9bc4…). Teste de alteração (cópia temporária fora do projeto, apagada): 1 byte do amp 7 mudado => só esse byte + 2 do CRC diferentes; o `info` do arquivo novo confere o CRC.
 
 ### cube-write-sector.ps1 (setor de amp/IR por SysEx)
-- `ferramentas\cube-write-sector.ps1 -Kind amp|ir -N <n> -File <setor_4096B.bin>`: **padrão = só mostrar** (não abre a porta MIDI). Para gravar: `-Send -Confirm "GRAVAR amp 7"` (texto exato), só com OK de Gabriel.
+- `ferramentas\legado\cube-write-sector.ps1 -Kind amp|ir -N <n> -File <setor_4096B.bin>`: **padrão = só mostrar** (não abre a porta MIDI). Para gravar: `-Send -Confirm "GRAVAR amp 7"` (texto exato), só com OK de Gabriel.
 - Fluxo com -Send: lê o setor atual 2x (precisam ser iguais) e salva `backup\gravacoes\<data>_<tipo><n>\antes.bin`; se já for igual ao arquivo, não grava; apaga (espera até 30 s); grava em blocos de 64 B (espera ACK 0 em cada); relê 2x e só declara sucesso se as duas releituras forem iguais ao arquivo; senão mostra o comando para restaurar com `antes.bin`.
 - Travas: só amp 0-8 (0x60000-0x68FFF) e IR 0-7 (0x69000-0x70FFF); recusa endereço fora de 0x60000-0x7FFFF em qualquer quadro; setor precisa ter 4096 B; confirmação exata antes de abrir a porta.
 - Risco conhecido: se a gravação for interrompida entre apagar e gravar, o setor daquele amp fica vazio (o código do pedal não é tocado); recupera regravando `antes.bin`. Ainda não se sabe como o pedal se comporta com um amp vazio.

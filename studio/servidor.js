@@ -19,7 +19,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const CAM = require('../ferramentas/caminhos.js'); // pastas do projeto (studio/, ferramentas/, firmware-novo/, backup/)
 const RAIZ = CAM.RAIZ;
 const CUBE_ROM = CAM.CUBE_ROM;
-const PATCHES = path.join(CAM.FIRMWARE_NOVO, 'saidas');
+const PATCHES = process.env.CUBE_PATCHES_DIR ? path.resolve(process.env.CUBE_PATCHES_DIR) : path.join(CAM.FIRMWARE_NOVO, 'saidas');
 const TOKEN = crypto.randomBytes(16).toString('hex');
 const ORIGENS = new Set(['http://localhost:' + port, 'http://127.0.0.1:' + port]);
 // Testes automatizados: com a variável CUBE_ROM_SIMULADOR = imagem de 512 KB, toda chamada usa o pedal SIMULADO

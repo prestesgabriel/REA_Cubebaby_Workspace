@@ -61,7 +61,7 @@ ok(rodar(imagem(), ['-Acao', 'info']).saida.includes('SIMULADOR'), 'simulador at
   ok(codigoFab(d) && d[0x65000] === (BASE[0x65000] ^ 0xFF), 'restaurar código não toca a área de dados (amp 5 alterado continua alterado)'); }
 
 // patch de teste
-const PATCH = path.join(tmp, 'patch'); execFileSync(process.execPath, [path.join(RAIZ, 'firmware-novo', 'patch.js'), path.join(RAIZ, 'firmware-novo', 'teste-compilador', 'projeto.json'), PATCH], { stdio: 'ignore' });
+const PATCH = path.join(tmp, 'patch'); execFileSync(process.execPath, [path.join(RAIZ, 'firmware-novo', 'patch.js'), path.join(RAIZ, 'firmware-novo', 'testes', 'teste-compilador', 'projeto.json'), PATCH], { stdio: 'ignore' });
 const FW = fs.readFileSync(path.join(PATCH, 'firmware.up')); const FRASE = 'GRAVAR PATCH ' + sha(FW).slice(0, 8).toUpperCase();
 const GP = ['-Acao', 'gravar-patch', '-Pasta', PATCH, '-Confirmar', FRASE];
 const comPatch = (b) => b.subarray(0, 0x60000).equals(FW.subarray(0x100, 0x60100));
