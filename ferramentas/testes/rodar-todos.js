@@ -34,6 +34,7 @@ const suites = [
   ['Studio: master (protocolo, simulador, UI)', [path.join(STT, 'teste-master.js')]],
   ['Twin 1.0.3 (DSP/C)', [path.join(FNT, 'teste-twin-103.js'), '--so-dsp']],
   ['Twin 1.0.3 permanente (Twin + EQ4 + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-twin-103.js'), path.join(TMP, 'twin-103')]],
+  ['Twin 1.0.4 (Master por preset nos slots 2-9): DSP C no host e codificação', [path.join(FNT, 'teste-eq4-master.js')]],
   ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FNT, 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],

@@ -29,7 +29,7 @@ conf(fs.existsSync(path.join(CAM.DECOMPILACAO, 'decompilado-v6-nomeado-20261128.
 
 // 2. versoes/ só com receitas
 const versoes = fs.readdirSync(VERSOES, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-conf(versoes.join(',') === 'twin101,twin102,twin103', 'versões: ' + versoes.join(', '));
+conf(versoes.join(',') === 'twin101,twin102,twin103,twin104', 'versões: ' + versoes.join(', '));
 const cVersoes = listar(VERSOES, (p) => /\.c$/.test(p));
 conf(cVersoes.length === 0, 'nenhum .c em versoes/ (fora obj/)' + (cVersoes.length ? ': ' + cVersoes.map(rel).join(', ') : ''));
 const hVersoes = listar(VERSOES, (p) => /\.h$/.test(p)).filter((p) => path.basename(p) !== 'quente_bin.h');
@@ -66,6 +66,7 @@ conf(!fs.existsSync(path.join(CAM.DSP_AMP, 'quente_bin.h')) && !fs.existsSync(pa
 // 4. twin-103 usa a mesma parte quente do twin-102 (MARCA T102): mesmas palavras nos dois quente_bin.h
 const palavras = (v) => (fs.readFileSync(path.join(VERSOES, v, 'quente_bin.h'), 'utf8').match(/QUENTE_BIN\[\d+\]\s*=\s*\{([\s\S]*?)\};/) || [, ''])[1].replace(/\s+/g, '');
 conf(palavras('twin102').length > 0 && palavras('twin102') === palavras('twin103'), 'twin103/quente_bin.h = twin102/quente_bin.h (mesmo QUENTE_BIN)');
+conf(palavras('twin103') === palavras('twin104'), 'twin104/quente_bin.h = twin103/quente_bin.h (mesmo QUENTE_BIN)');
 conf(palavras('twin101') !== palavras('twin102'), 'twin101/quente_bin.h difere (MARCA T101)');
 
 // 5. protótipos (regressão) ainda resolvem os includes, agora apontando para dsp/amp/

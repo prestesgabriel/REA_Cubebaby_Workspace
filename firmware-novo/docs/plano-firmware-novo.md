@@ -87,7 +87,7 @@ Comando único: `node ferramentas\testes\rodar-todos.js` (`--rapido` pula a muta
 
 | # | Recurso | Situação | Detalhes, restrições e desenho técnico |
 |---|---|---|---|
-| 1 | **Motor Twin (slot 1) + EQ 4 bandas (slots 2–9)** | **Pronto offline (02/12)** | Twin (Gain/Bass/Mid/Treble/Presence/Master; `motor-amp.md`, `roteiro-twin-leve.md`) + EQ 4 bandas (Bass/Middle/Treble/Presence no lugar do tone nos amps 2–9, ~40% CPU livres; `twin-102` + Studio em `eq-4-bandas.md`). Dividem byte do tone e bytes `13–15` do preset (01/12): slot 1 = Twin, slots 2–9 = EQ |
+| 1 | **Motor Twin (slot 1) + EQ 4 bandas (slots 2–9)** | **Pronto offline (02/12)** | Twin (Gain/Bass/Mid/Treble/Presence/Master; `motor-amp.md`, `roteiro-twin-leve.md`) + EQ 4 bandas (Bass/Middle/Treble/Presence no lugar do tone nos amps 2–9, ~40% CPU livres; `twin-102` + Studio em `eq-4-bandas.md`). Dividem byte do tone e bytes `13–15` do preset (01/12): slot 1 = Twin, slots 2–9 = EQ. **05/12:** `twin-104` soma Master por preset nos slots 2–9 (`eq-4-bandas.md` §6; pronto offline); perfis próprios por amp ficam para depois |
 | 2 | **Volume master pelo editor** | **Pronto offline no DSP/Studio (04/12, `twin-103`)** | RAM `0x80BF40` (`MV01`, `16 B`) + gancho nó `0x13` (`master_no_13`) com rampa anti-clique (~20 ms) e bypass bit-exato em `127`; `#masterKnob` no Studio autodetecta `MV01` (`LIVE`+`PRESET`). Ver `volume-master.md`. Falta build ARM/`-Simulador` e gravar/ouvir no pedal |
 | 3 | **Rampas anti-clique** | Pendente | Ao ligar/desligar efeitos, portadas do firmware B |
 | 4 | **Distorção assimétrica nos amps** | Pendente | Substituir/ajustar curva espelhada atual |

@@ -44,3 +44,10 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
 
 ## 5. Studio (implementado offline em `02/12`)
 - `protocolo.js` (`EQ4_BANDAS`, `encodeEq4Bytes`, `decodeEq4Bytes`, `eq4NibbleToDb`) + `studio.html` (`controlesEq4` compartilhando `editarExtraAmp` com `painelTwin`): em `TYPE 2..9`, troca `Tone` por **Bass, Middle, Treble, Presence** (`−12..+12 dB`) + seletor `Knob Tone no pedal` (`0..3`), mantendo `Range/Mix/Comp/Curva`; grava `bytes 13..15` via `liveExtraWriteRequest` e nos `16 B` do preset. Próximo: medir CPU e ouvir no pedal com OK de Gabriel.
+
+## 6. Master por preset nos slots 2–9 (`twin-104`, 05/12) [VERIFICADO offline]
+- Decisão de Gabriel (05/12): os amps de fábrica mantêm o som original e ganham os seis controles pela rota leve; perfis próprios por amp ficam para depois. Código novo em `dsp/amp/eq4_104.c`, `twin104.h` e `sistema/base/gancho_104.c` (receita `versoes/twin104/`); `twin-102` e `twin-103` não mudaram.
+- **Bytes 13–15:** bits `16..19` = Master (`0` = não configurado = neutro, como nos presets do 1.0.2; `1..15` = índice `0..14`, `7 = 0 dB`, `±16 dB`, passo `16/7 ≈ 2,3 dB`; o Studio mostra `0..10`, com `5` neutro). Bits `20..22` agora aceitam `4` = o knob Tone controla o Master.
+- **DSP:** ganho depois do EQ com rampa linear por bloco e suavização `0,875`; joelho suave acima de `0,9` no lugar do corte seco. Estado `eq4m_t` (`204 B`) na mesma união de `0x8358A8` (cabe antes do código quente).
+- **Limites:** Presence segue shelf de 4,5 kHz (a realimentação do power amp exige perfil completo). O Gain dos amps de fábrica segue de `0..7` (`byte 1`). O Volume Master global (`twin-103`, `0x80BF40`) continua separado e multiplica depois de tudo.
+- **Pendente:** build ARM, pilha estática do caminho EQ4 (`<= 256 B`), suíte completa com `-Simulador`, gravar e ouvir no pedal. Teste: `testes/teste-eq4-master.js`.
