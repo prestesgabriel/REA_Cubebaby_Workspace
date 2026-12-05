@@ -145,3 +145,6 @@
   - *Estado / como validar:*
     - no PC de Gabriel, rodar `rodar-todos.js` completo; ele inclui `teste-patch-motor.js`, que chama `ORIGINAL_BASE/pilha-estatica.js`;
     - na próxima vez que usar o Ghidra, passar `-scriptPath` com `sistema\base` e `decompilacao`
+- **05/12** · `VERIFICADO (offline: Studio no navegador com pedal falso)` · **Defeito corrigido no Studio:** ao trocar de TYPE entre o slot 1 (Twin) e os slots 2–9 (EQ 4 bandas + Master), o Studio mantinha os bytes 13–15 do outro amp, e o EQ nascia com os valores do Twin (Bass 9, Master do Twin lido como Master do EQ etc.). Agora `setP('type')` zera os bytes 13–15 ao cruzar essa fronteira (e envia o zero ao pedal em LIVE pela mesma `liveExtraWriteRequest`, já existente); trocar entre TYPE 2–9 mantém o EQ. Era também a causa de 2 das 3 falhas de `teste-studio-navegador.js` neste ambiente; a 3ª era a fonte externa do Google, que não carrega sem internet (o teste agora a ignora)
+  - *Fonte:* `studio/studio.html` (`setP`), `studio/testes/teste-studio-navegador.js` (3 verificações novas: zerar ao trocar de TYPE, Master por preset em LIVE e no registro da flash)
+  - *Estado / como validar:* navegador: todos OK (inclusive o Master por preset do `twin-104`); a escrita automática dos bytes 13–15 ao trocar de TYPE ainda não foi vista no pedal real (mesmo pedido já usado ao editar o Twin/EQ)

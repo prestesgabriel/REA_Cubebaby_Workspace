@@ -52,7 +52,7 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
   await new Promise((s) => srv.listen(0, '127.0.0.1', s)); const porta = srv.address().port;
   let navegador; try { navegador = await chromium.launch(); } catch (e) { console.log('PULADA: Chromium não abriu (' + e.message.split('\n')[0] + ')'); srv.close(); process.exit(3); }
   const pg = await navegador.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); const erros = [];
-  pg.on('pageerror', (e) => erros.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  pg.on('pageerror', (e) => erros.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(m.location().url || '')) erros.push(m.text()); }); /* a fonte externa não carrega sem internet: não é erro do Studio */
   await pg.exposeFunction('pedalFalso', (bytes) => pedal(bytes));
   await pg.addInitScript(() => {
     const entrada = { id: 'in', name: 'USB-Midi falso', onmidimessage: null }, saida = { id: 'out', name: 'USB-Midi falso',
@@ -105,6 +105,8 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     // ---- (3) salvar no preset com amp alterado (TYPE 2..9 = setor original): a frase cobre o amp ----
     await pg.getByText('AMP / Drive', { exact: true }).click();
     await pg.evaluate(() => { window.__studio.setP('type', 1); window.__studio.render(); }); await esperarLivre();
+    conf([13, 14, 15].every((o) => !(ram.get(ramAddr(P.ESTADO.live + o)) || 0)),
+      '(5) trocar do TYPE 1 (Twin) para o TYPE 2 zera os bytes 13-15 do LIVE (o EQ não herda o ajuste do Twin)');
     const tipo = await pg.evaluate(() => window.__studio.cur().type), aAmp = 0x60000 + tipo * 0x1000, ampOriginal = setor(aAmp);
     await pg.evaluate((t) => { const s = window.__studio, ed = s.ampEd[t]; ed.v.nivel = (ed.v.nivel || 0) - 6; s.marcarAmpRam(t); }, tipo);
     await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
@@ -177,13 +179,18 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     const eqRam = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
     conf(eqRam.ativo && eqRam.mid4 === 8 && eqRam.banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8,
       '(5) LIVE TYPE 2 grava EQ4 bytes 13-15 na RAM (Middle=+1.7dB, Tone=Middle) e sincroniza LIVE[2]');
+    const mstEq = pg.locator('#editor .dial[aria-label="Master"]');
+    await mstEq.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(200);
+    const eqMst = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
+    conf(eqMst.masterAtivo && eqMst.master4 === 8 && eqMst.mid4 === 8 && eqMst.banda === 1,
+      '(5) LIVE TYPE 2 grava o Master por preset (+2,3 dB) nos bytes 13-15 sem mexer no EQ nem na banda do Tone');
     await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
     await dlg.waitFor({ state: 'visible' });
     conf(/A\.eq4 \(bytes 13-15\)/.test(await pg.locator('#dlgText').textContent()), '(5) janela de confirmação lista A.eq4 (bytes 13-15)');
     await digitarEConfirmar(); await esperarLivre();
     const logEq = Array.from(flash.slice(REG + ultimoRegistro() * 64, REG + ultimoRegistro() * 64 + 16));
     const decEqReg = P.decodeEq4Bytes(logEq.slice(13, 16));
-    conf(banco[0] === 1 && decEqReg.ativo && decEqReg.mid4 === 8 && decEqReg.banda === 1,
+    conf(banco[0] === 1 && decEqReg.ativo && decEqReg.mid4 === 8 && decEqReg.banda === 1 && decEqReg.masterAtivo && decEqReg.master4 === 8,
       '(5) "Salvar no preset…" grava todos os 16 bytes do EQ4 no banco e em 0x72000');
 
     // ---- (6) Volume Master (MV01 em 0x80BF40): bloqueado sem MV01, editavel em LIVE e PRESET com MV01 ----

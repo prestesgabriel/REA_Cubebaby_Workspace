@@ -530,8 +530,12 @@ function enviarVivo(campo, valor) {
 function setP(field, value) {
   if (!isPedal()) { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); return; }
   if (cur()[field] === value) return;
-  const antes = BLOCKS.map((b) => b.on(cur())).join();
+  const antes = BLOCKS.map((b) => b.on(cur())).join(), tipoAntes = cur().type;
   cur()[field] = value; if (conectado()) enviarVivo(FIELDS.indexOf(field), value); drawChain();
+  /* bytes 13-15 valem Twin no slot 1 e EQ 4 bandas + Master nos slots 2-9: ao cruzar essa fronteira, zera para o outro amp não herdar o ajuste */
+  if (field === 'type' && (tipoAntes === 0) !== (value === 0) && (cur().livres || []).some(Boolean)) {
+    cur().livres = [0, 0, 0]; if (conectado()) enviarVivo('twin', [0, 0, 0]);
+  }
   if (BLOCKS.map((b) => b.on(cur())).join() !== antes) drawEditor(); else atualizarFino();
 }
 /* o pedal reaplica os valores do efeito quando o knob muda: relê só a caixa do ajuste fino (sem redesenhar o knob sendo girado) */
