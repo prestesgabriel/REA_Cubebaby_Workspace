@@ -23,7 +23,7 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
   - bits `8..11`: **Treble** (`0..14`, `7 = 0,0 dB`).
   - bits `12..15`: **Presence** (`0..14`, `7 = 0,0 dB`).
   - bits `16..19`: `0` (reservado no `1.0.2`; no `1.0.4` guardam o Master por preset, ver §6).
-  - bits `20..22`: banda controlada pelo knob físico `Tone` (`0 = Bass`, `1 = Middle`, `2 = Treble`, `3 = Presence`; `> 3` cai em `2`; no `1.0.4`, `4 = Master`).
+  - bits `20..22`: banda controlada pelo knob físico `Tone` (`0 = Bass`, `1 = Middle`, `2 = Treble`, `3 = Presence`; `> 3` cai em `2`).
   - bit `23`: `1` = EQ de 4 bandas ativo.
 - **Gain e Tone nos slots 2–9:** diferente do slot 1, o Gain nos amps de fábrica usa apenas `byte 1` (`0..7`), então **`byte 2` (`0..15`) permanece exclusivo para o knob `Tone`**, sem colisão ao salvar via footswitch ou Studio. No `LIVE`, vale a mesma regra do `twin-101`: `KNOB_CRU[2] >> 3 == LIVE[2]` usa o knob físico em 7 bits (`(cru/127 − 0,5) × 24 dB`), senão obedece aos nibbles configurados pelo Studio.
 
@@ -45,9 +45,9 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
 ## 5. Studio (implementado offline em `02/12`)
 - `protocolo.js` (`EQ4_BANDAS`, `encodeEq4Bytes`, `decodeEq4Bytes`, `eq4NibbleToDb`) + `studio.html` (`controlesEq4` compartilhando `editarExtraAmp` com `painelTwin`): em `TYPE 2..9`, troca `Tone` por **Bass, Middle, Treble, Presence** (`−12..+12 dB`) + seletor `Knob Tone no pedal` (`0..3`), mantendo `Range/Mix/Comp/Curva`; grava `bytes 13..15` via `liveExtraWriteRequest` e nos `16 B` do preset. Próximo: medir CPU e ouvir no pedal com OK de Gabriel.
 
-## 6. Master por preset nos slots 2–9 (`twin-104`, 05/12) [VERIFICADO offline]
-- Decisão de Gabriel (05/12): os amps de fábrica mantêm o som original e ganham os seis controles pela rota leve; perfis próprios por amp ficam para depois. Código novo em `dsp/amp/eq4_104.c`, `twin104.h` e `sistema/base/gancho_104.c` (receita `versoes/twin104/`); `twin-102` e `twin-103` não mudaram.
-- **Bytes 13–15:** bits `16..19` = Master (`0` = não configurado = neutro, como nos presets do 1.0.2; `1..15` = índice `0..14`, `7 = 0 dB`, `±16 dB`, passo `16/7 ≈ 2,3 dB`; o Studio mostra `0..10`, com `5` neutro). Bits `20..22` agora aceitam `4` = o knob Tone controla o Master.
-- **DSP:** ganho depois do EQ com rampa linear por bloco e suavização `0,875`; joelho suave acima de `0,9` no lugar do corte seco. Estado `eq4m_t` (`204 B`) na mesma união de `0x8358A8` (cabe antes do código quente).
+## 6. Controles de amp comuns a todos os slots (`twin-104`, 05/12) [VERIFICADO offline]
+- **Decisão de Gabriel (05/12):** Gain, Bass, Mid, Treble, Presence e Master são controles da categoria "amplificadores" e valem para todos os slots, Twin incluído; o que é só do Twin é o algoritmo de timbre (motor). Rota leve nos amps de fábrica: mantêm o som original e ganham os controles pelo EQ de 4 bandas e pelo Master; perfis próprios por amp ficam para depois. Código em `dsp/amp/eq4_104.c`, `twin104.h` e `sistema/base/gancho_104.c` (receita `versoes/twin104/`); `twin-102` e `twin-103` não mudaram.
+- **Formato único dos bytes 13–15 (igual ao do Twin):** bits `0..19` = Bass, Mid, Treble, Presence, Master (5 nibbles `0..15`, escala `0..10` = nibble × 10/15, `5` = centro), bits `20..22` = banda do knob Tone (`0..4` = Bass, Mid, Treble, Presence, Master), bit `23` = ativo. O Twin lê no motor; os slots 2–9 leem em `ctl_eq_db()` (EQ `±12 dB`) e `ctl_master_db()` (Master `±16 dB`, como no Twin). Trocar de amp (pelo Studio ou pelo botão do pedal) mantém o ajuste. **O formato antigo do EQ4 do `1.0.2/1.0.3` (`0..14`, `7 = 0 dB`, §3) deixou de valer no Studio:** usar o `1.0.4` (os dois antigos nunca foram gravados no pedal).
+- **DSP:** Master depois do EQ, com rampa linear por bloco e suavização `0,875`; joelho suave acima de `0,9` no lugar do corte seco. Estado `eq4m_t` (`204 B`) na mesma união de `0x8358A8` (cabe antes do código quente).
 - **Limites:** Presence segue shelf de 4,5 kHz (a realimentação do power amp exige perfil completo). O Gain dos amps de fábrica segue de `0..7` (`byte 1`). O Volume Master global (`twin-103`, `0x80BF40`) continua separado e multiplica depois de tudo.
-- **Pendente:** build ARM, pilha estática do caminho EQ4 (`<= 256 B`), suíte completa com `-Simulador`, gravar e ouvir no pedal. Teste: `testes/teste-eq4-master.js`.
+- **Pendente:** build ARM, pilha estática do caminho EQ4 (`<= 256 B`), suíte completa com `-Simulador`, gravar e ouvir no pedal. Testes: `testes/teste-eq4-master.js` e `testes/teste-twin-104.js`.

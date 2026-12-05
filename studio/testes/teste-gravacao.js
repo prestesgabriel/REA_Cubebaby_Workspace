@@ -69,13 +69,15 @@ ok(ex[0] === 4 && ((ex[1] | (ex[2] << 8) | (ex[3] << 16) | (ex[4] << 24)) >>> 0)
 const bComTwin = fab.slice(); bComTwin[0] = 0; bComTwin[1] = gb1; bComTwin[2] = gb2; bComTwin[13] = twEnc[0]; bComTwin[14] = twEnc[1]; bComTwin[15] = twEnc[2];
 const sbTwin = P.parse(P.saveBankRequest(bComTwin)).content;
 ok(sbTwin[8 + 13] === twEnc[0] && sbTwin[8 + 14] === twEnc[1] && sbTwin[8 + 15] === twEnc[2], 'saveBankRequest preserva bytes 13-15');
-const eqEnc = P.encodeEq4Bytes({ bass4: 0, mid4: 14, treble4: 7, presence4: 11, banda: 1, ativo: true });
+const eqEnc = P.encodeEq4Bytes({ bass4: 0, mid4: 15, treble4: 8, presence4: 11, master4: 4, banda: 1, ativo: true });
 const eqDec = P.decodeEq4Bytes(eqEnc);
-ok(eqEnc.length === 3 && eqDec.ativo && eqDec.bass4 === 0 && eqDec.mid4 === 14 && eqDec.treble4 === 7 && eqDec.presence4 === 11 && eqDec.banda === 1 &&
-  Math.abs(P.eq4NibbleToDb(7)) < 1e-9 && Math.abs(P.eq4NibbleToDb(0) + 12) < 1e-9 && Math.abs(P.eq4NibbleToDb(14) - 12) < 1e-9,
-'EQ4 bytes 13-15: encode/decode exato (0..14 = -12..+12 dB, 7 = 0 dB, banda 1, bit 23 = 1)');
+ok(eqEnc.length === 3 && eqDec.ativo && eqDec.bass4 === 0 && eqDec.mid4 === 15 && eqDec.treble4 === 8 && eqDec.presence4 === 11 && eqDec.master4 === 4 && eqDec.banda === 1 &&
+  Math.abs(P.eq4NibbleToDb(0) + 12) < 1e-9 && Math.abs(P.eq4NibbleToDb(15) - 12) < 1e-9 && Math.abs(P.eq4NibbleToDb(7.5)) < 1e-9 &&
+  Math.abs(P.eq4MasterDb(0) + 16) < 1e-9 && Math.abs(P.eq4MasterDb(15) - 16) < 1e-9 &&
+  eqEnc.join() === P.encodeTwinBytes({ bass4: 0, mid4: 15, treble4: 8, presence4: 11, master4: 4, banda: 1, ativo: true }).join(),
+'Controles comuns (Twin e EQ4 dos slots 2-9) usam os MESMOS bytes 13-15: encode/decode exato (5 nibbles 0..15, EQ +-12 dB, Master +-16 dB, banda 1, bit 23 = 1)');
 const eqClamp = P.decodeEq4Bytes([0xff, 0xff, 0xff]);
-ok(eqClamp.ativo && eqClamp.bass4 === 14 && eqClamp.presence4 === 14 && eqClamp.banda === 2, 'EQ4 clamp em 14 e banda > 3 volta para Treble');
+ok(eqClamp.ativo && eqClamp.bass4 === 15 && eqClamp.presence4 === 15 && eqClamp.master4 === 15 && eqClamp.banda === 2, 'Controles comuns: nibbles 0..15 e banda > 4 volta para Treble');
 const bComEq4 = fab.slice(); bComEq4[16] = 3; bComEq4[16 + 13] = eqEnc[0]; bComEq4[16 + 14] = eqEnc[1]; bComEq4[16 + 15] = eqEnc[2];
 const sbEq4 = P.parse(P.saveBankRequest(bComEq4)).content;
 ok(sbEq4[8 + 16 + 13] === eqEnc[0] && sbEq4[8 + 16 + 14] === eqEnc[1] && sbEq4[8 + 16 + 15] === eqEnc[2], 'saveBankRequest preserva EQ4 nos slots 2-9');

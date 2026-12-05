@@ -236,41 +236,12 @@
     }
     return frame(0x22, [4, ...le32((ESTADO.live + 13 - ESTADO.base) >>> 0), 3, 0, 0, ...bytes]);
   }
-  // Slots 2..9 EQ 4 bandas + Master por preset (bytes 13..15 do preset/LIVE): nibbles 0..14 (7 = 0 dB, +-12 dB),
-  // bits 16..19 Master (0 = nao configurado = neutro, como nos presets 1.0.2; 1..15 = indice 0..14, 7 = 0 dB, +-16 dB; firmware 1.0.4),
-  // bits 20..22 banda do knob físico Tone (0=bass, 1=mid, 2=treble, 3=presence, 4=master), bit 23 = 1 (ativo).
-  const EQ4_BANDAS = ['bass', 'mid', 'treble', 'presence', 'master'];
-  function encodeEq4Bytes(eq) {
-    const clamp14 = (v) => (Number.isInteger(v) ? Math.max(0, Math.min(14, v)) : 7);
-    const bd = Number.isInteger(eq.banda) && eq.banda >= 0 && eq.banda <= 4 ? eq.banda : 2;
-    const ativo = eq.ativo !== false ? 1 : 0;
-    const ms = Number.isInteger(eq.master4) ? Math.max(0, Math.min(14, eq.master4)) + 1 : 0;
-    const x = (clamp14(eq.bass4) | (clamp14(eq.mid4) << 4) | (clamp14(eq.treble4) << 8) |
-      (clamp14(eq.presence4) << 12) | (ms << 16) | (bd << 20) | (ativo << 23)) >>> 0;
-    return [x & 0xff, (x >>> 8) & 0xff, (x >>> 16) & 0xff];
-  }
-  function decodeEq4Bytes(livres) {
-    const b = livres || [0, 0, 0];
-    const x = ((b[0] || 0) | ((b[1] || 0) << 8) | ((b[2] || 0) << 16)) >>> 0;
-    if (!(x & (1 << 23))) return { ativo: false, bass4: 7, mid4: 7, treble4: 7, presence4: 7, master4: 7, masterAtivo: false, banda: 2 };
-    const clamp14 = (v) => (v > 14 ? 14 : v);
-    const bd = (x >>> 20) & 7;
-    const ms = (x >>> 16) & 15;
-    return {
-      ativo: true,
-      bass4: clamp14(x & 15), mid4: clamp14((x >>> 4) & 15), treble4: clamp14((x >>> 8) & 15),
-      presence4: clamp14((x >>> 12) & 15), master4: ms === 0 ? 7 : ms - 1, masterAtivo: ms !== 0, banda: bd <= 4 ? bd : 2,
-    };
-  }
-  function eq4NibbleToDb(n) {
-    const c = Math.max(0, Math.min(14, Number.isFinite(n) ? n : 7));
-    return ((c - 7) * 12) / 7;
-  }
-  // Master por preset: indice 0..14, 7 = 0 dB, -16..+16 dB (mostrado como 0..10 no Studio: 5 = neutro).
-  function eq4MasterDb(n) {
-    const c = Math.max(0, Math.min(14, Number.isFinite(n) ? n : 7));
-    return ((c - 7) * 16) / 7;
-  }
+  // Controles de amp COMUNS (decisão de Gabriel, 05/12): os slots 2..9 usam os MESMOS bytes 13..15 do Twin (5 nibbles 0..15 = escala 0..10,
+  // banda do knob Tone 0..4, bit 23 = ativo). O Twin os lê no seu motor; os amps de fábrica, no EQ de 4 bandas (+-12 dB) e no Master (+-16 dB).
+  const EQ4_BANDAS = TWIN_BANDAS;
+  const encodeEq4Bytes = encodeTwinBytes, decodeEq4Bytes = decodeTwinBytes;
+  function eq4NibbleToDb(n) { const c = Math.max(0, Math.min(15, Number.isFinite(n) ? n : 8)); return (c / 15 - 0.5) * 24; }
+  function eq4MasterDb(n) { const c = Math.max(0, Math.min(15, Number.isFinite(n) ? n : 8)); return (c / 15 - 0.5) * 32; }
 
   // ---------- IR tocando agora (RAM do DSP, estado 0x834660) ----------
   // ir_carregar_slot_flash copia 0x807 B da flash (setor do slot, a partir de +1) para estado+0x765: o "distance" (float,

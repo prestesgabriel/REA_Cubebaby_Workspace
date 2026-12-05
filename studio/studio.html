@@ -530,12 +530,8 @@ function enviarVivo(campo, valor) {
 function setP(field, value) {
   if (!isPedal()) { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); return; }
   if (cur()[field] === value) return;
-  const antes = BLOCKS.map((b) => b.on(cur())).join(), tipoAntes = cur().type;
+  const antes = BLOCKS.map((b) => b.on(cur())).join();
   cur()[field] = value; if (conectado()) enviarVivo(FIELDS.indexOf(field), value); drawChain();
-  /* bytes 13-15 valem Twin no slot 1 e EQ 4 bandas + Master nos slots 2-9: ao cruzar essa fronteira, zera para o outro amp não herdar o ajuste */
-  if (field === 'type' && (tipoAntes === 0) !== (value === 0) && (cur().livres || []).some(Boolean)) {
-    cur().livres = [0, 0, 0]; if (conectado()) enviarVivo('twin', [0, 0, 0]);
-  }
   if (BLOCKS.map((b) => b.on(cur())).join() !== antes) drawEditor(); else atualizarFino();
 }
 /* o pedal reaplica os valores do efeito quando o knob muda: relê só a caixa do ajuste fino (sem redesenhar o knob sendo girado) */
@@ -1012,15 +1008,16 @@ function painelTwin(p) {
     el('p', { class: 'cap' }, 'Slot 1 do firmware Cube Baby Plus 1.0.1 a 1.0.4 (bytes 13–15 do preset salvam Bass, Mid, Treble, Presence, Master e a banda do knob Tone; Gain salva em 7 bits nos presets). Os slots TYPE 2–9 mantêm os modelos originais.')];
 }
 function controlesEq4(p) {
+  /* mesmos bytes 13-15 do Twin: o ajuste de Bass/Mid/Treble/Presence/Master vale para todos os amps (escala 0..10, 5 = centro) */
   const eq = P.decodeEq4Bytes(p.livres);
-  const fmtDb4 = (v) => { const d = P.eq4NibbleToDb(v); return (Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)) + ' dB'; };
+  const f10 = (v) => (v * 10 / 15).toFixed(1);
+  const sdb = (d) => (Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)) + ' dB';
   const aplicarEq4 = (campo, valor) => editarExtraAmp(P.decodeEq4Bytes, P.encodeEq4Bytes, P.EQ4_BANDAS, null, campo, valor);
-  const keq = (chave, label) => knob({ label, min: 0, max: 14, step: 1, value: eq[chave], def: 7, fmt: fmtDb4, onChange: (v) => aplicarEq4(chave, v) });
-  const fmtMaster = (v) => (v * 10 / 14).toFixed(1) + ' (' + (P.eq4MasterDb(v) > 0 ? '+' : '') + P.eq4MasterDb(v).toFixed(1) + ' dB)';
-  const kmaster = knob({ label: 'Master', min: 0, max: 14, step: 1, value: eq.master4, def: 7, fmt: fmtMaster, onChange: (v) => aplicarEq4('master4', v) });
-  const bandaOpts = [['bass', 'Bass'], ['mid', 'Middle'], ['treble', 'Treble'], ['presence', 'Presence'], ['master', 'Master']].map(([k, l], i) => [k, l, i + 1]);
+  const keq = (chave, label) => knob({ label, min: 0, max: 15, step: 1, value: eq[chave], def: 8, fmt: (v) => f10(v) + ' (' + sdb(P.eq4NibbleToDb(v)) + ')', onChange: (v) => aplicarEq4(chave, v) });
+  const kmaster = knob({ label: 'Master', min: 0, max: 15, step: 1, value: eq.master4, def: 8, fmt: (v) => f10(v) + ' (' + sdb(P.eq4MasterDb(v)) + ')', onChange: (v) => aplicarEq4('master4', v) });
+  const bandaOpts = [['bass', 'Bass'], ['mid', 'Mid'], ['treble', 'Treble'], ['presence', 'Presence'], ['master', 'Master']].map(([k, l], i) => [k, l, i + 1]);
   const selBanda = dropdown('Knob Tone no pedal', [[null, bandaOpts]], P.EQ4_BANDAS[eq.banda], (k) => aplicarEq4('banda', P.EQ4_BANDAS.indexOf(k)), { key: 'eq4-banda', redesenhar: false });
-  return { knobs: [keq('bass4', 'Bass'), keq('mid4', 'Middle'), keq('treble4', 'Treble'), keq('presence4', 'Presence')], master: kmaster, selBanda };
+  return { knobs: [keq('bass4', 'Bass'), keq('mid4', 'Mid'), keq('treble4', 'Treble'), keq('presence4', 'Presence')], master: kmaster, selBanda };
 }
 function painelAmp(p) {
   const n = p.type; if (n === 0) return painelTwin(p);

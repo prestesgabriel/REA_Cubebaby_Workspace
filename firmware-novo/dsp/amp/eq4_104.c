@@ -1,8 +1,8 @@
-/* EQ de 4 bandas (Bass, Middle, Treble, Presence) + Master por preset nos slots 2-9 a 48 kHz, sem libm.
- * Compartilha bytes 13-15 com o Twin: nibbles 0..14 (7 = 0 dB, +-12 dB), bits 16-19 = Master (0 = neutro; 1..15 = indice 0..14,
- * 7 = 0 dB, +-16 dB), bits 20-22 = banda do Tone (0..3 = EQ, 4 = Master), bit 23 = ativo.
- * O Master atua depois do EQ, com joelho suave acima de 0,9 (sem corte seco). Presence continua sendo um shelf de 4,5 kHz:
- * o Presence como realimentacao do power amp so existe nos perfis completos (Twin). */
+/* EQ de 4 bandas (Bass, Middle, Treble, Presence) + Master nos slots 2-9 a 48 kHz, sem libm.
+ * Os controles sao COMUNS a todos os amps: mesmos bytes 13-15 do Twin (ver twin104.h): 5 nibbles 0..15 (escala 0..10, 5 = centro),
+ * bits 20-22 = banda do knob Tone (0..4), bit 23 = ativo. Aqui: Bass/Mid/Treble/Presence = +-12 dB, Master = +-16 dB depois do EQ,
+ * com joelho suave acima de 0,9 (sem corte seco). Presence continua sendo um shelf de 4,5 kHz: o Presence como realimentacao
+ * do power amp so existe nos perfis completos (Twin). */
 #include "twin104.h"
 
 #define KNOB_CRU   ((volatile u8 *)0x0080CB04u)
@@ -24,19 +24,14 @@ int eq4_ler_alvo(float db[4], float *master_db)
     u32 x = (u32)pr[13] | ((u32)pr[14] << 8) | ((u32)pr[15] << 16);
     if ((x & (1u << 23)) == 0u) return 0;
 
-    for (u32 k = 0; k < 4u; k++) {
-        u32 v = (x >> (4u * k)) & 15u;
-        if (v > 14u) v = 14u;
-        db[k] = ((float)(int)v - 7.0f) * (12.0f / 7.0f);
-    }
-    u32 ms = (x >> 16) & 15u;
-    *master_db = (ms == 0u) ? 0.0f : ((float)(int)(ms - 1u) - 7.0f) * MASTER_DB_PASSO;
+    for (u32 k = 0; k < 4u; k++) db[k] = ctl_eq_db(x >> (4u * k));
+    *master_db = ctl_master_db(x >> 16);
     u32 b = (x >> 20) & 7u;
     if (b > 4u) b = 2u;
     if (MODO_PEDAL == 0u && (KNOB_CRU[2] >> 3) == (pr[2] & 15u)) {
         float k = (float)KNOB_CRU[2] * (1.0f / 127.0f) - 0.5f;
         if (b == 4u) *master_db = k * (2.0f * MASTER_DB_MAX);
-        else db[b] = k * 24.0f;
+        else db[b] = k * (2.0f * EQ_DB_MAX);
     }
     return 1;
 }

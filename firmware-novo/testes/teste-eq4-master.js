@@ -1,6 +1,6 @@
 // Teste offline do Master por preset nos slots 2-9 (Cube Baby Plus 1.0.4): DSP C no host (gcc, sem ARM/PowerShell) + codificacao dos bytes 13-15.
 //  1) compila dsp/amp/eq4_104.c + motor.c no host e roda eq4_executar: neutro = passa direto; +-16 dB; joelho suave; rampa sem degrau;
-//  2) codificacao: nibble 0 (presets antigos 1.0.2) = neutro; indices 0..14, 7 = 0 dB; faixa +-16 dB; round trip no protocolo.js;
+//  2) codificacao: controles comuns a todos os amps (mesmos bytes 13-15 do Twin, nibbles 0..15, escala 0..10); EQ +-12 dB, Master +-16 dB; round trip;
 //  3) fontes: eq4_104.c ainda tem 4 bandas RBJ iguais as do eq4_102.c e o gancho_104.c passa o master ao DSP.
 // Uso: node teste-eq4-master.js [pasta tmp]
 'use strict';
@@ -23,6 +23,8 @@ static void seno(s32 *v, int n, double amp, int off) { for (int i = 0; i < n; i+
 int main(void) {
   static eq4m_t e; const float plano[4] = {0, 0, 0, 0};
   static s32 v[128], ref[128];
+  /* escalas comuns (twin104.h) */
+  { const u32 v3[3] = {0, 8, 15}; for (int i = 0; i < 3; i++) printf("ctl %u eq %.4f master %.4f\\n", (unsigned)v3[i], ctl_eq_db(v3[i]), ctl_master_db(v3[i])); }
   /* neutro: 0 dB e EQ plano devolve o sinal (tolerancia de 2^-20 por conversao float) */
   seno(v, 128, 0.3, 0); for (int i = 0; i < 128; i++) ref[i] = v[i];
   eq4_executar(&e, 1, plano, 0.0f, v, 128);
@@ -72,22 +74,29 @@ if (cc.status === 0) {
   conf(num(/salto_rampa ([\d.]+)/) < 0.1, 'degrau -16 -> +16 dB sem clique (maior salto entre amostras ' + num(/salto_rampa ([\d.]+)/).toFixed(5) + ')');
 }
 
-// ---- 2. Codificacao dos bytes 13-15 ----
+// ---- 2. Codificacao dos bytes 13-15: controles COMUNS (mesmos bytes do Twin) ----
 const dec = (b) => P.decodeEq4Bytes(b);
-conf(dec([0x00, 0x00, 0x80]).master4 === 7 && dec([0x77, 0x77, 0x80]).master4 === 7 && dec([0x77, 0x77, 0x80]).masterAtivo === false,
-  'nibble 0 (presets 1.0.2) = Master neutro (indice 7, nao configurado)');
 let ok = true;
-for (let i = 0; i <= 14; i++) {
-  const b = P.encodeEq4Bytes({ bass4: 3, mid4: 9, treble4: 11, presence4: 5, master4: i, banda: 1 });
-  const d = dec(b);
+for (let i = 0; i <= 15; i++) {
+  const ent = { bass4: 3, mid4: 9, treble4: 11, presence4: 5, master4: i, banda: 1 };
+  const b = P.encodeEq4Bytes(ent), d = dec(b);
   if (d.master4 !== i || d.bass4 !== 3 || d.mid4 !== 9 || d.treble4 !== 11 || d.presence4 !== 5 || d.banda !== 1 || !d.ativo) ok = false;
-  if (((b[2] & 15)) !== i + 1) ok = false;
+  if (b.join() !== P.encodeTwinBytes(ent).join() || ((b[2] & 15)) !== i) ok = false;
 }
-conf(ok, 'round trip protocolo.js: Master 0..14 grava 1..15 em 16..19 sem tocar nas 4 bandas nem na banda do Tone');
-conf(Math.abs(P.eq4MasterDb(0) + 16) < 1e-9 && Math.abs(P.eq4MasterDb(7)) < 1e-9 && Math.abs(P.eq4MasterDb(14) - 16) < 1e-9,
-  'Master: indice 0 = -16 dB, 7 = 0 dB, 14 = +16 dB');
-const bb = P.encodeEq4Bytes({ bass4: 7, mid4: 7, treble4: 7, presence4: 7, banda: 4 });
-conf(dec(bb).banda === 4 && dec(bb).master4 === 7 && ((bb[2] >> 4) & 7) === 4, 'banda do knob Tone = 4 (Master) aceita e preserva o Master neutro');
+conf(ok, 'round trip: Master 0..15 em 16..19, igual ao Twin byte a byte, sem tocar nas 4 bandas nem na banda do Tone');
+conf(Math.abs(P.eq4MasterDb(0) + 16) < 1e-9 && Math.abs(P.eq4MasterDb(7.5)) < 1e-9 && Math.abs(P.eq4MasterDb(15) - 16) < 1e-9 &&
+  Math.abs(P.eq4NibbleToDb(0) + 12) < 1e-9 && Math.abs(P.eq4NibbleToDb(7.5)) < 1e-9 && Math.abs(P.eq4NibbleToDb(15) - 12) < 1e-9,
+  'escala unica 0..10 (nibble 0..15): EQ -12..+12 dB e Master -16..+16 dB, centro em 5');
+const bb = P.encodeEq4Bytes({ bass4: 8, mid4: 8, treble4: 8, presence4: 8, banda: 4 });
+conf(dec(bb).banda === 4 && dec(bb).master4 === 8 && ((bb[2] >> 4) & 7) === 4, 'banda do knob Tone = 4 (Master) aceita, igual ao Twin');
+// os mesmos nibbles dao no C as mesmas escalas (ctl_eq_db / ctl_master_db de twin104.h)
+if (cc.status === 0) {
+  const out2 = spawnSync(path.join(tmp, 'h'), { encoding: 'utf8' }).stdout;
+  const g = (re) => parseFloat((out2.match(re) || [])[1]);
+  const casos = [[0, -12, -16], [15, 12, 16], [8, P.eq4NibbleToDb(8), P.eq4MasterDb(8)]];
+  conf(casos.every(([v, e, m]) => Math.abs(g(new RegExp('ctl ' + v + ' eq ([\\d.+-]+)')) - e) < 1e-3 && Math.abs(g(new RegExp('ctl ' + v + ' eq [\\d.+-]+ master ([\\d.+-]+)')) - m) < 1e-3),
+    'C (ctl_eq_db / ctl_master_db) = protocolo.js para os nibbles 0, 8 e 15');
+}
 
 // ---- 3. Fontes ----
 const s102 = fs.readFileSync(path.join(AMP, 'eq4_102.c'), 'utf8'), s104 = fs.readFileSync(path.join(AMP, 'eq4_104.c'), 'utf8');

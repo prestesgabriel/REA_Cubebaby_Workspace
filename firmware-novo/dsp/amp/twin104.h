@@ -40,8 +40,12 @@ void eq4_aplanar_tone_fabrica(void);
 void eq4_restaurar_tone_fabrica(void);
 void eq4_executar(eq4m_t *e, int reiniciar, const float alvo[4], float master_db, s32 *v, u32 n);
 
-/* Master por preset: nibble gravado em 16..19 (0 = nao configurado = neutro; 1..15 = indice 0..14, 7 = 0 dB). */
-#define MASTER_DB_PASSO (16.0f / 7.0f)
-#define MASTER_DB_MAX   16.0f
+/* Controles de amp COMUNS a todos os slots (decisao de Gabriel, 05/12): bytes 13-15 = 5 nibbles 0..15 (Bass, Mid, Treble, Presence, Master),
+ * bits 20-22 = banda do knob Tone (0..4 = Bass..Master), bit 23 = ativo. Escala unica 0..10 (nibble * 10/15, como de4bits() do Twin):
+ * o Twin interpreta no seu motor; os slots 2-9 interpretam no EQ de 4 bandas (+-12 dB) e no Master (+-16 dB), 5 = centro. */
+#define EQ_DB_MAX     12.0f
+#define MASTER_DB_MAX 16.0f
+static inline float ctl_eq_db(u32 v)     { return ((float)(v & 15u) * (1.0f / 15.0f) - 0.5f) * (2.0f * EQ_DB_MAX); }
+static inline float ctl_master_db(u32 v) { return ((float)(v & 15u) * (1.0f / 15.0f) - 0.5f) * (2.0f * MASTER_DB_MAX); }
 
 #endif
