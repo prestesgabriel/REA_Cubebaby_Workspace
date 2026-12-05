@@ -59,9 +59,15 @@ const CP = path.join(tmp, 'src'); fs.mkdirSync(CP, { recursive: true });
 for (const f of fs.readdirSync(AMP).filter((n) => /\.(c|h)$/.test(n))) {
   fs.writeFileSync(path.join(CP, f), fs.readFileSync(path.join(AMP, f), 'utf8').replace(/^_Static_assert\(.*$/gm, ''));
 }
-const cc = spawnSync('gcc', ['-DHOST_TEST', '-O2', '-Wall', '-Wextra', '-ffp-contract=off', '-I' + CP,
-  path.join(tmp, 'h.c'), path.join(CP, 'eq4_104.c'), path.join(CP, 'motor.c'), '-lm', '-o', path.join(tmp, 'h')], { encoding: 'utf8' });
-conf(cc.status === 0, 'eq4_104.c + motor.c compilam no host (gcc)' + (cc.status === 0 ? '' : '\n' + cc.stderr.slice(0, 1500)));
+const gccCheck = spawnSync('gcc', ['--version'], { encoding: 'utf8' });
+let cc = { status: 1 };
+if (gccCheck.status === 0) {
+  cc = spawnSync('gcc', ['-DHOST_TEST', '-O2', '-Wall', '-Wextra', '-ffp-contract=off', '-I' + CP,
+    path.join(tmp, 'h.c'), path.join(CP, 'eq4_104.c'), path.join(CP, 'motor.c'), '-lm', '-o', path.join(tmp, 'h')], { encoding: 'utf8' });
+  conf(cc.status === 0, 'eq4_104.c + motor.c compilam no host (gcc)' + (cc.status === 0 ? '' : '\n' + (cc.stderr || '').slice(0, 1500)));
+} else {
+  console.log('AVISO: gcc do host indisponivel; testes DSP C em host pulados');
+}
 if (cc.status === 0) {
   const out = spawnSync(path.join(tmp, 'h'), { encoding: 'utf8' }).stdout;
   const num = (re) => parseFloat((out.match(re) || [])[1]);

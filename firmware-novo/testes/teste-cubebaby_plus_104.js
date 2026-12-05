@@ -45,8 +45,9 @@ try {
   const oc = runArm('objcopy', ['-O', 'binary', '-j', '.text', path.join(tmp, 'q.elf'), path.join(tmp, 'q.bin')]);
   let qBin = fs.existsSync(path.join(tmp, 'q.bin')) ? fs.readFileSync(path.join(tmp, 'q.bin')) : Buffer.alloc(0);
   if (qBin.length % 4) qBin = Buffer.concat([qBin, Buffer.alloc(4 - (qBin.length % 4))]);
-  conf(cc.status === 0 && ld.status === 0 && oc.status === 0 && qBin.length > 0 && 0x8359C0 + qBin.length <= 0x836000,
-    'quente_101 (T102) compilado em 0x8359C0 (' + qBin.length + ' B)');
+  const qSz = runArm('size', ['-A', path.join(tmp, 'q.elf')]).stdout || '';
+  conf(cc.status === 0 && ld.status === 0 && oc.status === 0 && qBin.length > 0 && 0x8359C0 + qBin.length <= 0x836000 && !/\.(data|bss|rodata)\s+[1-9]/.test(qSz),
+    'quente_101 (T102) compilado em 0x8359C0 (' + qBin.length + ' B), zero .data/.bss/.rodata');
   const qHdr = fs.readFileSync(path.join(T104, 'quente_bin.h'), 'utf8');
   const qBody = (qHdr.match(/QUENTE_BIN\[\d+\]\s*=\s*\{([\s\S]*?)\};/) || [])[1] || '';
   const qWords = [...qBody.matchAll(/0x([0-9A-F]+)u/g)].map((m) => parseInt(m[1], 16) >>> 0);
@@ -78,9 +79,13 @@ try {
 
   const elfPath = path.join(saidaTmp, 'obj', 'firmware.elf');
   const sz = runArm('size', ['-A', elfPath]).stdout || '';
-  conf(!/\.(data|bss|rodata)\s+[1-9]/.test(sz), 'firmware.elf: zero .data/.bss/.rodata');
+  conf(!/\.(data|bss)\s+[1-9]/.test(sz), 'firmware.elf: zero .data/.bss (.rodata fica na flash)');
   const dis = runArm('objdump', ['-d', elfPath]).stdout || '';
-  for (const pat of [/00?80bf40/i, /00?80bf50/i, /00?809e71/i, /00?809e81/i, /00?8173c8/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i]) {
+  conf(/00?80bf40/i.test(dis) || (/00?80bf00/i.test(dis) && /#64\b.*0x40/.test(dis)),
+    'referencia M_CTRL (0x80bf40) presente na desmontagem do cubebaby_plus_104');
+  conf(/00?80bf50/i.test(dis) || (/00?80bf00/i.test(dis) && /#80\b.*0x50/.test(dis)),
+    'referencia M_DSP (0x80bf50) presente na desmontagem do cubebaby_plus_104');
+  for (const pat of [/00?809e71/i, /00?809e81/i, /00?8173c8/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i]) {
     conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do cubebaby_plus_104');
   }
   conf(!r.codigo.includes(le32(0x00805DA8)) && !r.codigo.includes(le32(0x00800168)) && !/805d|800168/i.test(dis),

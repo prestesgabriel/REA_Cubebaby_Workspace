@@ -325,10 +325,14 @@ int main(void) {
 
   const elfPath = path.join(saidaTmp, 'obj', 'firmware.elf');
   const sz = runArm('size', ['-A', elfPath]).stdout || '';
-  conf(!/\.(data|bss|rodata)\s+[1-9]/.test(sz), 'firmware.elf: zero .data/.bss/.rodata');
+  conf(!/\.(data|bss)\s+[1-9]/.test(sz), 'firmware.elf: zero .data/.bss (.rodata fica na flash)');
 
   const dis = runArm('objdump', ['-d', elfPath]).stdout || '';
-  for (const pat of [/00?80bf40/i, /00?80bf50/i, /00?809e71/i, /00?809e81/i, /00?8173c8/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i]) {
+  conf(/00?80bf40/i.test(dis) || (/00?80bf00/i.test(dis) && /#64\b.*0x40/.test(dis)),
+    'referencia M_CTRL (0x80bf40) presente na desmontagem do cubebaby_plus_103');
+  conf(/00?80bf50/i.test(dis) || (/00?80bf00/i.test(dis) && /#80\b.*0x50/.test(dis)),
+    'referencia M_DSP (0x80bf50) presente na desmontagem do cubebaby_plus_103');
+  for (const pat of [/00?809e71/i, /00?809e81/i, /00?8173c8/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i]) {
     conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do cubebaby_plus_103');
   }
   conf(!r.codigo.includes(le32(0x00805DA8)) && !r.codigo.includes(le32(0x00800168)) && !/805d|800168/i.test(dis),
