@@ -22,8 +22,8 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
   - bits `4..7`: **Middle** (`0..14`, `7 = 0,0 dB`).
   - bits `8..11`: **Treble** (`0..14`, `7 = 0,0 dB`).
   - bits `12..15`: **Presence** (`0..14`, `7 = 0,0 dB`).
-  - bits `16..19`: `0` (reservado).
-  - bits `20..22`: banda controlada pelo knob físico `Tone` (`0 = Bass`, `1 = Middle`, `2 = Treble`, `3 = Presence`; `> 3` cai em `2`).
+  - bits `16..19`: `0` (reservado no `1.0.2`; no `1.0.4` guardam o Master por preset, ver §6).
+  - bits `20..22`: banda controlada pelo knob físico `Tone` (`0 = Bass`, `1 = Middle`, `2 = Treble`, `3 = Presence`; `> 3` cai em `2`; no `1.0.4`, `4 = Master`).
   - bit `23`: `1` = EQ de 4 bandas ativo.
 - **Gain e Tone nos slots 2–9:** diferente do slot 1, o Gain nos amps de fábrica usa apenas `byte 1` (`0..7`), então **`byte 2` (`0..15`) permanece exclusivo para o knob `Tone`**, sem colisão ao salvar via footswitch ou Studio. No `LIVE`, vale a mesma regra do `twin-101`: `KNOB_CRU[2] >> 3 == LIVE[2]` usa o knob físico em 7 bits (`(cru/127 − 0,5) × 24 dB`), senão obedece aos nibbles configurados pelo Studio.
 
