@@ -24,7 +24,7 @@ O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido
 - **Firmware do pedal:** backup da flash inteira pelo modo C, gravação de patch do firmware novo e volta ao de fábrica.
 - **Segurança:** toda gravação lê antes duas vezes, guarda uma cópia, grava e relê duas vezes; há botão para voltar ao de fábrica.
 
-![Curva de distorção (tracejado = fábrica, laranja = nova) e ganho por posição do knob Gain](studio/imagens/studio-amp-curva-ganho.png)
+![Curva de distorção (tracejado = fábrica, laranja = nova)](studio/imagens/studio-amp-curva-ganho.png)
 
 ![Painel do reverb com o ajuste fino](studio/imagens/studio-reverb.png)
 
