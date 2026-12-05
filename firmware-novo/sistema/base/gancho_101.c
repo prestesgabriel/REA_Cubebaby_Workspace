@@ -1,7 +1,7 @@
 /* Gancho permanente do nó de áudio 0x17 (slot 1 / amp 0 = Twin Reverb) na flash 0xC50000.
  * Em outros amps (APLICADO[0] != 0), seção amp desligada ou fora do modo 2, chama o nó original 0x00809E81.
  * Quando entra no slot 1, garante que QUENTE_BIN esteja copiado na RAM (0x8359C0) e chama direto em RAM. */
-#include "../../dsp/amp/twin101.h"
+#include "../../dsp/amp/cubebaby_plus_101.h"
 #include "quente_bin.h"
 
 typedef u32 (*no_t)(u32, u32, u32, u32);

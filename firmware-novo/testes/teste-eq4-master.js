@@ -16,14 +16,14 @@ const conf = (ok, txt) => { console.log((ok ? 'OK ' : 'FALHOU ') + txt); if (!ok
 const harness = `
 #include <stdio.h>
 #include <math.h>
-#include "twin104.h"
+#include "cubebaby_plus_104.h"
 void eq4_executar(eq4m_t *e, int reiniciar, const float alvo[4], float master_db, s32 *v, u32 n);
 static double rms(const s32 *v, int n) { double s = 0; for (int i = 0; i < n; i++) { double x = v[i] / 2147483648.0; s += x * x; } return sqrt(s / n); }
 static void seno(s32 *v, int n, double amp, int off) { for (int i = 0; i < n; i++) v[i] = (s32)(amp * sin(2 * 3.14159265358979 * 1000.0 * (i + off) / 48000.0) * 2147483648.0); }
 int main(void) {
   static eq4m_t e; const float plano[4] = {0, 0, 0, 0};
   static s32 v[128], ref[128];
-  /* escalas comuns (twin104.h) */
+  /* escalas comuns (cubebaby_plus_104.h) */
   { const u32 v3[3] = {0, 8, 15}; for (int i = 0; i < 3; i++) printf("ctl %u eq %.4f master %.4f\\n", (unsigned)v3[i], ctl_eq_db(v3[i]), ctl_master_db(v3[i])); }
   /* neutro: 0 dB e EQ plano devolve o sinal (tolerancia de 2^-20 por conversao float) */
   seno(v, 128, 0.3, 0); for (int i = 0; i < 128; i++) ref[i] = v[i];
@@ -89,7 +89,7 @@ conf(Math.abs(P.eq4MasterDb(0) + 16) < 1e-9 && Math.abs(P.eq4MasterDb(7.5)) < 1e
   'escala unica 0..10 (nibble 0..15): EQ -12..+12 dB e Master -16..+16 dB, centro em 5');
 const bb = P.encodeEq4Bytes({ bass4: 8, mid4: 8, treble4: 8, presence4: 8, banda: 4 });
 conf(dec(bb).banda === 4 && dec(bb).master4 === 8 && ((bb[2] >> 4) & 7) === 4, 'banda do knob Tone = 4 (Master) aceita, igual ao Twin');
-// os mesmos nibbles dao no C as mesmas escalas (ctl_eq_db / ctl_master_db de twin104.h)
+// os mesmos nibbles dao no C as mesmas escalas (ctl_eq_db / ctl_master_db de cubebaby_plus_104.h)
 if (cc.status === 0) {
   const out2 = spawnSync(path.join(tmp, 'h'), { encoding: 'utf8' }).stdout;
   const g = (re) => parseFloat((out2.match(re) || [])[1]);

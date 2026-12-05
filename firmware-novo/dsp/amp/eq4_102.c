@@ -1,6 +1,6 @@
 /* EQ de 4 bandas (Bass, Middle, Treble, Presence) nos slots 2-9 a 48 kHz, sem libm.
  * Compartilha bytes 13-15 com o Twin: nibbles 0..14 (7 = 0 dB, +-12 dB), bits 20-22 = banda do Tone (0..3), bit 23 = ativo. */
-#include "twin102.h"
+#include "cubebaby_plus_102.h"
 
 #define KNOB_CRU   ((volatile u8 *)0x0080CB04u)
 #define PRESET_IDX (*(volatile u8 *)0x0080CB12u)

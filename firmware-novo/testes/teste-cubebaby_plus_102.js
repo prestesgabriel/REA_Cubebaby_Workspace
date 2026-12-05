@@ -1,12 +1,12 @@
 // Testes do patch permanente Cube Baby Plus 1.0.2 (Twin no slot 1 + EQ 4 bandas nos slots 2-9), 100% offline.
-// Recompila quente + twin102/projeto.json em pasta temporaria e confere:
-//  1) binario igual a saidas/twin-102/firmware.up, setores 0x49000/0x50000/0x51000 (<= 8192 B), no17/no13, zero .data/.bss;
+// Recompila quente + cubebaby_plus_102/projeto.json em pasta temporaria e confere:
+//  1) binario igual a saidas/cubebaby_plus_102/firmware.up, setores 0x49000/0x50000/0x51000 (<= 8192 B), no17/no13, zero .data/.bss;
 //  2) desmontagem de firmware.elf (0x8173C8, 0x809E81, 0x8359C0, 0x80CB74/B8, offset de 0xC488C0) e ausencia de 0x805Dxx/0x800168;
 //  3) pior caso de pilha estatica via -fstack-usage nos dois caminhos (Twin <= 256 B e EQ4 <= 256 B);
 //  4) matematica DSP do EQ4 em float32 (extrai B[4] direto de eq4_102.c): 0 polos instaveis em 60 ajustes, plano em 7,
 //     ganhos +-12 dB e +-6 dB no corte, monotonia estrita 0..14 por banda e simulacao temporal sem NaN/clipping;
-//  5) gravar-patch (plano) e ciclo completo + volta no -Simulador (sem alterar saidas/twin-101 nem backup/).
-// Uso: node teste-twin-102.js <pasta temporaria nova>
+//  5) gravar-patch (plano) e ciclo completo + volta no -Simulador (sem alterar saidas/cubebaby_plus_101 nem backup/).
+// Uso: node teste-cubebaby_plus_102.js <pasta temporaria nova>
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
 const { gerar } = require('../patch.js');
@@ -14,7 +14,7 @@ const CAM = require('../../ferramentas/caminhos.js');
 const externas = require('../../ferramentas/externas.js');
 
 const tmp = process.argv[2];
-if (!tmp) { console.log('uso: node teste-twin-102.js <pasta nova>'); process.exit(2); }
+if (!tmp) { console.log('uso: node teste-cubebaby_plus_102.js <pasta nova>'); process.exit(2); }
 fs.mkdirSync(tmp, { recursive: true });
 if (!externas.armBin() || !externas.powershell()) {
   console.log('FALHOU ' + (externas.armBin() ? 'PowerShell nao encontrado' : externas.ARM_FALTA));
@@ -28,9 +28,9 @@ const runArm = (n, a) => spawnSync(externas.arm(n), a, { encoding: 'utf8' });
 const ps = (args) => spawnSync(externas.powershell(), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ...args], { encoding: 'utf8' });
 const le32 = (v) => Buffer.from([v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]);
 
-const T102 = path.join(__dirname, '..', 'versoes', 'twin102'); // receita: projeto.json + quente_bin.h
+const T102 = path.join(__dirname, '..', 'versoes', 'cubebaby_plus_102'); // receita: projeto.json + quente_bin.h
 const AMP = path.join(__dirname, '..', 'dsp', 'amp'), BASE = path.join(__dirname, '..', 'sistema', 'base'); // fontes de produção
-const SALVO = path.join(__dirname, '..', 'saidas', 'twin-102');
+const SALVO = path.join(__dirname, '..', 'saidas', 'cubebaby_plus_102');
 const FLAGS = ['-mcpu=cortex-m4', '-mthumb', '-Os', '-ffreestanding', '-nostdlib', '-fno-builtin', '-fno-common',
   '-Wall', '-Wextra', '-Werror', '-mfloat-abi=hard', '-mfpu=fpv4-sp-d16', '-fno-math-errno',
   '-fno-tree-loop-distribute-patterns', '-ffp-contract=off', '-Wdouble-promotion'];
@@ -53,14 +53,14 @@ const qBody = (qHdr.match(/QUENTE_BIN\[\d+\]\s*=\s*\{([\s\S]*?)\};/) || [])[1] |
 const qWords = [...qBody.matchAll(/0x([0-9A-F]+)u/g)].map((m) => parseInt(m[1], 16) >>> 0);
 const qFromHdr = Buffer.alloc(qWords.length * 4);
 qWords.forEach((w, i) => qFromHdr.writeUInt32LE(w, i * 4));
-conf(qFromHdr.length > 0 && qFromHdr.equals(qBin), 'twin102/quente_bin.h bate byte a byte com quente_101 recompilado');
+conf(qFromHdr.length > 0 && qFromHdr.equals(qBin), 'cubebaby_plus_102/quente_bin.h bate byte a byte com quente_101 recompilado');
 
 // 2. Patch flash + desmontagem
 const saidaTmp = path.join(tmp, 'patch');
 const r = gerar(path.join(T102, 'projeto.json'), saidaTmp);
 const up = r.novo;
 conf(fs.existsSync(path.join(SALVO, 'firmware.up')) && fs.readFileSync(path.join(SALVO, 'firmware.up')).equals(up),
-  'patch recompilado = saidas/twin-102/firmware.up (SHA256 ' + sha(up).slice(0, 16) + ')');
+  'patch recompilado = saidas/cubebaby_plus_102/firmware.up (SHA256 ' + sha(up).slice(0, 16) + ')');
 conf(r.setores.join(',') === [0x49000, 0x50000, 0x51000].join(',') && r.codigo.length <= 8192,
   'setores mudados = 0x49000, 0x50000, 0x51000 (' + r.codigo.length + ' B <= 8192 B)');
 conf(up.readUInt32LE(0x49A60) === ((r.simbolos.motor_no_17 | 1) >>> 0) && up.readUInt32LE(0x49A5C) === 0x00809E71,
@@ -69,7 +69,7 @@ conf(up.readUInt32LE(0x49A60) === ((r.simbolos.motor_no_17 | 1) >>> 0) && up.rea
 const elfPath = path.join(saidaTmp, 'obj', 'firmware.elf');
 const dis = runArm('objdump', ['-d', elfPath]).stdout || '';
 for (const pat of [/00?8173c8/i, /00?809e81/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i, /0x430000/i]) {
-  conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do twin-102');
+  conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do cubebaby_plus_102');
 }
 conf(!r.codigo.includes(le32(0x00805DA8)) && !r.codigo.includes(le32(0x00800168)) && !/805d|800168/i.test(dis),
   'sem enderecos proibidos/antigos (0x805Dxx e 0x800168 ausentes)');

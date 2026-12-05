@@ -1,10 +1,10 @@
 /* Constantes e layout compartilhados do Cube Baby Plus 1.0.4 (Twin no slot 1 + EQ 4 bandas e Master por preset nos slots 2-9).
- * Mesmos offsets de twin101.h/twin102.h (marca +0, ativo +4, carregado +8, union leve_t/eq4m_t +12); marca "T102" (parte quente identica a do twin103). */
-#ifndef TWIN104_H
-#define TWIN104_H
+ * Mesmos offsets de cubebaby_plus_101.h/cubebaby_plus_102.h (marca +0, ativo +4, carregado +8, union leve_t/eq4m_t +12); marca "T102" (parte quente identica a do cubebaby_plus_103). */
+#ifndef CUBEBABY_PLUS_104_H
+#define CUBEBABY_PLUS_104_H
 
 #define MARCA_101 0x32303154u  /* "T102": mesma marca e mesma parte quente do 1.0.2/1.0.3 (so o layout do estado do EQ4 cresceu) */
-#include "twin101.h"
+#include "cubebaby_plus_101.h"
 
 #define MARCA_104 MARCA_101
 

@@ -11,7 +11,7 @@
   - **Som:** aprovado por Gabriel ("ficou bom").
 
 ## Próximos passos (atualizado 02/12)
-- **Versão permanente (Etapa 5.1) — PRONTA OFFLINE (`02/12`):** `firmware-novo/versoes/twin101/` (receita; código em `dsp/amp/` e `sistema/base/`) gera `saidas/twin-101/firmware.up` (gancho `0x49A60` -> `0xC50000`, autocópia para RAM `0x8359C0`, 21/21 OK em `testes/teste-twin-101.js`, pilha 248 B). Falta gravar no pedal com OK explícito de Gabriel.
-- **Versão 1.0.1:** depois de gravar `twin-101` no pedal e confirmar tocando estável, backup novo pelo modo C (flash inteira lida 2x) = **firmware-novo 1.0.1** (registrar na L3 de `plano-firmware-novo.md`).
+- **Versão permanente (Etapa 5.1) — PRONTA OFFLINE (`02/12`):** `firmware-novo/versoes/cubebaby_plus_101/` (receita; código em `dsp/amp/` e `sistema/base/`) gera `saidas/cubebaby_plus_101/firmware.up` (gancho `0x49A60` -> `0xC50000`, autocópia para RAM `0x8359C0`, 21/21 OK em `testes/teste-cubebaby_plus_101.js`, pilha 248 B). Falta gravar no pedal com OK explícito de Gabriel.
+- **Versão 1.0.1:** depois de gravar `cubebaby_plus_101` no pedal e confirmar tocando estável, backup novo pelo modo C (flash inteira lida 2x) = **firmware-novo 1.0.1** (registrar na L3 de `plano-firmware-novo.md`).
 - **Studio — PRONTO OFFLINE (`02/12`):** painel do slot 1 (`TYPE 1` = Twin Reverb: Gain, Bass, Mid, Treble, Presence, Master, seletor do knob Tone no pedal, `liveExtraWriteRequest` para bytes 13-15 no LIVE e salvamento de 16 B nos presets).
 - **Pendentes da lista:** EQ de 4 bandas nos amps 2-9 e efeitos customizados (Etapa 5); tap tempo (plano, item 9); 2ª porta micro-USB e mistura do áudio do PC (esquema AB763 já conferido em 02/12: C3 0,047 µF e pot Mid 10k A).

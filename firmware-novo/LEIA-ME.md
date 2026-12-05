@@ -14,9 +14,9 @@ firmware-novo/
     saida/       estágio final (nó 0x13, núcleo 1): volume master
   sistema/       o que controla o pedal fora do DSP
     base/        ganchos nos nós do firmware original
-  versoes/       receitas: twin101/, twin102/, twin103/ + quente-bin.js (auxiliar comum)
+  versoes/       receitas: cubebaby_plus_101/, cubebaby_plus_102/, cubebaby_plus_103/ + quente-bin.js (auxiliar comum)
   prototipos/    histórico e regressão (nada de produção usa)
-  saidas/        versões prontas lidas pelo Studio (twin-101, twin-102, ...)
+  saidas/        versões prontas lidas pelo Studio (cubebaby_plus_101, cubebaby_plus_102, ...)
   testes/        testes automatizados (patch.js, restauração, motor, versões, arquitetura)
   docs/          estado atual e planos
 ```
@@ -28,8 +28,8 @@ firmware-novo/
   - `leve.h` e `leve_frio.c`: parte fria, roda na flash.
   - `frio_101.c`: `leve_frio.c` com `TWIN_101`.
   - `quente_101.c`: parte quente, copiada para a RAM `0x8359C0`.
-  - `twin101.h`: contrato de RAM entre o gancho e a parte quente (estado `0x8358A8`, marca, `D_CONT`).
-- **EQ de 4 bandas (slots 2–9):** `eq4_102.c` e `twin102.h`, que é o estado em união com o Twin.
+  - `cubebaby_plus_101.h`: contrato de RAM entre o gancho e a parte quente (estado `0x8358A8`, marca, `D_CONT`).
+- **EQ de 4 bandas (slots 2–9):** `eq4_102.c` e `cubebaby_plus_102.h`, que é o estado em união com o Twin.
 
 ### `dsp/saida/`
 - `master_103.c/.h`: Volume Master (`MV01` em `0x80BF40`). Fica aqui porque o nó `0x13` roda a cadeia inteira de efeitos (mod → delay → reverb → IR → volume) e o master multiplica a saída depois dela.

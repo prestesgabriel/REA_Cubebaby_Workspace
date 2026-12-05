@@ -1,6 +1,6 @@
 // Receita do patch permanente Cube Baby Plus 1.0.4 (Twin no slot 1 + EQ 4 bandas e Master por preset nos slots 2-9 + Volume Master global no no 0x13), 100% offline.
-// Fontes em dsp/ e sistema/ (ver projeto.json): (1) gera twin104/quente_bin.h de dsp/amp/quente_101.c com MARCA_101="T102"
-// (a mesma parte quente do twin-103, usada por sistema/base/gancho_104.c); (2) roda patch.js com ganchos no13 e no17.
+// Fontes em dsp/ e sistema/ (ver projeto.json): (1) gera cubebaby_plus_104/quente_bin.h de dsp/amp/quente_101.c com MARCA_101="T102"
+// (a mesma parte quente do cubebaby_plus_103, usada por sistema/base/gancho_104.c); (2) roda patch.js com ganchos no13 e no17.
 // Uso: node construir.js [pasta de saida]
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -9,7 +9,7 @@ const { gerarQuenteBin } = require('../quente-bin.js');
 const externas = require('../../../ferramentas/externas.js');
 
 const AQUI = __dirname;
-const SAIDA_PADRAO = path.join(AQUI, '..', '..', 'saidas', 'twin-104');
+const SAIDA_PADRAO = path.join(AQUI, '..', '..', 'saidas', 'cubebaby_plus_104');
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').toUpperCase();
 const hex = (v) => '0x' + (v >>> 0).toString(16).toUpperCase();
 

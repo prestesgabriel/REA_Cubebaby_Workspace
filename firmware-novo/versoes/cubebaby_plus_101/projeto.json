@@ -1,12 +1,11 @@
 {
-  "nome": "twin-102",
+  "nome": "cubebaby_plus_101",
   "base": "0xC50000",
   "fpu": true,
   "ram": { "inicio": "0x8358A8", "tamanho": 1880 },
   "incluir": ["."],
   "fontes": [
-    "../../sistema/base/gancho_102.c",
-    "../../dsp/amp/eq4_102.c",
+    "../../sistema/base/gancho_101.c",
     "../../dsp/amp/frio_101.c",
     "../../dsp/amp/motor.c",
     "../../dsp/amp/perfil_twin.c"

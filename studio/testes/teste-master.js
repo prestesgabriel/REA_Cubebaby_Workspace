@@ -421,15 +421,15 @@ function criarShimDom() {
   ok(!st.conectado() && st.state.masterCtrl === null && byId.get('masterKnob').classList.contains('mestre'),
     'desconectar: limpa state.masterCtrl e restaura .mestre');
 
-  // Caso B: pedal COM MV01 (twin-103) em LIVE
+  // Caso B: pedal COM MV01 (cubebaby_plus_103) em LIVE
   resetPedal(true);
   txWrites.length = 0;
   byId.get('btnConnect').click();
   await esperarConexao();
   ok(st.conectado() && st.state.masterCtrl && st.state.masterCtrl.suportado === true && st.state.masterCtrl.valor === 127,
-    'twin-103: detecta MV01 automaticamente (valor inicial 127)');
+    'cubebaby_plus_103: detecta MV01 automaticamente (valor inicial 127)');
   ok(!byId.get('masterKnob').classList.contains('mestre'),
-    'twin-103: #masterKnob remove classe .mestre (desbloqueado)');
+    'cubebaby_plus_103: #masterKnob remove classe .mestre (desbloqueado)');
 
   const dial1 = byId.get('masterKnob').querySelector('.dial');
   dial1.focus();
@@ -439,9 +439,9 @@ function criarShimDom() {
   ok(st.state.masterCtrl.valor === 126 &&
     txWrites.some((w) => w.off === offMaster && w.dados.length === 1 && w.dados[0] === 126) &&
     getRamBytes(0x80bf44, 1)[0] === 126,
-  'twin-103 LIVE: ajustar Master envia escrita 1 B em 0x80BF44 (=126)');
+  'cubebaby_plus_103 LIVE: ajustar Master envia escrita 1 B em 0x80BF44 (=126)');
   ok(!byId.get('btnSave').textContent.includes('●'),
-    'twin-103: ajustar Master nao marca preset como nao salvo');
+    'cubebaby_plus_103: ajustar Master nao marca preset como nao salvo');
 
   // Protecao contra perda de foco/arraste durante polling + ruido no knob fisico
   dial1.focus();
@@ -475,16 +475,16 @@ function criarShimDom() {
     txWrites.some((w) => w.off === offMaster && w.dados[0] === vUp1) &&
     !/LIVE/.test(byId.get('toast').textContent) &&
     !byId.get('btnSave').textContent.includes('●'),
-  'twin-103 PRESET: Master continua editavel via mem 4 sem erro de LIVE nem sujar preset');
+  'cubebaby_plus_103 PRESET: Master continua editavel via mem 4 sem erro de LIVE nem sujar preset');
   const avisoMute1 = byId.get('toast').textContent;
   ok(/mudo|físico/i.test(avisoMute1) && /mudo|físico/i.test(byId.get('masterKnob').title),
-    'twin-103 PRESET: avisa quando knob fisico esta mudo (< 5)');
+    'cubebaby_plus_103 PRESET: avisa quando knob fisico esta mudo (< 5)');
 
   byId.get('toast').textContent = '';
   dialPreset.dispatch('keydown', { key: 'ArrowUp' });
   await esperarFila();
   ok(byId.get('toast').textContent === '',
-    'twin-103 PRESET: aviso de knob fisico mudo nao repete (anti-spam)');
+    'cubebaby_plus_103 PRESET: aviso de knob fisico mudo nao repete (anti-spam)');
 
   // Reset do flag quando knob fisico volta >= 5 e cai novamente < 5
   st.aplicarEstado({
@@ -498,7 +498,7 @@ function criarShimDom() {
   byId.get('masterKnob').querySelector('.dial').dispatch('keydown', { key: 'ArrowUp' });
   await esperarFila();
   ok(/mudo|físico/i.test(byId.get('toast').textContent),
-    'twin-103 PRESET: aviso volta a disparar apos knob fisico sair e retornar para mudo');
+    'cubebaby_plus_103 PRESET: aviso volta a disparar apos knob fisico sair e retornar para mudo');
 
   // Caso D: chamada sintetica sem e.masterCtrl nao quebra
   let semMasterOk = false;

@@ -1,9 +1,9 @@
 /* EQ de 4 bandas (Bass, Middle, Treble, Presence) + Master nos slots 2-9 a 48 kHz, sem libm.
- * Os controles sao COMUNS a todos os amps: mesmos bytes 13-15 do Twin (ver twin104.h): 5 nibbles 0..15 (escala 0..10, 5 = centro),
+ * Os controles sao COMUNS a todos os amps: mesmos bytes 13-15 do Twin (ver cubebaby_plus_104.h): 5 nibbles 0..15 (escala 0..10, 5 = centro),
  * bits 20-22 = banda do knob Tone (0..4), bit 23 = ativo. Aqui: Bass/Mid/Treble/Presence = +-12 dB, Master = +-16 dB depois do EQ,
  * com joelho suave acima de 0,9 (sem corte seco). Presence continua sendo um shelf de 4,5 kHz: o Presence como realimentacao
  * do power amp so existe nos perfis completos (Twin). */
-#include "twin104.h"
+#include "cubebaby_plus_104.h"
 
 #define KNOB_CRU   ((volatile u8 *)0x0080CB04u)
 #define PRESET_IDX (*(volatile u8 *)0x0080CB12u)

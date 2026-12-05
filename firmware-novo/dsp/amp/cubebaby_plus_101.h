@@ -1,6 +1,6 @@
 /* Constantes e layout compartilhados entre a parte na flash (gancho_101.c) e a parte quente na RAM (quente_101.c). */
-#ifndef TWIN101_H
-#define TWIN101_H
+#ifndef CUBEBABY_PLUS_101_H
+#define CUBEBABY_PLUS_101_H
 
 #include "leve.h"
 

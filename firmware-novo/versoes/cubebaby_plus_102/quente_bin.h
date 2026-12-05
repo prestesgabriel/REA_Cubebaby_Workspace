@@ -1,4 +1,4 @@
-/* GERADO por versoes/twin103/construir.js a partir de dsp/amp/quente_101.c (-DMARCA_101=0x32303154u) (nao editar) */
+/* GERADO por versoes/cubebaby_plus_102/construir.js a partir de dsp/amp/quente_101.c (-DMARCA_101=0x32303154u) (nao editar) */
 #define QUENTE_TAM   1152u
 #define QUENTE_TAG   0xC07F59CBu
 #define QUENTE_W0    0x4FF7E92Du

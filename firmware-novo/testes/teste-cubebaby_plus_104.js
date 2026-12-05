@@ -1,8 +1,8 @@
 // Testes do patch permanente Cube Baby Plus 1.0.4 (Twin no slot 1 + EQ4 e Master por preset nos slots 2-9 + Volume Master global no no 0x13).
 // Parte ARM/PowerShell; a matematica do Master por preset (DSP em C no host e codificacao dos bytes) esta em teste-eq4-master.js.
-//   node teste-twin-104.js <pasta tmp nova>   (build ARM 15.3.rel2, objdump, -fstack-usage, -Simulador)
+//   node teste-cubebaby_plus_104.js <pasta tmp nova>   (build ARM 15.3.rel2, objdump, -fstack-usage, -Simulador)
 // Sem CUBE_ARM_BIN ou CUBE_POWERSHELL sai com codigo 3 (= PULADA no rodar-todos.js).
-// Confere: (1) quente_bin.h da versao = parte quente recompilada (marca T102); (2) construir.js = patch.js e = saidas/twin-104 (se existir);
+// Confere: (1) quente_bin.h da versao = parte quente recompilada (marca T102); (2) construir.js = patch.js e = saidas/cubebaby_plus_104 (se existir);
 //  (3) setores 0x49000/0x50000/0x51000 (<= 8192 B), ganchos no13 e no17, zero .data/.bss/.rodata; (4) desmontagem sem enderecos proibidos;
 //  (5) pilha estatica: master_no_13 <= 64 B (nucleo 1) e Twin/EQ4+Master <= 256 B (nucleo 0, agora com mt_db no caminho do EQ4);
 //  (6) tamanho do estado do EQ4 (_Static_assert compilam no ARM de 32 bits); (7) gravar-patch no -Simulador e volta ao original.
@@ -13,7 +13,7 @@ const externas = require('../../ferramentas/externas.js');
 
 const tmpArg = process.argv.slice(2).find((a) => !a.startsWith('-'));
 const criouTmp = !tmpArg;
-const tmp = tmpArg ? path.resolve(tmpArg) : fs.mkdtempSync(path.join(os.tmpdir(), 'cube-twin104-'));
+const tmp = tmpArg ? path.resolve(tmpArg) : fs.mkdtempSync(path.join(os.tmpdir(), 'cube-cubebaby_plus_104-'));
 fs.mkdirSync(tmp, { recursive: true });
 
 let falhas = 0;
@@ -21,10 +21,10 @@ const conf = (ok, txt) => { console.log((ok ? 'OK ' : 'FALHOU ') + txt); if (!ok
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').toUpperCase();
 const le32 = (v) => Buffer.from([v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]);
 
-const T104 = path.join(__dirname, '..', 'versoes', 'twin104'); // receita: projeto.json + quente_bin.h
+const T104 = path.join(__dirname, '..', 'versoes', 'cubebaby_plus_104'); // receita: projeto.json + quente_bin.h
 const AMP = path.join(__dirname, '..', 'dsp', 'amp'), BASE = path.join(__dirname, '..', 'sistema', 'base'); // fontes de producao
 const SAIDA_DSP = path.join(__dirname, '..', 'dsp', 'saida'); // master_103.c/.h (no 0x13)
-const SALVO = path.join(__dirname, '..', 'saidas', 'twin-104');
+const SALVO = path.join(__dirname, '..', 'saidas', 'cubebaby_plus_104');
 
 try {
   if (!externas.armBin() || !externas.powershell()) {
@@ -39,7 +39,7 @@ try {
     '-Wall', '-Wextra', '-Werror', '-mfloat-abi=hard', '-mfpu=fpv4-sp-d16', '-fno-math-errno',
     '-fno-tree-loop-distribute-patterns', '-ffp-contract=off', '-Wdouble-promotion'];
 
-  // 1. Parte quente (marca T102, a mesma do 1.0.2/1.0.3) recompilada = twin104/quente_bin.h
+  // 1. Parte quente (marca T102, a mesma do 1.0.2/1.0.3) recompilada = cubebaby_plus_104/quente_bin.h
   const cc = runArm('gcc', [...FLAGS, '-DMARCA_101=0x32303154u', '-fstack-usage', '-c', path.join(AMP, 'quente_101.c'), '-o', path.join(tmp, 'q.o')]);
   const ld = runArm('ld', ['-Ttext=0x8359C0', '--no-undefined', '-e', 'quente_101', '-o', path.join(tmp, 'q.elf'), path.join(tmp, 'q.o')]);
   const oc = runArm('objcopy', ['-O', 'binary', '-j', '.text', path.join(tmp, 'q.elf'), path.join(tmp, 'q.bin')]);
@@ -52,20 +52,20 @@ try {
   const qWords = [...qBody.matchAll(/0x([0-9A-F]+)u/g)].map((m) => parseInt(m[1], 16) >>> 0);
   const qFromHdr = Buffer.alloc(qWords.length * 4);
   qWords.forEach((w, i) => qFromHdr.writeUInt32LE(w, i * 4));
-  conf(qFromHdr.length > 0 && qFromHdr.equals(qBin), 'twin104/quente_bin.h bate byte a byte com quente_101 recompilado');
+  conf(qFromHdr.length > 0 && qFromHdr.equals(qBin), 'cubebaby_plus_104/quente_bin.h bate byte a byte com quente_101 recompilado');
 
   // 2. Build e conferencia do patch
   const outConstruir = path.join(tmp, 'construir');
   const rc = spawnSync(process.execPath, [path.join(T104, 'construir.js'), outConstruir], { encoding: 'utf8' });
-  conf(rc.status === 0 && fs.existsSync(path.join(outConstruir, 'firmware.up')), 'twin104/construir.js gera firmware.up em pasta temporaria');
+  conf(rc.status === 0 && fs.existsSync(path.join(outConstruir, 'firmware.up')), 'cubebaby_plus_104/construir.js gera firmware.up em pasta temporaria');
   const saidaTmp = path.join(tmp, 'patch');
   const r = gerar(path.join(T104, 'projeto.json'), saidaTmp);
   const up = r.novo;
   if (fs.existsSync(path.join(SALVO, 'firmware.up'))) {
     conf(fs.readFileSync(path.join(SALVO, 'firmware.up')).equals(up),
-      'patch recompilado = saidas/twin-104/firmware.up (SHA256 ' + sha(up).slice(0, 16) + ')');
+      'patch recompilado = saidas/cubebaby_plus_104/firmware.up (SHA256 ' + sha(up).slice(0, 16) + ')');
   } else {
-    console.log('AVISO: saidas/twin-104/ ainda nao existe; SHA256 do build = ' + sha(up) + ' (guardar a saida depois de ouvir/aprovar)');
+    console.log('AVISO: saidas/cubebaby_plus_104/ ainda nao existe; SHA256 do build = ' + sha(up) + ' (guardar a saida depois de ouvir/aprovar)');
   }
   conf(fs.existsSync(path.join(outConstruir, 'firmware.up')) && fs.readFileSync(path.join(outConstruir, 'firmware.up')).equals(up),
     'construir.js e patch.js produzem o mesmo firmware.up');
@@ -81,12 +81,12 @@ try {
   conf(!/\.(data|bss|rodata)\s+[1-9]/.test(sz), 'firmware.elf: zero .data/.bss/.rodata');
   const dis = runArm('objdump', ['-d', elfPath]).stdout || '';
   for (const pat of [/00?80bf40/i, /00?80bf50/i, /00?809e71/i, /00?809e81/i, /00?8173c8/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i]) {
-    conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do twin-104');
+    conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do cubebaby_plus_104');
   }
   conf(!r.codigo.includes(le32(0x00805DA8)) && !r.codigo.includes(le32(0x00800168)) && !/805d|800168/i.test(dis),
     'sem enderecos proibidos/antigos (0x805Dxx e 0x800168 ausentes)');
 
-  // 3. Pilha estatica (-fstack-usage). Os _Static_assert de twin101.h/twin104.h (estado cabe antes de 0x8359C0) so valem no ARM de 32 bits:
+  // 3. Pilha estatica (-fstack-usage). Os _Static_assert de cubebaby_plus_101.h/cubebaby_plus_104.h (estado cabe antes de 0x8359C0) so valem no ARM de 32 bits:
   //    se algum falhar, a compilacao abaixo falha.
   const suDir = path.join(tmp, 'su'); fs.mkdirSync(suDir, { recursive: true });
   const suMap = {};

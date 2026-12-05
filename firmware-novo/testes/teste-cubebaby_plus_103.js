@@ -1,7 +1,7 @@
 // Testes do patch permanente Cube Baby Plus 1.0.3 (Twin + EQ4 + Volume Master no no 0x13), 100% offline.
 // Modos:
-//   node teste-twin-103.js --so-dsp [pasta tmp]   (Node puro float32 + gcc do host com -DHOST_TEST; sem ARM/PowerShell)
-//   node teste-twin-103.js <pasta tmp>            (DSP/C + build ARM 15.3.rel2, objdump, -fstack-usage, -Simulador)
+//   node teste-cubebaby_plus_103.js --so-dsp [pasta tmp]   (Node puro float32 + gcc do host com -DHOST_TEST; sem ARM/PowerShell)
+//   node teste-cubebaby_plus_103.js <pasta tmp>            (DSP/C + build ARM 15.3.rel2, objdump, -fstack-usage, -Simulador)
 // Sem CUBE_ARM_BIN ou CUBE_POWERSHELL no modo completo, sai com codigo 3 (= PULADA no rodar-todos.js).
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { spawnSync } = require('child_process');
@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const SO_DSP = args.includes('--so-dsp');
 const tmpArg = args.find((a) => !a.startsWith('-'));
 const criouTmp = !tmpArg;
-const tmp = tmpArg ? path.resolve(tmpArg) : fs.mkdtempSync(path.join(os.tmpdir(), 'cube-twin103-'));
+const tmp = tmpArg ? path.resolve(tmpArg) : fs.mkdtempSync(path.join(os.tmpdir(), 'cube-cubebaby_plus_103-'));
 fs.mkdirSync(tmp, { recursive: true });
 
 let falhas = 0;
@@ -20,10 +20,10 @@ const conf = (ok, txt) => { console.log((ok ? 'OK ' : 'FALHOU ') + txt); if (!ok
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').toUpperCase();
 const le32 = (v) => Buffer.from([v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]);
 
-const T103 = path.join(__dirname, '..', 'versoes', 'twin103'); // receita: projeto.json + quente_bin.h
+const T103 = path.join(__dirname, '..', 'versoes', 'cubebaby_plus_103'); // receita: projeto.json + quente_bin.h
 const AMP = path.join(__dirname, '..', 'dsp', 'amp'), BASE = path.join(__dirname, '..', 'sistema', 'base'); // fontes de produção
 const SAIDA_DSP = path.join(__dirname, '..', 'dsp', 'saida'); // master_103.c/.h (nó 0x13)
-const SALVO = path.join(__dirname, '..', 'saidas', 'twin-103');
+const SALVO = path.join(__dirname, '..', 'saidas', 'cubebaby_plus_103');
 
 try {
   // ---------- Parte A: DSP float32 em Node puro ----------
@@ -305,14 +305,14 @@ int main(void) {
 
   const outConstruir = path.join(tmp, 'construir');
   const rc = spawnSync(process.execPath, [path.join(T103, 'construir.js'), outConstruir], { encoding: 'utf8' });
-  conf(rc.status === 0 && fs.existsSync(path.join(outConstruir, 'firmware.up')), 'twin103/construir.js gera firmware.up em pasta temporaria');
+  conf(rc.status === 0 && fs.existsSync(path.join(outConstruir, 'firmware.up')), 'cubebaby_plus_103/construir.js gera firmware.up em pasta temporaria');
 
   const saidaTmp = path.join(tmp, 'patch');
   const r = gerar(path.join(T103, 'projeto.json'), saidaTmp);
   const up = r.novo;
   if (fs.existsSync(path.join(SALVO, 'firmware.up'))) {
     conf(fs.readFileSync(path.join(SALVO, 'firmware.up')).equals(up),
-      'patch recompilado = saidas/twin-103/firmware.up (SHA256 ' + sha(up).slice(0, 16) + ')');
+      'patch recompilado = saidas/cubebaby_plus_103/firmware.up (SHA256 ' + sha(up).slice(0, 16) + ')');
   }
   conf(fs.readFileSync(path.join(outConstruir, 'firmware.up')).equals(up),
     'construir.js e patch.js produzem o mesmo firmware.up');
@@ -329,7 +329,7 @@ int main(void) {
 
   const dis = runArm('objdump', ['-d', elfPath]).stdout || '';
   for (const pat of [/00?80bf40/i, /00?80bf50/i, /00?809e71/i, /00?809e81/i, /00?8173c8/i, /00?8359c0/i, /00?80cb74/i, /00?80cbb8/i]) {
-    conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do twin-103');
+    conf(pat.test(dis), 'referencia ' + pat + ' presente na desmontagem do cubebaby_plus_103');
   }
   conf(!r.codigo.includes(le32(0x00805DA8)) && !r.codigo.includes(le32(0x00800168)) && !/805d|800168/i.test(dis),
     'sem enderecos proibidos/antigos (0x805Dxx e 0x800168 ausentes)');

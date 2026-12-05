@@ -14,7 +14,7 @@ Scripts e utilitários compartilhados pelas três áreas (`firmware-original/`, 
 - `testes/`: suíte automatizada (`rodar-todos.js`), integração/mutação do modo C e verificador de limites da documentação (`checar-docs.js`).
 
 ## `legado/` — sondas pontuais e scripts superados
-- `cube-twin-ram.ps1`: protótipo do Twin pela RAM (superado pelas versões permanentes `twin-10x`).
+- `cube-twin-ram.ps1`: protótipo do Twin pela RAM (superado pelas versões permanentes `cubebaby_plus_10x`).
 - `cube-ram-sonda.ps1`, `rom-dump.ps1`: sondas únicas de RAM livre e dump da ROM (28–30/11).
 - `cube-write-sector.ps1`, `cube-restore-bank.ps1`: gravação SysEx da Fase 4/6 (cancelada; hoje concentrada no Studio).
 - `cube-sum.ps1`: gerador de quadros `0x24` (**opcode proibido no modo normal — só registro, nunca enviar com `-Send`**).

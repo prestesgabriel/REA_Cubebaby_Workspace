@@ -1,19 +1,15 @@
 {
-  "nome": "twin-103",
+  "nome": "cubebaby_plus_102",
   "base": "0xC50000",
   "fpu": true,
   "ram": { "inicio": "0x8358A8", "tamanho": 1880 },
   "incluir": ["."],
   "fontes": [
-    "../../dsp/saida/master_103.c",
     "../../sistema/base/gancho_102.c",
     "../../dsp/amp/eq4_102.c",
     "../../dsp/amp/frio_101.c",
     "../../dsp/amp/motor.c",
     "../../dsp/amp/perfil_twin.c"
   ],
-  "ganchos": {
-    "no13": "master_no_13",
-    "no17": "motor_no_17"
-  }
+  "ganchos": { "no17": "motor_no_17" }
 }

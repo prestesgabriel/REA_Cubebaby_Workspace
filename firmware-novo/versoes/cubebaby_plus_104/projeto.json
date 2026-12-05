@@ -1,5 +1,5 @@
 {
-  "nome": "twin-104",
+  "nome": "cubebaby_plus_104",
   "base": "0xC50000",
   "fpu": true,
   "ram": { "inicio": "0x8358A8", "tamanho": 1880 },

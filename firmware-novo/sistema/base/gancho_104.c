@@ -1,7 +1,7 @@
 /* Gancho permanente 1.0.4 do no 0x17:
  * - Slot 1 (APLICADO[0] == 0): autocopia quente_101 na RAM (0x8359C0) e roda o Twin Reverb.
  * - Slots 2-9 (APLICADO[0] != 0): com bit 23 == 0 roda o original; com bit 23 == 1 aplana Tone de fabrica e aplica EQ 4 bandas + Master por preset. */
-#include "../../dsp/amp/twin104.h"
+#include "../../dsp/amp/cubebaby_plus_104.h"
 #include "quente_bin.h"
 
 typedef u32 (*no_t)(u32, u32, u32, u32);

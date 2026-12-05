@@ -1,6 +1,6 @@
-# Implementação offline: EQ de 4 bandas nos slots 2–9 (`twin-102`, Etapa 5.1)
+# Implementação offline: EQ de 4 bandas nos slots 2–9 (`cubebaby_plus_102`, Etapa 5.1)
 
-> Análise, implementação e testes offline concluídos em 2026-12-02 (receita `firmware-novo/versoes/twin102/`, código em `dsp/amp/eq4_102.c` e `sistema/base/gancho_102.c` → `saidas/twin-102/firmware.up`, SHA256 `B9068429…`; `saidas/twin-101/` intacto). Nada enviado ao pedal. Complementa `plano-firmware-novo.md` e `motor-amp.md`.
+> Análise, implementação e testes offline concluídos em 2026-12-02 (receita `firmware-novo/versoes/cubebaby_plus_102/`, código em `dsp/amp/eq4_102.c` e `sistema/base/gancho_102.c` → `saidas/cubebaby_plus_102/firmware.up`, SHA256 `B9068429…`; `saidas/cubebaby_plus_101/` intacto). Nada enviado ao pedal. Complementa `plano-firmware-novo.md` e `motor-amp.md`.
 
 ## 1. Como o Tone de fábrica funciona nos amps 2–9 [VERIFICADO]
 - `amp_processar` (`0x8328F0`, decompilado v6 linhas 81132–81133) aplica 2 biquads de decimação (`+0x5E8`) na taxa base de 48 kHz e logo depois chama `biquad_cascata_7floats(0x8173C8, DAT_00832b70, 2)`.
@@ -8,7 +8,7 @@
 
 ## 2. Estratégia de gancho (sem tocar em RAM2)
 Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000` + `0x50000–0x5FFFF`):
-- **`APLICADO[0] == 0` (slot 1):** segue para o motor **Twin Reverb** (`twin-101`).
+- **`APLICADO[0] == 0` (slot 1):** segue para o motor **Twin Reverb** (`cubebaby_plus_101`).
 - **`APLICADO[0]` em `1..8` (slots 2–9) com `MODO_NO == 2` e `APLICADO[12] != 0`:**
   - **`bit 23 == 0` nos bytes `13..15`:** chama direto `NO_ORIGINAL(a, buf, c, n)` (0 sobrecarga, 100% Tone de fábrica).
   - **`bit 23 == 1`:**
@@ -25,7 +25,7 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
   - bits `16..19`: `0` (reservado no `1.0.2`; no `1.0.4` guardam o Master por preset, ver §6).
   - bits `20..22`: banda controlada pelo knob físico `Tone` (`0 = Bass`, `1 = Middle`, `2 = Treble`, `3 = Presence`; `> 3` cai em `2`).
   - bit `23`: `1` = EQ de 4 bandas ativo.
-- **Gain e Tone nos slots 2–9:** diferente do slot 1, o Gain nos amps de fábrica usa apenas `byte 1` (`0..7`), então **`byte 2` (`0..15`) permanece exclusivo para o knob `Tone`**, sem colisão ao salvar via footswitch ou Studio. No `LIVE`, vale a mesma regra do `twin-101`: `KNOB_CRU[2] >> 3 == LIVE[2]` usa o knob físico em 7 bits (`(cru/127 − 0,5) × 24 dB`), senão obedece aos nibbles configurados pelo Studio.
+- **Gain e Tone nos slots 2–9:** diferente do slot 1, o Gain nos amps de fábrica usa apenas `byte 1` (`0..7`), então **`byte 2` (`0..15`) permanece exclusivo para o knob `Tone`**, sem colisão ao salvar via footswitch ou Studio. No `LIVE`, vale a mesma regra do `cubebaby_plus_101`: `KNOB_CRU[2] >> 3 == LIVE[2]` usa o knob físico em 7 bits (`(cru/127 − 0,5) × 24 dB`), senão obedece aos nibbles configurados pelo Studio.
 
 ## 4. Filtro RBJ (48 kHz, sem `libm`) e métricas offline
 | Banda | Tipo RBJ | Frequência | Parâmetro | Faixa |
@@ -36,18 +36,18 @@ Reaproveita o gancho `motor_no_17` em `0x49A60` (`patch.js` já permite `0x49000
 | Presence | High Shelf | `4500 Hz` | `S = 1,0` (`Q = 0,7071`) | `±12 dB` |
 
 - Como `fc`, `fs` e `Q` são constantes, `cos(w0)`, `sin(w0)` e `alpha` são calculados em **tempo de compilação**; em execução, só `A = mt_db(dB * 0.5f)` e `sqrt(A) = mt_db(dB * 0.25f)` variam quando o ganho suavizado muda (`suav = 0,875` por bloco de `2,67 ms`, recomputando apenas se `|ΔdB| > 1e-4`).
-- **Implementado e validado offline (`02/12`, `testes/teste-twin-102.js`, `todos OK`):**
+- **Implementado e validado offline (`02/12`, `testes/teste-cubebaby_plus_102.js`, `todos OK`):**
   - Estabilidade: **0 polos instáveis** nos 60 ajustes `float32` (`0..14 × 4` bandas); monotonia estrita `0..14`; erro em neutro (`7`) = `0,00e+0 dB`.
-  - Patch `twin-102`: **`7.124 B`** na flash `0xC50000` (`.data = 0`, `.bss = 0`; cabe nos 3 setores `0x49000, 0x50000, 0x51000`); parte quente em RAM `1.152 B` (`0x8359C0`, idêntica ao `1.0.1` com marca `T102`).
+  - Patch `cubebaby_plus_102`: **`7.124 B`** na flash `0xC50000` (`.data = 0`, `.bss = 0`; cabe nos 3 setores `0x49000, 0x50000, 0x51000`); parte quente em RAM `1.152 B` (`0x8359C0`, idêntica ao `1.0.1` com marca `T102`).
   - Pilha estática (`-fstack-usage`): pior caso Twin = **`256 B`**; caminho EQ4 (`motor_no_17 → eq4_no_17 → eq4_executar → rbj_coef → mt_exp2`) = **`184 B`** (ambos `<= 256 B`).
   - RAM: **`196 B`** (`eq4_t` + `amp_ant`), compartilhando a união com `leve_t` (`260 B`) em `0x8358A8` (`0 B` extras). Simulador `gravar-patch` + restauração nos 3 setores: OK.
 
 ## 5. Studio (implementado offline em `02/12`)
 - `protocolo.js` (`EQ4_BANDAS`, `encodeEq4Bytes`, `decodeEq4Bytes`, `eq4NibbleToDb`) + `studio.html` (`controlesEq4` compartilhando `editarExtraAmp` com `painelTwin`): em `TYPE 2..9`, troca `Tone` por **Bass, Middle, Treble, Presence** (`−12..+12 dB`) + seletor `Knob Tone no pedal` (`0..3`), mantendo `Range/Mix/Comp/Curva`; grava `bytes 13..15` via `liveExtraWriteRequest` e nos `16 B` do preset. Próximo: medir CPU e ouvir no pedal com OK de Gabriel.
 
-## 6. Controles de amp comuns a todos os slots (`twin-104`, 05/12) [VERIFICADO offline]
-- **Decisão de Gabriel (05/12):** Gain, Bass, Mid, Treble, Presence e Master são controles da categoria "amplificadores" e valem para todos os slots, Twin incluído; o que é só do Twin é o algoritmo de timbre (motor). Rota leve nos amps de fábrica: mantêm o som original e ganham os controles pelo EQ de 4 bandas e pelo Master; perfis próprios por amp ficam para depois. Código em `dsp/amp/eq4_104.c`, `twin104.h` e `sistema/base/gancho_104.c` (receita `versoes/twin104/`); `twin-102` e `twin-103` não mudaram.
+## 6. Controles de amp comuns a todos os slots (`cubebaby_plus_104`, 05/12) [VERIFICADO offline]
+- **Decisão de Gabriel (05/12):** Gain, Bass, Mid, Treble, Presence e Master são controles da categoria "amplificadores" e valem para todos os slots, Twin incluído; o que é só do Twin é o algoritmo de timbre (motor). Rota leve nos amps de fábrica: mantêm o som original e ganham os controles pelo EQ de 4 bandas e pelo Master; perfis próprios por amp ficam para depois. Código em `dsp/amp/eq4_104.c`, `cubebaby_plus_104.h` e `sistema/base/gancho_104.c` (receita `versoes/cubebaby_plus_104/`); `cubebaby_plus_102` e `cubebaby_plus_103` não mudaram.
 - **Formato único dos bytes 13–15 (igual ao do Twin):** bits `0..19` = Bass, Mid, Treble, Presence, Master (5 nibbles `0..15`, escala `0..10` = nibble × 10/15, `5` = centro), bits `20..22` = banda do knob Tone (`0..4` = Bass, Mid, Treble, Presence, Master), bit `23` = ativo. O Twin lê no motor; os slots 2–9 leem em `ctl_eq_db()` (EQ `±12 dB`) e `ctl_master_db()` (Master `±16 dB`, como no Twin). Trocar de amp (pelo Studio ou pelo botão do pedal) mantém o ajuste. **O formato antigo do EQ4 do `1.0.2/1.0.3` (`0..14`, `7 = 0 dB`, §3) deixou de valer no Studio:** usar o `1.0.4` (os dois antigos nunca foram gravados no pedal).
 - **DSP:** Master depois do EQ, com rampa linear por bloco e suavização `0,875`; joelho suave acima de `0,9` no lugar do corte seco. Estado `eq4m_t` (`204 B`) na mesma união de `0x8358A8` (cabe antes do código quente).
-- **Limites:** Presence segue shelf de 4,5 kHz (a realimentação do power amp exige perfil completo). O Gain dos amps de fábrica segue de `0..7` (`byte 1`). O Volume Master global (`twin-103`, `0x80BF40`) continua separado e multiplica depois de tudo.
-- **Pendente:** build ARM, pilha estática do caminho EQ4 (`<= 256 B`), suíte completa com `-Simulador`, gravar e ouvir no pedal. Testes: `testes/teste-eq4-master.js` e `testes/teste-twin-104.js`.
+- **Limites:** Presence segue shelf de 4,5 kHz (a realimentação do power amp exige perfil completo). O Gain dos amps de fábrica segue de `0..7` (`byte 1`). O Volume Master global (`cubebaby_plus_103`, `0x80BF40`) continua separado e multiplica depois de tudo.
+- **Pendente:** build ARM, pilha estática do caminho EQ4 (`<= 256 B`), suíte completa com `-Simulador`, gravar e ouvir no pedal. Testes: `testes/teste-eq4-master.js` e `testes/teste-cubebaby_plus_104.js`.

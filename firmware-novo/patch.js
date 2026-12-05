@@ -4,7 +4,7 @@
 // projeto.json: { "nome": "...", "fontes": ["a.c", ...], "base": "0xC50000",
 //                 "ganchos": { "no17": "simbolo", "no13": "simbolo" } }   (ganchos opcionais)
 // Caminhos de "fontes" e "incluir" são relativos ao projeto.json. "incluir" (opcional): pastas passadas ao gcc com -I, para os
-// .c de dsp/ e sistema/ acharem um cabeçalho gerado pela versão (ex.: quente_bin.h em versoes/twin101/). Não muda o código gerado.
+// .c de dsp/ e sistema/ acharem um cabeçalho gerado pela versão (ex.: quente_bin.h em versoes/cubebaby_plus_101/). Não muda o código gerado.
 //
 // O que faz:
 //  1. confere o .up A de fábrica (SHA256) e o próprio projeto;
