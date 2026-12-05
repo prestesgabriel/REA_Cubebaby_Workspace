@@ -272,7 +272,7 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
     <div class="modes" id="modeSel" role="radiogroup" aria-label="Modo do pedal"></div>
     <div class="presets" id="presetSel" role="radiogroup" aria-label="Preset"></div>
     <input id="presetName" aria-label="Nome do preset" maxlength="28">
-    <div class="master"><div id="presetKnob"></div><div id="masterKnob" class="mestre" title="Master = knob de volume físico do pedal. Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal."></div></div>
+    <div class="master"><div id="presetKnob"></div><div id="masterKnob" class="mestre" title="Volume geral = knob de volume físico do pedal (vale para todos os amps). Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal."></div></div>
   </div>
 </header>
 <main>
@@ -619,7 +619,7 @@ const modText = (v) => modLado(v) === 'off' ? 'Desligado' : `${modLado(v) === 'c
 const msDelay = (t) => Math.round((2400 + 450 * t) / 48) + ' ms'; /* 2400 + 450 × passo amostras (código); ms supondo 48 kHz */
 
 /* ---------- master (MV01 editável no firmware novo; espelho do knob físico no original) ---------- */
-const MASTER_TITLE_PADRAO = 'Master = knob de volume físico do pedal. Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal.';
+const MASTER_TITLE_PADRAO = 'Volume geral = knob de volume físico do pedal (vale para todos os amps). Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal.';
 let masterModoRenderizado = null;
 function atualizarTitleMaster() {
   const box = $('#masterKnob'); if (!box) return;
@@ -629,7 +629,7 @@ function atualizarTitleMaster() {
   const m = state.pedal ? state.pedal.master : null;
   const studioTxt = v === 0 ? 'mudo' : pct(v, 127);
   const fisicoTxt = m == null ? '—' : (m < 5 ? 'mudo' : pct(m, 127));
-  let t = `Master (Studio): ${studioTxt}. Knob físico no pedal: ${fisicoTxt}.`;
+  let t = `Volume geral (Studio): ${studioTxt}. Knob físico no pedal: ${fisicoTxt}.`;
   if (state.pedal?.modo === 1 && m != null && m < 5 && v > 0) t += ' Aviso: no modo PRESET o knob físico no pedal está mudo (< 4%).';
   box.title = t;
 }
@@ -654,7 +654,7 @@ function desenharMaster() {
   if (ctrl) {
     const val = Number.isInteger(ctrl.valor) ? ctrl.valor : 127;
     box.replaceChildren(knob({
-      label: 'Master', max: 127, value: val, def: 127, color: 'var(--ink)',
+      label: 'Volume geral', max: 127, value: val, def: 127, color: 'var(--ink)',
       fmt: (v) => (v === 0 ? 'mudo' : pct(v, 127)),
       onDrag: (ativo) => { masterEmArraste = ativo; },
       onChange: (v) => {
@@ -674,7 +674,7 @@ function desenharMaster() {
     return;
   }
   box.replaceChildren(knob({
-    label: 'Master', max: 127, value: m ?? 0, def: m ?? 0, color: 'var(--ink)',
+    label: 'Volume geral', max: 127, value: m ?? 0, def: m ?? 0, color: 'var(--ink)',
     fmt: (v) => !(state.pedal && conectado()) ? '—' : (v < 5 ? 'mudo' : pct(v, 127)),
     onChange: () => {
       const mf = state.pedal && conectado() ? state.pedal.master : null;
@@ -1025,7 +1025,7 @@ function painelAmp(p) {
   if (!ed) { edAmp(n).then(() => { if (state.block === 'amp' && cur().type === n) drawEditor(); }).catch(fail);
     return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3)), pk('tone', 'Tone', 8)), el('p', { class: 'cap' }, 'Carregando o modelo…')]; }
   const m = knobsModelo(n), eq4 = controlesEq4(p);
-  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ (4 bandas)', ...eq4.knobs), grupo('Volume', eq4.master, m.volume, m.mix, m.comp)),
+  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ (4 bandas)', ...eq4.knobs), grupo('Saída', eq4.master, m.volume, m.mix, m.comp)),
     el('div', { class: 'curva-linha', style: 'margin-top:10px' }, eq4.selBanda), painelCurva(n), recupAmp(n)];
 }
 function knobsModelo(n) {
@@ -1034,7 +1034,7 @@ function knobsModelo(n) {
   const db = (v) => (v > 0 ? '+' : '') + v + ' dB';
   const k = (campo, label, min, max, def, step, fmt, off) => { const kn = knob({ label, min, max, step, value: ed.v[campo], def, fmt, onChange: off ? (() => { toast('Este amp não tem etapa de filtro livre depois da distorção.', true); drawEditor(); }) : mud(campo) }); if (off) kn.style.opacity = '.4'; return kn; };
   /* Range = multiplicador do pré-ganho (+0x118); Comp = −Limite (girar para a direita abaixa o ponto do limitador = mais compressão) */
-  return { range: k('drive', 'Range', -12, 12, 0, 0.5, db), volume: k('nivel', 'Volume', -24, 12, 0, 0.5, db), bass: k('grave', 'Bass', -12, 6, 0, 0.5, db),
+  return { range: k('drive', 'Range', -12, 12, 0, 0.5, db), volume: k('nivel', 'Nível', -24, 12, 0, 0.5, db), bass: k('grave', 'Bass', -12, 6, 0, 0.5, db),
     presence: k('presenca', 'Presence', -12, 12, 0, 0.5, ed.posLivre ? db : () => '—', !ed.posLivre),
     mix: k('limpo', 'Mix', 0, 100, Math.round(P.f32(ed.fab, 0x624) * 100), 1, (v) => v + '%'),
     comp: knob({ label: 'Comp', min: -12, max: 12, step: 0.5, value: -ed.v.limite, def: 0, fmt: db, onChange: (v) => mud('limite')(-v) }) };
