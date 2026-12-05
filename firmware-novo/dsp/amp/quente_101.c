@@ -1,4 +1,4 @@
-/* Parte QUENTE do Twin 1.0.1 na RAM (0x8359C0), autocopiada da flash pelo gancho_101.c.
+/* Parte QUENTE do Cube Baby Plus 1.0.1 na RAM (0x8359C0), autocopiada da flash pelo gancho_101.c.
  * Zero dependências de endereços da flash em tempo de compilação: recebe api_101_t por ponteiro. */
 #include "twin101.h"
 

@@ -1,4 +1,4 @@
-// Testes do patch permanente Twin 1.0.3 (Twin + EQ4 + Volume Master no no 0x13), 100% offline.
+// Testes do patch permanente Cube Baby Plus 1.0.3 (Twin + EQ4 + Volume Master no no 0x13), 100% offline.
 // Modos:
 //   node teste-twin-103.js --so-dsp [pasta tmp]   (Node puro float32 + gcc do host com -DHOST_TEST; sem ARM/PowerShell)
 //   node teste-twin-103.js <pasta tmp>            (DSP/C + build ARM 15.3.rel2, objdump, -fstack-usage, -Simulador)
@@ -380,7 +380,7 @@ int main(void) {
   const simPos = fs.readFileSync(simImg);
   conf(gp.status === 0 && /PATCH GRAVADO/.test(gp.stdout) && simPos.subarray(0, 0x60000).equals(up.subarray(0x100, 0x60100)) &&
     simPos.subarray(0x60000).equals(fs.readFileSync(baseBin).subarray(0x60000)),
-  'simulador gravar-patch: codigo = Twin 1.0.3, dados do pedal preservados');
+  'simulador gravar-patch: codigo = Cube Baby Plus 1.0.3, dados do pedal preservados');
 
   let voltouOk = true;
   for (const s of [0x49000, 0x50000, 0x51000]) {

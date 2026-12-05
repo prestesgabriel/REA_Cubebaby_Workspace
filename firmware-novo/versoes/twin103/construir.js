@@ -1,4 +1,4 @@
-// Receita do patch permanente Twin 1.0.3 (Twin no slot 1 + EQ 4 bandas nos slots 2-9 + Volume Master no no 0x13), 100% offline.
+// Receita do patch permanente Cube Baby Plus 1.0.3 (Twin no slot 1 + EQ 4 bandas nos slots 2-9 + Volume Master no no 0x13), 100% offline.
 // Fontes em dsp/ e sistema/ (ver projeto.json): (1) gera twin103/quente_bin.h de dsp/amp/quente_101.c com MARCA_101="T102"
 // (a mesma parte quente do twin-102, usada por sistema/base/gancho_102.c); (2) roda patch.js com ganchos no13 e no17.
 // Uso: node construir.js [pasta de saida]

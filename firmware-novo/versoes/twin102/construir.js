@@ -1,4 +1,4 @@
-// Receita do patch permanente Twin 1.0.2 (Twin no slot 1 + EQ 4 bandas nos slots 2-9), 100% offline. Fontes em dsp/ e sistema/:
+// Receita do patch permanente Cube Baby Plus 1.0.2 (Twin no slot 1 + EQ 4 bandas nos slots 2-9), 100% offline. Fontes em dsp/ e sistema/:
 // (1) compila dsp/amp/quente_101.c com MARCA_101="T102" ligado em 0x8359C0 -> gera twin102/quente_bin.h;
 // (2) roda patch.js com gancho no17 -> motor_no_17 (sistema/base/gancho_102.c) -> firmware-novo/saidas/twin-102/firmware.up.
 // Uso: node construir.js

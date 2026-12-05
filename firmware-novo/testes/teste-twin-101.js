@@ -1,4 +1,4 @@
-// Testes do patch permanente Twin 1.0.1 (offline, sem pedal real; usa simulador para gravacao e volta).
+// Testes do patch permanente Cube Baby Plus 1.0.1 (offline, sem pedal real; usa simulador para gravacao e volta).
 // Recompila quente_101.c + patch.js em pasta temporaria e confere:
 // (1) binario quente em 0x8359C0 sem .data/.bss/.rodata e dentro da sobra de RAM;
 // (2) enderecos de flash fixos certos (PASSA_ALTA, TICK=0x801528, SYST_VAL, ESTADO_INI, D_CONT) e zero 0x805Dxx / 0x800168;
@@ -111,7 +111,7 @@ const gp = ps([CAM.CUBE_ROM, '-Simulador', simImg, '-Acao', 'gravar-patch', '-Pa
 const simPos = fs.readFileSync(simImg);
 conf(gp.status === 0 && /PATCH GRAVADO/.test(gp.stdout) && simPos.subarray(0, 0x60000).equals(up.subarray(0x100, 0x60100)) &&
   simPos.subarray(0x60000).equals(fs.readFileSync(baseBin).subarray(0x60000)),
-'simulador gravar-patch: codigo = Twin 1.0.1, dados do pedal preservados');
+'simulador gravar-patch: codigo = Cube Baby Plus 1.0.1, dados do pedal preservados');
 
 let voltouOk = true;
 for (const s of [0x49000, 0x50000, 0x51000]) {

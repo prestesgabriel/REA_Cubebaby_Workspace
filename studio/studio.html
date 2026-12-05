@@ -319,9 +319,9 @@ const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag)
 const FIELDS = ['type', 'gain', 'tone', 'reverb', 'feedback', 'volume', 'time', 'mix', 'modulation', 'cabinet', 'irSection', 'delaySection', 'toneSection'];
 const MAX = Object.fromEntries(FIELDS.map((f, i) => [f, P.LIMITES[i]]));
 /* Nomes do manual Sinco (RELATO); 4ª posição = TYPE 4 = amp 3 do firmware VERIFICADA de ouvido. */
-const AMPS = [['Twin Reverb (1.0.1)', 'clean'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
+const AMPS = [['Twin Reverb (Plus)', 'clean'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
 const KIND = { clean: 'Clean', od: 'Crunch', dist: 'Hi-Gain' };
-/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Slot 1 = Twin 1.0.1; 2-9 = fábrica (RELATO). */
+/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Slot 1 = Cube Baby Plus 1.0.1; 2-9 = fábrica (RELATO). */
 const FICHAS = [
   ['Fender Twin Reverb AB763 (firmware 1.0.1)', 'Limpo americano com headroom amplo, graves firmes e brilho cristalino (Gain, Bass, Mid, Treble, Presence, Master 0–10). No firmware original de fábrica este slot era o US Gold 50 B.'],
   ['Um Marshall (modelo não identificado)', 'Limpo britânico, com médios presentes e brilho.'],
@@ -1005,7 +1005,7 @@ function painelTwin(p) {
   const selBanda = dropdown('Knob Tone no pedal', [[null, bandaOpts]], P.TWIN_BANDAS[tw.banda], (k) => aplicarTwin('banda', P.TWIN_BANDAS.indexOf(k)), { key: 'twin-banda', redesenhar: false });
   return [titulo, el('div', { class: 'knobs' }, grupo('Pré', gainKnob), grupo('EQ (AB763)', kt('bass4', 'Bass'), kt('mid4', 'Mid'), kt('treble4', 'Treble'), kt('presence4', 'Presence')), grupo('Power', kt('master4', 'Master'))),
     el('div', { class: 'curva-linha', style: 'margin-top:10px' }, selBanda),
-    el('p', { class: 'cap' }, 'Slot 1 do firmware Twin 1.0.1/1.0.2 (bytes 13–15 do preset salvam Bass, Mid, Treble, Presence, Master e a banda do knob Tone; Gain salva em 7 bits nos presets). Os slots TYPE 2–9 mantêm os modelos originais.')];
+    el('p', { class: 'cap' }, 'Slot 1 do firmware Cube Baby Plus 1.0.1 a 1.0.4 (bytes 13–15 do preset salvam Bass, Mid, Treble, Presence, Master e a banda do knob Tone; Gain salva em 7 bits nos presets). Os slots TYPE 2–9 mantêm os modelos originais.')];
 }
 function controlesEq4(p) {
   const eq = P.decodeEq4Bytes(p.livres);

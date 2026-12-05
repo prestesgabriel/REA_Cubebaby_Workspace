@@ -1,4 +1,4 @@
-// Testes do patch permanente Twin 1.0.2 (Twin no slot 1 + EQ 4 bandas nos slots 2-9), 100% offline.
+// Testes do patch permanente Cube Baby Plus 1.0.2 (Twin no slot 1 + EQ 4 bandas nos slots 2-9), 100% offline.
 // Recompila quente + twin102/projeto.json em pasta temporaria e confere:
 //  1) binario igual a saidas/twin-102/firmware.up, setores 0x49000/0x50000/0x51000 (<= 8192 B), no17/no13, zero .data/.bss;
 //  2) desmontagem de firmware.elf (0x8173C8, 0x809E81, 0x8359C0, 0x80CB74/B8, offset de 0xC488C0) e ausencia de 0x805Dxx/0x800168;
@@ -207,7 +207,7 @@ const gp = ps([CAM.CUBE_ROM, '-Simulador', simImg, '-Acao', 'gravar-patch', '-Pa
 const simPos = fs.readFileSync(simImg);
 conf(gp.status === 0 && /PATCH GRAVADO/.test(gp.stdout) && simPos.subarray(0, 0x60000).equals(up.subarray(0x100, 0x60100)) &&
   simPos.subarray(0x60000).equals(fs.readFileSync(baseBin).subarray(0x60000)),
-'simulador gravar-patch: codigo = Twin 1.0.2, dados do pedal preservados');
+'simulador gravar-patch: codigo = Cube Baby Plus 1.0.2, dados do pedal preservados');
 
 let voltouOk = true;
 for (const s of [0x49000, 0x50000, 0x51000]) {

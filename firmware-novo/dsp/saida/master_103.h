@@ -1,4 +1,4 @@
-/* Controle de Volume Master (0..127 -> 0.0f..1.0f) no firmware Twin 1.0.3.
+/* Controle de Volume Master (0..127 -> 0.0f..1.0f) no firmware Cube Baby Plus 1.0.3.
  * Enderecos fixos na sobra de RAM comprovada [0x80BC7C, 0x80C000), disjuntos de
  * trampolim (0x80BC80), cube-medidor (0x80BD00..0x80BE1F) e D_CONT (0x80BF00..0x80BF2F). */
 #ifndef MASTER_103_H

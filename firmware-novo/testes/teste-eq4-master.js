@@ -1,4 +1,4 @@
-// Teste offline do Master por preset nos slots 2-9 (Twin 1.0.4): DSP C no host (gcc, sem ARM/PowerShell) + codificacao dos bytes 13-15.
+// Teste offline do Master por preset nos slots 2-9 (Cube Baby Plus 1.0.4): DSP C no host (gcc, sem ARM/PowerShell) + codificacao dos bytes 13-15.
 //  1) compila dsp/amp/eq4_104.c + motor.c no host e roda eq4_executar: neutro = passa direto; +-16 dB; joelho suave; rampa sem degrau;
 //  2) codificacao: nibble 0 (presets antigos 1.0.2) = neutro; indices 0..14, 7 = 0 dB; faixa +-16 dB; round trip no protocolo.js;
 //  3) fontes: eq4_104.c ainda tem 4 bandas RBJ iguais as do eq4_102.c e o gancho_104.c passa o master ao DSP.

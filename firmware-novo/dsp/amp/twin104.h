@@ -1,4 +1,4 @@
-/* Constantes e layout compartilhados do Twin 1.0.4 (Twin no slot 1 + EQ 4 bandas e Master por preset nos slots 2-9).
+/* Constantes e layout compartilhados do Cube Baby Plus 1.0.4 (Twin no slot 1 + EQ 4 bandas e Master por preset nos slots 2-9).
  * Mesmos offsets de twin101.h/twin102.h (marca +0, ativo +4, carregado +8, union leve_t/eq4m_t +12); marca "T102" (parte quente identica a do twin103). */
 #ifndef TWIN104_H
 #define TWIN104_H

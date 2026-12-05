@@ -1,4 +1,4 @@
-/* Gancho permanente Twin 1.0.3 do no 0x13 (nucleo 1, efeitos):
+/* Gancho permanente Cube Baby Plus 1.0.3 do no 0x13 (nucleo 1, efeitos):
  * Envolve NO13_ORIGINAL (0x00809E71) e aplica o Volume Master do Studio (0..127 -> 0.0f..1.0f)
  * com rampa anti-clique (~20 ms a 48 kHz) e caminho rapido bit-exato em 1.0f. */
 #include "master_103.h"
