@@ -1,6 +1,6 @@
 # Volume Master global (`cubebaby_plus_103`, Etapa 5.2)
 
-> Implementação offline concluída em 2026-12-04 (receita `firmware-novo/versoes/cubebaby_plus_103/`; código em `dsp/saida/master_103.c/.h`, desde a reorganização modular de 04/12). Soma o controle global de Volume Master (`0..127`) ao pacote `cubebaby_plus_102` (Twin Reverb no slot 1 + EQ de 4 bandas nos slots 2–9). **Pendente:** build ARM 15.3.rel2 (`saidas/cubebaby_plus_103/`), suíte completa com `-Simulador` e gravação/teste no pedal real com OK de Gabriel. Complementa `plano-firmware-novo.md`, `motor-amp.md` e `eq-4-bandas.md`.
+> Implementação offline concluída em 2026-12-04 (receita `firmware-novo/versoes/cubebaby_plus_103/`; código em `dsp/saida/master_103.c/.h`, desde a reorganização modular de 04/12). Soma o controle global de Volume Master (`0..127`) ao pacote `cubebaby_plus_102` (Twin Reverb no slot 1 + EQ de 4 bandas nos slots 2–9). **Build ARM 15.3.rel2, pilha (`24 B`) e `-Simulador` verificados em 05/12 (`30 OK`); pendente:** gravação/teste no pedal real com OK de Gabriel (via `cubebaby_plus_104`). Complementa `plano-firmware-novo.md`, `motor-amp.md` e `eq-4-bandas.md`.
 
 ## 1. Layout de RAM e invariantes (`master_103.h`) [VERIFICADO no código]
 - Ambos os blocos residem na sobra de RAM comprovada `[0x80BC7C, 0x80C000)` (`900 B`), após o trampolim (`0x80BC80`), `cube-medidor` (`0x80BD00–0x80BE1F`) e `D_CONT` (`0x80BF00–0x80BF2F`), validados em compilação por `_Static_assert`:
@@ -30,4 +30,4 @@
 - **Gerar pacote:** `node firmware-novo/versoes/cubebaby_plus_103/construir.js [pasta_saida]` (padrão `firmware-novo/saidas/cubebaby_plus_103`), chamando `patch.js` sobre os setores `0x49000`, `0x50000` e `0x51000`.
 - **Testes offline:**
   - `node firmware-novo/testes/teste-cubebaby_plus_103.js --so-dsp` — **[VERIFICADO em 04/12, 8 OK]:** escala float32 em Node puro, compilação host `gcc -DHOST_TEST -Wall -Wextra -Werror -Wdouble-promotion`, 12 checks unitários C (`boot RAM zerada`, degraus `127↔0` sem clique, clamp `250 → 1.0f`, `raw=64`, `MODO_NO != 2`, `buf=NULL`) e invariante da barreira `MASTER_DMB()`.
-  - `node firmware-novo/testes/teste-cubebaby_plus_103.js` — **pendente em ambiente com ARM 15.3.rel2 + PowerShell:** confere `.data/.bss/.rodata = 0`, `objdump` dos endereços, `-fstack-usage` (`master_no_13 <= 64 B`; Twin e EQ4 `<= 256 B`) e ciclo completo `gravar-patch` + volta ao original no `-Simulador`.
+  - `node firmware-novo/testes/teste-cubebaby_plus_103.js` — **[VERIFICADO em 05/12, 30 OK]:** confere `.data/.bss/.rodata = 0`, `objdump` dos endereços, `-fstack-usage` (`master_no_13 = 24 B <= 64 B`; Twin e EQ4 `<= 256 B`) e ciclo completo `gravar-patch` + volta ao original no `-Simulador`.
