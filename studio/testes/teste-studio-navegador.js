@@ -1,9 +1,9 @@
 // Teste do Studio num navegador de verdade (Chromium do Playwright) com um PEDAL FALSO: nenhum pedal é acessado.
 // O pedal falso roda no Node com o protocolo.js real; a flash dele é uma cópia em memória do backup firmware-original
 // (backup/rom-modo-c-studio-20261129-183939, só lido). Confere os fluxos de gravação mudados em 01/12:
-//  (1) recuperação: "Voltar ao IR anterior", "Gravar arquivo de setor…" (IR e amp), "Voltar ao amp anterior", "Voltar ao estado da conexão";
+//  (1) recuperação: "Voltar ao IR anterior", "Gravar arquivo de setor…" (IR), "Voltar ao estado da conexão";
 //  (2) importar IR pede confirmação antes de gravar (cancelar = nada gravado);
-//  (3) "Salvar no preset…": a confirmação digitada lista o amp/IR que também vão para a flash, inclusive com o preset igual.
+//  (3) "Salvar no preset…": a confirmação digitada lista o IR que também vai para a flash.
 // Uso: node teste-studio-navegador.js <.up A> <pasta temporária nova>   (sem Playwright/Chromium: sai com código 3 = PULADA)
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -102,38 +102,6 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     await dlg.waitFor({ state: 'visible' }); await digitarEConfirmar(); await esperarLivre();
     conf(igual(setor(aIr), irOriginal), '(1) a cópia antes_ir….bin volta pelo "Gravar arquivo de setor…"');
 
-    // ---- (3) salvar no preset com amp alterado (TYPE 2..9 = setor original): a frase cobre o amp ----
-    await pg.getByText('AMP / Drive', { exact: true }).click();
-    await pg.evaluate(() => { window.__studio.setP('type', 1); window.__studio.render(); }); await esperarLivre();
-    const tipo = await pg.evaluate(() => window.__studio.cur().type), aAmp = 0x60000 + tipo * 0x1000, ampOriginal = setor(aAmp);
-    await pg.evaluate((t) => { const s = window.__studio, ed = s.ampEd[t]; ed.v.nivel = (ed.v.nivel || 0) - 6; s.marcarAmpRam(t); }, tipo);
-    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
-    await dlg.waitFor({ state: 'visible' }); const texto = await pg.locator('#dlgText').textContent();
-    conf(/Também grava na flash/.test(texto) && texto.includes(`amp TYPE ${tipo + 1}`), '(3) preset igual + amp alterado: a confirmação lista o amp');
-    conf(/^GRAVAR preset [ABC]$/.test(await frase()), '(3) e pede a frase digitada');
-    await pg.click('#dlgNo'); await pg.waitForTimeout(500);
-    conf(igual(setor(aAmp), ampOriginal) && !ops.some(([o, a]) => o === 'apagar' && a === aAmp), '(3) cancelar: o amp não é gravado');
-    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes'); await dlg.waitFor({ state: 'visible' }); await digitarEConfirmar();
-    await pg.waitForFunction((t) => { const e = window.__studio.ampEd[t]; return e && e.estado !== 'salvando' && e.estado !== 'ram'; }, tipo, { timeout: 60000 }); await esperarLivre();
-    conf(!igual(setor(aAmp), ampOriginal), '(3) confirmando, o amp é gravado');
-    // preset diferente + amp alterado: a mesma janela da frase mostra os presets e o amp
-    await pg.evaluate((t) => { const s = window.__studio, ed = s.ampEd[t]; ed.v.nivel = (ed.v.nivel || 0) - 6; s.marcarAmpRam(t); s.setP('gain', s.cur().gain === 0 ? 1 : 0); }, tipo);
-    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes'); await dlg.waitFor({ state: 'visible' });
-    const t2 = await pg.locator('#dlgText').textContent();
-    conf(/Também grava na flash/.test(t2) && t2.includes(`amp TYPE ${tipo + 1}`) && /Mudanças nos presets salvos/.test(t2), '(3) preset diferente + amp alterado: presets e amp na mesma confirmação');
-    await pg.click('#dlgNo'); await pg.waitForTimeout(300);
-
-    // ---- (1) voltar ao amp anterior e gravar arquivo de setor (amp) ----
-    const voltarAmp = pg.getByRole('button', { name: 'Voltar ao amp anterior' });
-    conf(await voltarAmp.isVisible(), '(1) botão "Voltar ao amp anterior" aparece depois de gravar o amp');
-    await voltarAmp.click(); await dlg.waitFor({ state: 'visible' }); conf(/^GRAVAR amp \d$/.test(await frase()), '(1) voltar ao amp anterior exige a frase digitada');
-    await digitarEConfirmar(); await esperarLivre();
-    conf(igual(setor(aAmp), ampOriginal), '(1) "Voltar ao amp anterior": TYPE = amp original, byte a byte');
-    const amp2 = Uint8Array.from(ampOriginal); amp2[0x5e7] ^= 0x01; const amp2Arq = path.join(TMP, 'setor-amp-teste.bin'); fs.writeFileSync(amp2Arq, amp2);
-    const ch4 = pg.waitForEvent('filechooser'); await pg.locator('.recup').getByRole('button', { name: 'Gravar arquivo de setor…' }).click(); (await ch4).setFiles(amp2Arq);
-    await dlg.waitFor({ state: 'visible' }); await digitarEConfirmar(); await esperarLivre();
-    conf(igual(setor(aAmp), amp2), '(1) "Gravar arquivo de setor…" (amp) grava o arquivo, conferido byte a byte');
-
     // ---- (1) voltar ao estado da conexão (presets) ----
     await pg.evaluate(() => { const s = window.__studio; s.setP('gain', s.cur().gain === 0 ? 1 : 0); }); await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes'); await dlg.waitFor({ state: 'visible' }); await digitarEConfirmar(); await esperarLivre();
     conf(!igual(banco, BANCO0), 'preset salvo diferente do estado da conexão');
@@ -172,15 +140,21 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     conf(eqHerdado.ativo && eqHerdado.bass4 === 9 && eqHerdado.banda === 3,
       '(5) trocar do TYPE 1 (Twin) para o TYPE 2 mantém os controles comuns (Bass=9, Tone=Presence): o ajuste vale para todos os amps');
     const midEq = pg.locator('#editor .dial[aria-label="Mid"]');
-    conf(await midEq.isVisible() && await pg.locator('#editor .dial[aria-label="Range"]').isVisible(),
-      '(5) TYPE 2 mostra EQ (4 bandas) junto com Range de fábrica');
+    const gainEq = pg.locator('#editor .dial[aria-label="Gain"]');
+    const bassEq = pg.locator('#editor .dial[aria-label="Bass"]');
+    const trebleEq = pg.locator('#editor .dial[aria-label="Treble"]');
+    const presEq = pg.locator('#editor .dial[aria-label="Presence"]');
+    const mstEq = pg.locator('#editor .dial[aria-label="Master"]');
+    const semFab = !(await pg.locator('#editor .dial[aria-label="Range"], #editor .dial[aria-label="Nível"], #editor .dial[aria-label="Mix"], #editor .dial[aria-label="Comp"]').count()) &&
+      !(await pg.getByRole('button', { name: 'Voltar ao amp anterior' }).count());
+    conf(await gainEq.isVisible() && await bassEq.isVisible() && await midEq.isVisible() && await trebleEq.isVisible() && await presEq.isVisible() && await mstEq.isVisible() && semFab,
+      '(5) TYPE 2 mostra apenas os 6 controles (Gain, Bass, Mid, Treble, Presence, Master) sem Range/Nível/Mix/Comp/Curva');
     await midEq.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(150);
     await pg.click('#editor [data-k="eq4-banda"]'); await pg.locator('#editor [data-k="eq4-banda"] + .pop button', { hasText: 'Mid', hasNotText: 'Middle' }).click();
     await pg.waitForTimeout(200);
     const eqRam = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
     conf(eqRam.ativo && eqRam.mid4 === 9 && eqRam.bass4 === 9 && eqRam.banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 9,
       '(5) LIVE TYPE 2 grava EQ4 bytes 13-15 na RAM (Mid=9 sobre o ajuste comum, Tone=Mid) e sincroniza LIVE[2]');
-    const mstEq = pg.locator('#editor .dial[aria-label="Master"]');
     await mstEq.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(200);
     const eqMst = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
     conf(eqMst.ativo && eqMst.master4 === 9 && eqMst.mid4 === 9 && eqMst.banda === 1,

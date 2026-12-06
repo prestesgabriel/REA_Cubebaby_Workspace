@@ -36,6 +36,8 @@ const suites = [
   ['Cube Baby Plus 1.0.3 permanente (Twin + EQ4 + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_103.js'), path.join(TMP, 'cubebaby_plus_103')]],
   ['Cube Baby Plus 1.0.4 permanente (Twin + EQ4/Master por preset + Master global): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_104.js'), path.join(TMP, 'cubebaby_plus_104')]],
   ['Cube Baby Plus 1.0.4 (Master por preset nos slots 2-9): DSP C no host e codificação', [path.join(FNT, 'teste-eq4-master.js')]],
+  ['Cube Baby Plus 1.0.5 (DSP/C: HPF, LPF anti-fizz, joelho e nivelamento)', [path.join(FNT, 'teste-cubebaby_plus_105.js'), '--so-dsp']],
+  ['Cube Baby Plus 1.0.5 permanente (Twin + EQ4 + Polish + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_105.js'), path.join(TMP, 'cubebaby_plus_105')]],
   ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FNT, 'teste-motor-js.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
@@ -44,8 +46,8 @@ const suites = [
 
 // o que cada suíte precisa além do Node; sem isso ela é PULADA (com o motivo), não FALHOU. No PC de Gabriel nada falta.
 function faltando(nome) {
-  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|Twin leve|Cube Baby Plus 1\.0\.1|Cube Baby Plus 1\.0\.2|Cube Baby Plus 1\.0\.[34] permanente|MUTAÇÃO/.test(nome);
-  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|motor de amp: patch|Twin leve|Cube Baby Plus 1\.0\.1|Cube Baby Plus 1\.0\.2|Cube Baby Plus 1\.0\.[34] permanente|MUTAÇÃO/.test(nome);
+  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|Twin leve|Cube Baby Plus 1\.0\.1|Cube Baby Plus 1\.0\.2|Cube Baby Plus 1\.0\.[345] permanente|MUTAÇÃO/.test(nome);
+  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|motor de amp: patch|Twin leve|Cube Baby Plus 1\.0\.1|Cube Baby Plus 1\.0\.2|Cube Baby Plus 1\.0\.[345] permanente|MUTAÇÃO/.test(nome);
   const f = []; if (arm && !externas.armBin()) f.push('sem o compilador ARM 15.3.rel2: CUBE_ARM_BIN'); if (ps && !externas.powershell()) f.push('sem PowerShell: CUBE_POWERSHELL');
   return f.join('; ');
 }

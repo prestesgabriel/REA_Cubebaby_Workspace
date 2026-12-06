@@ -29,7 +29,7 @@ conf(fs.existsSync(path.join(CAM.DECOMPILACAO, 'decompilado-v6-nomeado-20261128.
 
 // 2. versoes/ só com receitas
 const versoes = fs.readdirSync(VERSOES, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-conf(versoes.join(',') === 'cubebaby_plus_101,cubebaby_plus_102,cubebaby_plus_103,cubebaby_plus_104', 'versões: ' + versoes.join(', '));
+conf(versoes.join(',') === 'cubebaby_plus_101,cubebaby_plus_102,cubebaby_plus_103,cubebaby_plus_104,cubebaby_plus_105', 'versões: ' + versoes.join(', '));
 const cVersoes = listar(VERSOES, (p) => /\.c$/.test(p));
 conf(cVersoes.length === 0, 'nenhum .c em versoes/ (fora obj/)' + (cVersoes.length ? ': ' + cVersoes.map(rel).join(', ') : ''));
 const hVersoes = listar(VERSOES, (p) => /\.h$/.test(p)).filter((p) => path.basename(p) !== 'quente_bin.h');
@@ -67,6 +67,7 @@ conf(!fs.existsSync(path.join(CAM.DSP_AMP, 'quente_bin.h')) && !fs.existsSync(pa
 const palavras = (v) => (fs.readFileSync(path.join(VERSOES, v, 'quente_bin.h'), 'utf8').match(/QUENTE_BIN\[\d+\]\s*=\s*\{([\s\S]*?)\};/) || [, ''])[1].replace(/\s+/g, '');
 conf(palavras('cubebaby_plus_102').length > 0 && palavras('cubebaby_plus_102') === palavras('cubebaby_plus_103'), 'cubebaby_plus_103/quente_bin.h = cubebaby_plus_102/quente_bin.h (mesmo QUENTE_BIN)');
 conf(palavras('cubebaby_plus_103') === palavras('cubebaby_plus_104'), 'cubebaby_plus_104/quente_bin.h = cubebaby_plus_103/quente_bin.h (mesmo QUENTE_BIN)');
+conf(palavras('cubebaby_plus_104') === palavras('cubebaby_plus_105'), 'cubebaby_plus_105/quente_bin.h = cubebaby_plus_104/quente_bin.h (mesmo QUENTE_BIN)');
 conf(palavras('cubebaby_plus_101') !== palavras('cubebaby_plus_102'), 'cubebaby_plus_101/quente_bin.h difere (MARCA T101)');
 
 // 5. protótipos (regressão) ainda resolvem os includes, agora apontando para dsp/amp/

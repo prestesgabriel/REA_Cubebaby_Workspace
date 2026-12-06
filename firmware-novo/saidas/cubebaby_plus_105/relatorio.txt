@@ -1,0 +1,21 @@
+Patch: cubebaby_plus_105
+Gerado em: 2026-12-06T12:46:03.203Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-original\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 c347c38ce3ba92801255dac1108760b1522c4b363a238d6af64f322428e4068c
+Código: 8296 B em 0xC50000 (arquivo 0x50100), SHA256 46ee482cac5fd0d4
+Símbolos: cadeia = 0xC514BE, coef_exp.constprop.0 = 0xC51020, eq5_aplanar_tone_fabrica = 0xC504F8, eq5_executar = 0xC505EC, eq5_ler_alvo = 0xC503C8, eq5_no_17 = 0xC501EC, eq5_pre_hpf = 0xC50544, eq5_restaurar_tone_fabrica = 0xC504C4, leve_controle = 0xC50C78, leve_iniciar = 0xC50DBC, leve_knobs = 0xC50A64, lv_coef.constprop.0 = 0xC50A3C, master_no_13 = 0xC50000, motor_iniciar = 0xC516DA, motor_knobs = 0xC5167C, motor_knobs_ja = 0xC516B8, motor_no_17 = 0xC502A8, motor_processar = 0xC517B0, motor_taper = 0xC51058, mt_db = 0xC51048, mt_exp2 = 0xC51002, mt_exp2.part.0 = 0xC50F2C, sair_do_eq5_ou_twin = 0xC501C0, triodo = 0xC50FC0, ts_amostra = 0xC51440, ts_analogico = 0xC510B8, ts_atualizar = 0xC513E4, ts_preparar = 0xC512E8
+Ganchos:
+  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C50001 (master_no_13)
+  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C502A9 (motor_no_17)
+CRC CONFIG (0x14): 0xACDE -> 0xB0C9
+Bytes mudados: 7945 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (4):
+  flash 0x49000: setor_49000.bin  CRC-16 0x52EA  SHA256 94f528d7abe6dc49
+  flash 0x50000: setor_50000.bin  CRC-16 0x294F  SHA256 1b72dcee5dd18e3f
+  flash 0x51000: setor_51000.bin  CRC-16 0x8F8F  SHA256 5f6b998216608a7d
+  flash 0x52000: setor_52000.bin  CRC-16 0x80D8  SHA256 d94d4d6622321eeb
+RAM do código: 0x8358A8 a 0x835FFF (1880 B)
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A8u -DRAM_TAMANHO=1880u
+Pastas de include (-I): .

@@ -450,13 +450,12 @@ function aplicarEstado(e, primeira) {
     atualizarTitleMaster();
   }
   showConn();
-  /* o pedal recarrega o amp/IR da flash ao trocar: se o que passou a tocar tem ajustes só na RAM, manda de novo */
-  const a = ampAtivo(), c = cabAtivo();
-  if (a >= 0 && a !== ultimoAmp && ampEd[a] && ampEd[a].estado === 'ram') ampAoVivo(a);
+  /* o pedal recarrega o IR da flash ao trocar: se o que passou a tocar tem ajustes só na RAM, manda de novo */
+  const c = cabAtivo();
   if (c > 0 && c !== ultimoCab && irs[c - 1] && irs[c - 1].estado === 'ram') irAoVivo(c - 1);
-  ultimoAmp = a; ultimoCab = c;
+  ultimoCab = c;
 }
-let ultimoAmp = -1, ultimoCab = 0;
+let ultimoCab = 0;
 let pollT = null, pollRodando = false, pollFalhas = 0;
 function iniciarPoll() {
   clearInterval(pollT);
@@ -499,7 +498,7 @@ function lerAmpsIrs() {
     try {
       for (let n = 0; n < 8; n++) { fundoTxt(`lendo IRs ${n + 1}/8`); const b = await lerFundo2x(P.MAP.ir(n), P.MAP.irLen, 'IR ' + (n + 1)); state.irs[n] = b; if (!irs[n].source && !irs[n].mexeu) baseDoPedal(irs[n], b); if (state.block === 'cab' && state.irSel === n) drawEditor(); }
       for (let n = 0; n < 9; n++) { fundoTxt(`lendo amps ${n + 1}/9`); state.amps[n] = await lerFundo2x(P.MAP.amp(n), P.MAP.ampLen, 'amp ' + n); }
-      state.origem = 'pedal'; fundoTxt(''); for (const k in ampEd) delete ampEd[k]; /* os ajustes passam a ser lidos do pedal */ if (state.block === 'cab' || state.block === 'amp') drawEditor();
+      state.origem = 'pedal'; fundoTxt(''); if (state.block === 'cab') drawEditor();
     } catch (e) { fundoTxt(''); if (conectado()) fail(new Error('Leitura em segundo plano parou: ' + e.message)); }
     finally { fundo = null; }
   })();
@@ -538,10 +537,9 @@ function setP(field, value) {
 function atualizarFino() { const box = document.querySelector('#editor .fino'); if (box && ['mod', 'delay', 'reverb'].includes(state.block)) box.replaceWith(painelFino(state.block)); }
 let naoSalvo = false;
 function marcarNaoSalvo(v) { naoSalvo = v; atualizarBotaoSave(); }
-/* amp (TYPE) e IR (slot) com ajustes só na RAM; o preset guarda só o número do TYPE e do IR, por isso "Salvar no preset" grava esses também */
-const ampsSujos = () => Object.keys(ampEd).map(Number).filter((n) => ampEd[n] && (ampEd[n].estado === 'ram' || ampEd[n].estado === 'erro'));
+/* IR (slot) com ajustes só na RAM; o preset guarda só o número do IR, por isso "Salvar no preset" grava esse também */
 const irsSujos = () => irs.map((ir, i) => (ir && (ir.estado === 'ram' || ir.estado === 'erro') && ir.samples ? i : -1)).filter((i) => i >= 0);
-function atualizarBotaoSave() { const b = $('#btnSave'); if (!b) return; const s = naoSalvo || ampsSujos().length || irsSujos().length;
+function atualizarBotaoSave() { const b = $('#btnSave'); if (!b) return; const s = naoSalvo || irsSujos().length;
   b.textContent = s ? 'Salvar no preset… ●' : 'Salvar no preset…'; b.title = s ? 'Há ajustes que estão só na memória do pedal (somem ao desligar).' : ''; }
 
 /* ---------- gravação de setor (amp / IR) — fluxo validado no pedal ---------- */
@@ -886,98 +884,11 @@ function reaplicarDeslocamentos(id, c, campo) {
   } else if (quer('rate', 1)) { v.prate = lim(b.prate * d.rate, 1e-6, 2e-4); enviarFino(0x6644, v.prate); }
 }
 
-/* ---------- ajustes do modelo de amp (flash; vale para todos os presets que usam o TYPE) ----------
-   Pedido de Gabriel (2026-11-28): editor dos amps no Studio. Ao vivo na RAM do amp tocando (byte k do setor = estado + 0x10 + k,
-   VERIFICADO 2x no pedal) e gravação automática do setor 2,5 s depois. Todos os ajustes são relativos à fábrica (.up).
-   EQ de voz: etapa 9 do filtro de entrada (livre nos 9 amps) = "Grave pré"; etapa 9 do filtro de saída (livre só nos amps 0,1,2,5,7) = "Presença".
-   Os filtros do amp rodam com sobreamostragem 2x (96 kHz). */
-const AMP_FS = 96000, EST_PRE = 0x50 + 9 * 20, EST_POS = 0x51c + 9 * 20;
-const ampEd = {};
-const bytesF32 = (v) => { const dv = new DataView(new ArrayBuffer(4)); dv.setFloat32(0, v, true); return [0, 1, 2, 3].map((i) => dv.getUint8(i)); };
-/* biquad de prateleira (RBJ, S = 1), na convenção do firmware: y = b0x + b1x1 + b2x2 - a1y1 - a2y2 */
-function shelf(tipo, f, db) {
-  if (Math.abs(db) < 0.05) return [1, 0, 0, 0, 0];
-  const A = 10 ** (db / 40), w = 2 * Math.PI * f / AMP_FS, c = Math.cos(w), s = Math.sin(w), sq = 2 * Math.sqrt(A) * (s / 2 * Math.SQRT2); let b0, b1, b2, a0, a1, a2;
-  if (tipo === 'low') { b0 = A * ((A + 1) - (A - 1) * c + sq); b1 = 2 * A * ((A - 1) - (A + 1) * c); b2 = A * ((A + 1) - (A - 1) * c - sq); a0 = (A + 1) + (A - 1) * c + sq; a1 = -2 * ((A - 1) + (A + 1) * c); a2 = (A + 1) + (A - 1) * c - sq; }
-  else { b0 = A * ((A + 1) + (A - 1) * c + sq); b1 = -2 * A * ((A - 1) + (A + 1) * c); b2 = A * ((A + 1) + (A - 1) * c - sq); a0 = (A + 1) - (A - 1) * c + sq; a1 = 2 * ((A - 1) - (A + 1) * c); a2 = (A + 1) - (A - 1) * c - sq; }
-  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
-}
-const neutro = (b, o) => Math.abs(P.f32(b, o) - 1) < 1e-6 && [1, 2, 3, 4].every((j) => Math.abs(P.f32(b, o + j * 4)) < 1e-6);
-let eqCache = {}; try { eqCache = JSON.parse(localStorage.getItem('cbstudio-ampeq') || '{}'); } catch (e) {}
-const meioDb = (x) => { const v = Math.round(20 * Math.log10(x) * 2) / 2; return Number.isFinite(v) ? v : 0; };
-async function edAmp(n) {
-  if (ampEd[n]) return ampEd[n];
-  const fab = await setorFabrica('amp', n), cur = state.amps[n] && state.amps[n].length >= 0x62c ? state.amps[n] : fab;
-  const v = { nivel: meioDb(P.f32(cur, 0x5e4) / P.f32(fab, 0x5e4)), drive: meioDb(P.f32(cur, 0x118) / P.f32(fab, 0x118)), limpo: Math.round(P.f32(cur, 0x624) * 100), limite: meioDb(P.f32(cur, 0x628) / P.f32(fab, 0x628)),
-    grave: neutro(cur, EST_PRE) ? 0 : (eqCache[n]?.grave ?? 0), presenca: neutro(cur, EST_POS) ? 0 : (eqCache[n]?.presenca ?? 0),
-    pre: [0, 1, 2, 3, 4, 5, 6, 7].map((g) => meioDb(P.f32(cur, 0x0c + g * 4) / P.f32(fab, 0x0c + g * 4))),
-    pos: [0, 1, 2, 3, 4, 5, 6, 7].map((g) => meioDb(P.f32(cur, 0x2c + g * 4) / P.f32(fab, 0x2c + g * 4))) };
-  /* curva: igual à de fábrica → "Fábrica"; senão a escolha guardada neste navegador; senão a curva que está no pedal vira a base ("Atual") */
-  const curvaFab = curvaDe(fab), curvaAtual = curvaDe(cur), igualFab = curvaAtual.every((x, i) => Math.abs(x - curvaFab[i]) < 1e-7);
-  const guardada = eqCache[n]?.curva;
-  if (igualFab) { v.forma = 'fabrica'; v.misturaCurva = 100; } else if (guardada && FORMA_FN[guardada.forma]) { v.forma = guardada.forma; v.misturaCurva = guardada.mistura; } else { v.forma = 'atual'; v.misturaCurva = 100; }
-  return (ampEd[n] = { fab, v, curvaFab, curvaAtual, posLivre: neutro(fab, EST_POS), estado: 'salvo' });
-}
-/* campos do setor a partir dos ajustes: [[k, bytes]] */
-function camposAmp(ed) {
-  const f = ed.fab, v = ed.v, out = [[0x5e4, bytesF32(P.f32(f, 0x5e4) * 10 ** (v.nivel / 20)), 'nivel'], [0x118, bytesF32(P.f32(f, 0x118) * 10 ** (v.drive / 20)), 'drive'], [0x624, bytesF32(v.limpo / 100), 'limpo'], [0x628, bytesF32(P.f32(f, 0x628) * 10 ** (v.limite / 20)), 'limite'],
-    [EST_PRE, shelf('low', 250, v.grave).flatMap(bytesF32), 'grave'],
-    /* ganho por posição do knob: +0x0C (antes da curva) e +0x2C (depois), 8 floats cada; o sinal de fábrica é mantido (amps 6 e 8 invertem a fase) */
-    [0x0c, v.pre.flatMap((d, g) => bytesF32(P.f32(f, 0x0c + g * 4) * 10 ** (d / 20))), 'pre'], [0x2c, v.pos.flatMap((d, g) => bytesF32(P.f32(f, 0x2c + g * 4) * 10 ** (d / 20))), 'pos'],
-    [0x11c, curvaNova(ed).flatMap(bytesF32), 'curva']];
-  if (ed.posLivre) out.push([EST_POS, shelf('high', 4000, v.presenca).flatMap(bytesF32), 'presenca']);
-  return out;
-}
-/* ---- curva de distorção (256 pontos em +0x11C; índice = |x|·256; o firmware espelha para x negativo: a curva é sempre simétrica) ---- */
-const curvaDe = (b) => Array.from({ length: 256 }, (_, i) => P.f32(b, 0x11c + i * 4));
-const tanhN = (k) => (x) => Math.tanh(k * x) / Math.tanh(k);
-const FORMAS = { fabrica: 'Fábrica', atual: 'Atual do pedal', suave: 'Suave', media: 'Média', dura: 'Dura', cubica: 'Cúbica' };
-const FORMA_FN = { suave: tanhN(2), media: tanhN(4.5), dura: tanhN(12), cubica: (x) => { const u = Math.min(1, 1.5 * x); return (u - u * u * u / 3) / (2 / 3); } };
-function curvaNova(ed) {
-  const v = ed.v, m = v.misturaCurva / 100;
-  if (v.forma === 'atual') return ed.curvaAtual.map((x, i) => (i === 0 ? 0 : x));
-  if (!FORMA_FN[v.forma]) return ed.curvaFab.slice();
-  const fn = FORMA_FN[v.forma]; return ed.curvaFab.map((x, i) => (i === 0 ? 0 : (1 - m) * x + m * fn(i / 255)));
-}
-const aplicarCampos = (setor, campos) => { const s = setor.slice(); for (const [k, b] of campos) b.forEach((x, i) => s[k + i] = x); return s; };
-/* TYPE que o pedal está usando agora (LIVE: knob; PRESET: preset ativo) */
+/* ---------- amp tocando agora na RAM (usado por restaurarFabrica) ---------- */
 function ampAtivo() { const p = state.pedal; if (!p || !conectado()) return -1; if (p.modo === 0) return state.pedalLive ? state.pedalLive.type : -1; if (p.modo === 1) return state.presets[p.preset]?.type ?? -1; return -1; }
-let ampVivoPend = null, ampVivoRodando = false;
-/* quais = nomes dos campos que mudaram (ex.: ['grave']); sem lista = todos (troca de amp, reenvio) */
-function ampAoVivo(n, quais) {
-  const ed = ampEd[n]; if (!ed || ampAtivo() !== n) return;
-  const mesmo = ampVivoPend && ampVivoPend.n === n, todos = !quais || (mesmo && !ampVivoPend.nomes);
-  const nomes = todos ? null : new Set([...(mesmo ? ampVivoPend.nomes : []), ...quais]);
-  ampVivoPend = { n, nomes, campos: camposAmp(ed).filter((c) => todos || nomes.has(c[2])) }; if (ampVivoRodando) return; ampVivoRodando = true;
-  (async () => { try { while (ampVivoPend) { const { n: t, campos } = ampVivoPend; ampVivoPend = null; if (ampAtivo() !== t) continue;
-        for (const [k, b] of campos) for (let o = 0; o < b.length; o += 64) { const r = await xferVivo(P.ampRamWriteRequest(k + o, b.slice(o, o + 64))); if (!P.ackOk(r)) throw new Error('o pedal recusou o ajuste do amp'); } } }
-    catch (e) { fail(e); } finally { ampVivoRodando = false; } })();
-}
-/* depois de restaurar/gravar arquivo: manda o bloco inteiro (k = 2..0x62B) se o amp estiver tocando */
 function ampAoVivoBloco(n) { if (ampAtivo() !== n || !state.amps[n]) return; const b = state.amps[n];
   run(async () => { try { for (let k = 2; k < 0x62c; k += 64) { const r = await xfer(P.ampRamWriteRequest(k, b.slice(k, Math.min(k + 64, 0x62c))), P.isAck, 1500); if (!P.ackOk(r)) throw new Error('recusado'); } } catch (e) { fail(e); } }); }
-/* Knob = só RAM (some ao trocar de amp ou desligar); "Salvar no preset…" grava na flash o amp que o preset usa. */
-function marcarAmpRam(n) { ampEd[n].ver = (ampEd[n].ver || 0) + 1; if (ampEd[n].estado !== 'salvando') ampEd[n].estado = 'ram'; atualizarBotaoSave(); }
-async function salvarAmp(n) {
-  const ed = ampEd[n]; if (!conectado() || !ed) return; const ver = ed.ver; ed.estado = 'salvando';
-  try {
-    await run(async () => {
-      /* se a gravação anterior falhou, o setor pode ter ficado pela metade: parte da cópia boa guardada antes de apagar */
-      const antes = await lerSetor2x('amp', n), novo = aplicarCampos(ed.falhou && ed.backup ? ed.backup : antes, camposAmp(ed)); if (igual(antes, novo)) { ed.falhou = false; return; }
-      if (!ed.falhou) ed.backup = antes.slice(); /* cópia boa = setor de antes deste apagar */
-      if (!ed.backupBaixado) { baixar(`antes_amp${n}_${carimbo()}.bin`, Uint8Array.from(antes), 'application/octet-stream'); ed.backupBaixado = true; }
-      const { quadros } = P.quadrosSetor('amp', n, novo); ed.falhou = true; /* vale até as 2 releituras conferirem */ const r0 = await xfer(quadros[0].frame, P.isAck, 30000); if (!P.ackOk(r0)) throw new Error('apagar recusado');
-      for (let i = 1; i < quadros.length; i++) { const r = await xfer(quadros[i].frame, P.isAck, 10000); if (!P.ackOk(r)) throw new Error(quadros[i].desc + ' recusado'); }
-      const d1 = await ler(0, P.setorAlvo('amp', n), P.SETOR), d2 = await ler(0, P.setorAlvo('amp', n), P.SETOR);
-      if (!(igual(d1, novo) && igual(d2, novo))) throw new Error('as releituras não batem');
-      ed.falhou = false; state.amps[n] = d1.slice(0, P.MAP.ampLen); mon('info', null, `amp ${n}: GRAVADO E CONFERIDO`);
-    });
-    eqCache[n] = { grave: ed.v.grave, presenca: ed.v.presenca, curva: { forma: ed.v.forma, mistura: ed.v.misturaCurva } }; try { localStorage.setItem('cbstudio-ampeq', JSON.stringify(eqCache)); } catch (e) {}
-    ed.estado = ed.ver === ver ? 'salvo' : 'ram'; atualizarBotaoSave(); return true;
-  } catch (e) { ed.estado = 'erro'; atualizarBotaoSave(); fail(new Error(`TYPE ${n + 1} não foi gravado: ${e.message}. Não desligue o pedal; use "Salvar no preset…" para tentar de novo. A cópia do setor anterior foi baixada (antes_….bin).`)); return false; }
-}
-/* Painel do amp (pedido de Gabriel, 2026-11-28): grupo GAIN = Gain (knob do preset) + Range (quanto o knob alcança, do modelo),
-   como o grupo "Overdrive" de um amp; depois Volume, Bass, Tone, Presence; Mix e Comp em "Avançado". */
+/* Painel do amp (Cube Baby Plus 1.0.4): todos os 9 slots usam Gain + EQ 4 bandas (Bass/Mid/Treble/Presence) + Master nos bytes 13-15. */
 function editarExtraAmp(decodeFn, encodeFn, bandas, initTreble, campo, valor) {
   if (!isPedal()) { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); return; }
   const atual = decodeFn(cur().livres);
@@ -1021,54 +932,11 @@ function controlesEq4(p) {
 }
 function painelAmp(p) {
   const n = p.type; if (n === 0) return painelTwin(p);
-  const ed = ampEd[n], titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${n + 1}: ${AMPS[n][0]}`), grupo = (titulo, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, titulo), el('div', { class: 'gk' }, ...ks));
-  if (!ed) { edAmp(n).then(() => { if (state.block === 'amp' && cur().type === n) drawEditor(); }).catch(fail);
-    return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3)), pk('tone', 'Tone', 8)), el('p', { class: 'cap' }, 'Carregando o modelo…')]; }
-  const m = knobsModelo(n), eq4 = controlesEq4(p);
-  return [titulo, el('div', { class: 'knobs' }, grupo('Gain', pk('gain', 'Gain', 3), m.range), grupo('EQ (4 bandas)', ...eq4.knobs), grupo('Saída', eq4.master, m.volume, m.mix, m.comp)),
-    el('div', { class: 'curva-linha', style: 'margin-top:10px' }, eq4.selBanda), painelCurva(n), recupAmp(n)];
-}
-function knobsModelo(n) {
-  const ed = ampEd[n];
-  const mud = (campo) => (v) => { ed.v[campo] = v; if (conectado()) { ampAoVivo(n, [campo]); marcarAmpRam(n); } else toast('Conecte o pedal para ajustar o modelo.', true); };
-  const db = (v) => (v > 0 ? '+' : '') + v + ' dB';
-  const k = (campo, label, min, max, def, step, fmt, off) => { const kn = knob({ label, min, max, step, value: ed.v[campo], def, fmt, onChange: off ? (() => { toast('Este amp não tem etapa de filtro livre depois da distorção.', true); drawEditor(); }) : mud(campo) }); if (off) kn.style.opacity = '.4'; return kn; };
-  /* Range = multiplicador do pré-ganho (+0x118); Comp = −Limite (girar para a direita abaixa o ponto do limitador = mais compressão) */
-  return { range: k('drive', 'Range', -12, 12, 0, 0.5, db), volume: k('nivel', 'Nível', -24, 12, 0, 0.5, db), bass: k('grave', 'Bass', -12, 6, 0, 0.5, db),
-    presence: k('presenca', 'Presence', -12, 12, 0, 0.5, ed.posLivre ? db : () => '—', !ed.posLivre),
-    mix: k('limpo', 'Mix', 0, 100, Math.round(P.f32(ed.fab, 0x624) * 100), 1, (v) => v + '%'),
-    comp: knob({ label: 'Comp', min: -12, max: 12, step: 0.5, value: -ed.v.limite, def: 0, fmt: db, onChange: (v) => mud('limite')(-v) }) };
-}
-/* mudança vinda dos painéis de curva/posições */
-function mudouAmp(n, nome) { if (conectado()) { ampAoVivo(n, [nome]); marcarAmpRam(n); } else toast('Conecte o pedal para ajustar o modelo.', true); }
-function desenharCurva(cv, ed) {
-  const { g, W, H } = fit(cv), X = (i) => 8 + i / 255 * (W - 16), Y = (y) => H - 8 - y * (H - 16);
-  g.strokeStyle = '#262c35'; g.lineWidth = 1; for (const t of [0, 0.5, 1]) { g.beginPath(); g.moveTo(8, Y(t)); g.lineTo(W - 8, Y(t)); g.stroke(); }
-  const linha = (c, cor, larg, tracejado) => { g.setLineDash(tracejado ? [4, 4] : []); g.strokeStyle = cor; g.lineWidth = larg; g.beginPath(); c.forEach((y, i) => { const yy = Y(Math.max(0, Math.min(1.1, y))); if (i) g.lineTo(X(i), yy); else g.moveTo(X(i), yy); }); g.stroke(); g.setLineDash([]); };
-  linha(ed.curvaFab, '#5d6677', 1.5, true); linha(curvaNova(ed), '#f0a24a', 2.5, false);
-  g.fillStyle = '#9aa1ad'; g.font = '11px sans-serif'; g.fillText('entrada →', W - 70, H - 12); g.fillText('saída', 12, 16);
-}
-/* recuperação do amp (1/12): sempre com frase digitada, cópia baixada antes e releitura 2x (gravarSetor) */
-function ampGravado(n, bytes) { delete ampEd[n]; delete eqCache[n]; try { localStorage.setItem('cbstudio-ampeq', JSON.stringify(eqCache)); } catch (e) {} state.amps[n] = bytes.slice(0, P.MAP.ampLen); ampAoVivoBloco(n); render(); }
-function recupAmp(n) {
-  const ed = ampEd[n];
-  return el('div', { class: 'recup' }, el('span', { class: 'rl' }, `Recuperação do TYPE ${n + 1} (vale para todos os presets que usam este TYPE)`),
-    ed && ed.backup ? btn('Voltar ao amp anterior', () => { if (!precisaPedal()) return; const b = ed.backup.slice(); busy(async () => { if (await gravarSetor('amp', n, () => b, `Regrava no TYPE ${n + 1} o amp que estava antes da última gravação nesta sessão.`)) ampGravado(n, b); }); }, 'small') : null,
-    btn('Gravar arquivo de setor…', async () => { if (!precisaPedal()) return; const f = await escolherArquivo('.bin'); if (!f) return; if (f.bytes.length !== 4096 || f.bytes[0] !== 1 || f.bytes[1] !== 7) return toast('Isto não é um setor de amp (4096 B começando com 01 07).', true);
-      busy(async () => { if (await gravarSetor('amp', n, () => f.bytes, 'Arquivo: <b>' + esc(f.nome) + '</b> (por exemplo, a cópia antes_amp….bin).')) ampGravado(n, f.bytes); }); }, 'small'));
-}
-function painelCurva(n) {
-  const ed = ampEd[n], v = ed.v, cv = el('canvas', { class: 'curva', 'aria-label': 'Curva de distorção: fábrica tracejada, nova em laranja' });
-  const redesenha = () => setTimeout(() => desenharCurva(cv, ed));
-  const ops = Object.keys(FORMAS).filter((k) => k !== 'atual' || !ed.curvaAtual.every((x, i) => Math.abs(x - ed.curvaFab[i]) < 1e-7));
-  const sel = dropdown('Forma', [[null, ops.map((k) => [k, FORMAS[k]])]], v.forma, (k) => { v.forma = k; mudouAmp(n, 'curva'); }, { key: 'forma' });
-  const fixa = !FORMA_FN[v.forma];
-  const kmix = knob({ label: 'Mistura', min: 0, max: 100, step: 1, value: v.misturaCurva, def: 100, fmt: (x) => (fixa ? '—' : x + '%'), onChange: (x) => { if (fixa) { toast('Escolha uma forma (Suave, Média, Dura ou Cúbica) para misturar com a de fábrica.', true); return; } v.misturaCurva = x; mudouAmp(n, 'curva'); redesenha(); } });
-  if (fixa) kmix.style.opacity = '.4';
-  redesenha();
-  return el('div', { class: 'secao-amp' }, el('div', { class: 'grupo' }, el('div', { class: 'gl' }, 'Curva de distorção')),
-    el('div', { class: 'curva-linha' }, sel, kmix, cv),
-    el('p', { class: 'cap' }, 'Tracejado = fábrica; laranja = nova. "Dura" = distorção mais agressiva e comprimida; "Suave" = mais aberta e dinâmica. A curva é sempre simétrica (o firmware espelha), por isso não gera o "calor" assimétrico de válvula.'));
+  const titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${n + 1}: ${AMPS[n][0]}`), grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
+  const eq4 = controlesEq4(p);
+  return [titulo, el('div', { class: 'knobs' }, grupo('Pré', pk('gain', 'Gain', 3)), grupo('EQ (4 bandas)', ...eq4.knobs), grupo('Power', eq4.master)),
+    el('div', { class: 'curva-linha', style: 'margin-top:10px' }, eq4.selBanda),
+    el('p', { class: 'cap' }, 'Controles comuns de amplificador (Cube Baby Plus 1.0.4): Bass, Mid, Treble, Presence, Master e a banda do knob Tone são salvos nos bytes 13–15 do preset e mantidos ao trocar de amp.')];
 }
 /* ---------- IR ----------
    Pedido de Gabriel (2026-11-28): escolheu o WAV → grava no pedal; knobs do IR funcionando no pedal.
@@ -1215,13 +1083,13 @@ $('#btnSave').onclick = () => {
   const d = $('#saveDlg'), nm = $('#saveName'); let destino = isPedal() ? 0 : state.slot;
   const montar = () => $('#saveDestBox').replaceChildren(dropdown('Preset de destino', [[null, state.presets.map((q, k) => [k, `Preset ${'ABC'[k]} (${q.name})`])]], destino, (v) => { destino = Number(v); montar(); sync(); $('[data-k=destino]')?.focus(); }, { key: 'destino', redesenhar: false }));
   const sync = () => { const k = destino; nm.value = state.presets[k].name; $('#saveYes').textContent = `Salvar no preset ${'ABC'[k]}`;
-    const t = cur().type, cb = cur().cabinet, extra = [ampsSujos().includes(t) ? `do amp TYPE ${t + 1}` : '', cb && irsSujos().includes(cb - 1) ? `do IR ${cb}` : ''].filter(Boolean);
-    $('#saveInfo').textContent = `Grava ${isPedal() ? 'o som atual do LIVE' : 'o preset mostrado'} no preset ${'ABC'[k]} do pedal (os outros dois ficam como estão).` + (extra.length ? ` Também grava os ajustes ${extra.join(' e ')}, que valem para todos os presets que ${extra.length > 1 ? 'os usam' : 'o usam'}.` : '') + ' Você confirma digitando na próxima tela.'; };
+    const cb = cur().cabinet, extra = cb && irsSujos().includes(cb - 1) ? [`do IR ${cb}`] : [];
+    $('#saveInfo').textContent = `Grava ${isPedal() ? 'o som atual do LIVE' : 'o preset mostrado'} no preset ${'ABC'[k]} do pedal (os outros dois ficam como estão).` + (extra.length ? ` Também grava os ajustes ${extra[0]}, que valem para todos os presets que o usam.` : '') + ' Você confirma digitando na próxima tela.'; };
   montar(); sync(); $('#saveNo').onclick = () => d.close();
   $('#saveYes').onclick = () => { d.close(); const dest = destino, data = { ...cur() }, nome = nm.value.trim() || state.presets[dest].name;
     let ok = false;
-    /* amp e IR que também vão para a flash: entram na MESMA confirmação digitada (1/12) */
-    const extra = [ampsSujos().includes(data.type) ? `amp TYPE ${data.type + 1} (vale para todos os presets que usam este TYPE)` : '', data.cabinet && irsSujos().includes(data.cabinet - 1) ? `IR ${data.cabinet} (vale para todos os presets que usam este slot)` : ''].filter(Boolean);
+    /* IR que também vai para a flash: entra na MESMA confirmação digitada (1/12) */
+    const extra = data.cabinet && irsSujos().includes(data.cabinet - 1) ? [`IR ${data.cabinet} (vale para todos os presets que usam este slot)`] : [];
     const extraHtml = extra.length ? `<p><b>Também grava na flash:</b></p><ul>${extra.map((x) => `<li>${x}</li>`).join('')}</ul>` : '', frase = `GRAVAR preset ${'ABC'[dest]}`;
     busy(async () => { const atual = await ler2x(5, 0, 48, 'presets'); const img = atual.slice();
       const bytes = toBytes(data);
@@ -1235,11 +1103,9 @@ $('#btnSave').onclick = () => {
       const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, extraHtml + 'Mudanças nos presets salvos:', frase, { avisarIgual: !extra.length });
       if (r === null) { if (extra.length && !await ask(`Gravar no pedal`, `<p>O preset ${'ABC'[dest]} já está salvo assim.</p>` + extraHtml, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return; } ok = true; marcarNaoSalvo(false); return; } if (!r) return;
       state.presets[dest].name = nome; persist(); marcarNaoSalvo(false); render(); ok = true; toast(`Preset ${'ABC'[dest]} gravado no pedal e conferido (memória 2x + registro na flash).`); })
-      /* depois do preset (fora do busy, que segura a fila): grava o amp e o IR que o preset usa, se estiverem só na RAM */
-      .then(async () => { if (!ok) return; const g = [];
-        if (ampsSujos().includes(data.type) && await salvarAmp(data.type)) g.push(`amp TYPE ${data.type + 1}`);
-        if (data.cabinet && irsSujos().includes(data.cabinet - 1) && await salvarIr(data.cabinet - 1)) g.push(`IR ${data.cabinet}`);
-        if (g.length) { drawEditor(); /* mostra "Voltar ao amp/IR anterior" */ toast(`Preset ${'ABC'[dest]} e ${g.join(' e ')} gravados no pedal e conferidos.`); } }); };
+      /* depois do preset (fora do busy, que segura a fila): grava o IR que o preset usa, se estiver só na RAM */
+      .then(async () => { if (!ok) return;
+        if (data.cabinet && irsSujos().includes(data.cabinet - 1) && await salvarIr(data.cabinet - 1)) { drawEditor(); toast(`Preset ${'ABC'[dest]} e IR ${data.cabinet} gravados no pedal e conferidos.`); } }); };
   d.showModal();
 };
 /* ---------- restaurar de fábrica: presets + 9 amps + 8 IRs (pedido de Gabriel, 2026-12-01) ----------
@@ -1279,7 +1145,7 @@ async function restaurarFabrica() {
       try { await gravarSetor(tipo, n, () => fab[k], '', undefined, true, { confirmado: true, antes: atual[k], silencioso: true }); }
       catch (e) { throw new Error(`Falhou no ${nomeSetor(SETORES_FABRICA[k])} (${feitos} de ${mudar.length} setores prontos): ${e.message} Não desligue o pedal e use "Restaurar de fábrica" de novo.`); }
       feitos++;
-      if (tipo === 'amp') { delete ampEd[n]; delete eqCache[n]; try { localStorage.setItem('cbstudio-ampeq', JSON.stringify(eqCache)); } catch (e) {} ampAoVivoBloco(n); }
+      if (tipo === 'amp') ampAoVivoBloco(n);
       else { const ir = irs[n]; baseDoPedal(ir, fab[k]); ir.mexeuDist = false; ir.falhou = false; ir.backup = null; ir.backupBaixado = false; state.slotNames[n] = 'IR ' + (n + 1); persist(); }
     }
     if (mudaBanco) { status('restaurando os presets'); await gravarBanco(alvoBanco.slice(), 'Restaurar presets de fábrica', '', undefined, { confirmado: true }); }
@@ -1351,7 +1217,7 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
 render(); showConn();
 window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
   /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
-  get ocupado() { return working || !!fundo; }, ampEd, marcarAmpRam, cur, setP, enviarVivo, desconectar, desenharMaster };
+  get ocupado() { return working || !!fundo; }, cur, setP, enviarVivo, desconectar, desenharMaster };
 })();
 </script>
 </body>
