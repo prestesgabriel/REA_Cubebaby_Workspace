@@ -32,7 +32,8 @@ O tone de 16 posições e Range/Comp/Mix do setor do amp de fábrica deixam de v
 
 ## Arquitetura
 - **Gancho:** `motor_no_17` no literal do nó 0x17. Usa o motor só se modo = 2, 0x80CB14[12] ≠ 0 e 0x80CB14[0] = 0 (slot 1); senão chama 0x809E81. Repete a conversão Q31 e o passa-alta de fábrica (chama `FUN_00832b80`) e troca só o `amp_processar`.
-- **Cadeia:** sobreamostragem 2x → triodo V1 → tone stack (Yeh & Smith, 3ª ordem) → triodo V2 → inversor → Master → power push-pull com realimentação e Presence → decimação → normalização de nível e limite suave.
+- **Cadeia (protótipo `motor.c`, 2x; hoje só referência no laboratório):** sobreamostragem 2x → triodo V1 → tone stack (Yeh & Smith, 3ª ordem) → triodo V2 → inversor → Master → power push-pull com realimentação e Presence → decimação → normalização de nível e limite suave.
+- **Produção (1.0.1–1.0.5) = Twin "leve"** (`leve.h`, `leve_frio.c`): mesma cadeia **a 48 kHz, sem sobreamostragem**, controle a cada 16 amostras, laço quente na RAM 0x8359C0 (35% CPU no pedal). **Motor v2** (06/12, ADAA + falante + perfis Bassman/AC30/JCM800): `perfis-de-amp.md`.
 - **Controles:** rampas de ~20 ms em todos os knobs; coeficientes do tone stack recalculados uma vez por bloco.
 - **Gravação no preset:** Gain em 7 bits (byte 1 = bits altos 0-7, byte 2 = bits baixos 0-15, dentro das faixas que o código de fábrica aceita); Bass, Mid, Treble, Presence e Master em 4 bits cada + banda do knob Tone (3 bits) nos bytes 13-15.
 

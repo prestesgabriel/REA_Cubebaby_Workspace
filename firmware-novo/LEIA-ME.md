@@ -14,7 +14,7 @@ firmware-novo/
     saida/       estágio final (nó 0x13, núcleo 1): volume master
   sistema/       o que controla o pedal fora do DSP
     base/        ganchos nos nós do firmware original
-  versoes/       receitas: cubebaby_plus_101/, cubebaby_plus_102/, cubebaby_plus_103/ + quente-bin.js (auxiliar comum)
+  versoes/       receitas: cubebaby_plus_101/ a cubebaby_plus_105/ + quente-bin.js (auxiliar comum)
   prototipos/    histórico e regressão (nada de produção usa)
   saidas/        versões prontas lidas pelo Studio (cubebaby_plus_101, cubebaby_plus_102, ...)
   testes/        testes automatizados (patch.js, restauração, motor, versões, arquitetura)
@@ -29,13 +29,15 @@ firmware-novo/
   - `frio_101.c`: `leve_frio.c` com `TWIN_101`.
   - `quente_101.c`: parte quente, copiada para a RAM `0x8359C0`.
   - `cubebaby_plus_101.h`: contrato de RAM entre o gancho e a parte quente (estado `0x8358A8`, marca, `D_CONT`).
-- **EQ de 4 bandas (slots 2–9):** `eq4_102.c` e `cubebaby_plus_102.h`, que é o estado em união com o Twin.
+- **EQ de 4 bandas (slots 2–9):** `eq4_102.c` e `cubebaby_plus_102.h`, que é o estado em união com o Twin; `eq4_104.c` (+ Master) e `eq4_105.c` (+ Polish), com os `cubebaby_plus_10N.h` correspondentes.
+- **Motor v2 (06/12, ainda fora das versões):** `motor2.h` (parte quente), `motor2_frio.c`, `perfis2.c` e a cópia em JS `motor2.js`: ADAA e falante; perfis novos (`docs/perfis-de-amp.md`).
+- **Laboratório de timbre:** `pc/lab.c` (compila o C do pedal no host) e `laboratorio.js` → `demos-audio/laboratorio/`; DIs de guitarra em `di/`.
 
 ### `dsp/saida/`
 - `master_103.c/.h`: Volume Master (`MV01` em `0x80BF40`). Fica aqui porque o nó `0x13` roda a cadeia inteira de efeitos (mod → delay → reverb → IR → volume) e o master multiplica a saída depois dela.
 
 ### `sistema/base/`
-- `gancho_101.c` e `gancho_102.c`: `motor_no_17` no nó `0x17`. Copiam a parte quente para a RAM e escolhem entre Twin, EQ4 e o nó original.
+- `gancho_101.c`, `gancho_102.c`, `gancho_104.c` e `gancho_105.c`: `motor_no_17` no nó `0x17`. Copiam a parte quente para a RAM e escolhem entre Twin, EQ4 e o nó original.
 
 ### `versoes/<v>/`: só a receita
 - Cada versão tem:

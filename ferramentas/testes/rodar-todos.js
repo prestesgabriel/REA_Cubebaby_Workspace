@@ -39,6 +39,7 @@ const suites = [
   ['Cube Baby Plus 1.0.5 (DSP/C: HPF, LPF anti-fizz, joelho e nivelamento)', [path.join(FNT, 'teste-cubebaby_plus_105.js'), '--so-dsp']],
   ['Cube Baby Plus 1.0.5 permanente (Twin + EQ4 + Polish + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_105.js'), path.join(TMP, 'cubebaby_plus_105')]],
   ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FNT, 'teste-motor-js.js')]],
+  ['motor v2 (ADAA, falante, Twin v2): regressão com o leve, estabilidade, aliasing e JS = C (gcc do host)', [path.join(FNT, 'teste-motor2.js'), t('motor2')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],

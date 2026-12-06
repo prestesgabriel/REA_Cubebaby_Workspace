@@ -34,7 +34,7 @@ A afirmação, o rótulo e a fonte são os da data indicada; o "Estado" é atual
 | [04-sysex.md](descobertas/04-sysex.md) | tratador SysEx, limites de leitura/escrita, dumps por SysEx, opcode 0x24 (proibido) | `firmware-original/docs/pedal-usb-sysex-presets.md` |
 | [05-presets.md](descobertas/05-presets.md) | layout, setor 0x72000, preset → DSP, RAM de estado LIVE/PRESET | `firmware-original/docs/pedal-usb-sysex-presets.md` |
 | [06-amps.md](descobertas/06-amps.md) | blocos dos 9 amps, `amp_processar`, curva, filtros, gravação de amp | `firmware-original/docs/dsp-amps-ir-efeitos.md` |
-| [07-audio-dsp-ir-e-efeitos.md](descobertas/07-audio-dsp-ir-e-efeitos.md) | estado do DSP, IR, cadeia de áudio, nós 0x17/0x13, reverb, motor Twin | `firmware-original/docs/dsp-amps-ir-efeitos.md`, `firmware-novo/docs/motor-amp.md` |
+| [07-audio-dsp-ir-e-efeitos.md](descobertas/07-audio-dsp-ir-e-efeitos.md) | estado do DSP, IR, cadeia de áudio, nós 0x17/0x13, reverb, motor Twin, motor v2 e perfis de amp | `firmware-original/docs/dsp-amps-ir-efeitos.md`, `firmware-novo/docs/motor-amp.md`, `firmware-novo/docs/perfis-de-amp.md` |
 | [08-cpu-e-ram.md](descobertas/08-cpu-e-ram.md) | clock, carga de CPU medida, RAM livre, área do código novo, watchdog | `firmware-original/docs/cpu-e-ram.md` |
 | [09-boot-e-recuperacao.md](descobertas/09-boot-e-recuperacao.md) | cadeia de boot, modo C (ROM), gravações pelo modo C | `firmware-novo/docs/recuperacao-modo-c.md`, `firmware-original/docs/memoria-up-boot-e-variantes.md` |
 | [10-cubesuite-e-fontes.md](descobertas/10-cubesuite-e-fontes.md) | CubeSuite, pacotes de firmware, servidor da fabricante | `firmware-original/docs/software-da-fabricante.md` |
