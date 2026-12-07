@@ -16,6 +16,7 @@ const C = {
   REF_DSP_AMP: path.join(RAIZ, 'referencia', 'dsp', 'amp'),            // AmpRender.java (referência do simulador do Studio) e relatorios/amps-dados.json
   REF_BASE: path.join(RAIZ, 'referencia', 'sistema', 'base'),          // pilha-estatica.js e pilha/ (indiretas por núcleo)
   FABRICA: path.join(RAIZ, 'referencia', 'fabrica'),                   // .up A, B e C da fabricante (build e testes)
+  GRAVACAO_TESTE: path.join(RAIZ, 'referencia', 'gravacao-teste'),      // amp3_original.bin e amp3_teste_menos12dB.bin (teste-gravacao.js)
   RELATORIOS: path.join(RAIZ, 'referencia', 'dsp', 'amp', 'relatorios'), // amps-dados.json (testes do Studio)
   FIRMWARE_NOVO: path.join(RAIZ, 'firmware-novo'),                     // firmware novo
   DSP: path.join(RAIZ, 'firmware-novo', 'dsp'),                       // áudio, 1 pasta por bloco da cadeia (04/12)
