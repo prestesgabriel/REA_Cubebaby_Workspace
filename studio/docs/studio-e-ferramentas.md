@@ -55,7 +55,7 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - Salvar preset e ao vivo também validados no pedal (2026-11-28: Gabriel ouviu o ajuste ao vivo na hora; o registro salvo no setor 0x72000 foi conferido).
 
 ### UpTool.java (offline)
-- `firmware-original\sistema\comunicacao\UpTool.java` (rodar com o JDK: `java UpTool.java <comando>`): `info` (cabeçalho, CRC-16 do corpo), `extrair` (setor de 4 KB de amp 0-8 ou IR 0-7), `inserir` (troca o setor e recalcula o CRC em 0x14; grava em arquivo NOVO), `autoteste`.
+- `REA_Cubebaby_Original\sistema\comunicacao\UpTool.java` (rodar com o JDK: `java UpTool.java <comando>`): `info` (cabeçalho, CRC-16 do corpo), `extrair` (setor de 4 KB de amp 0-8 ou IR 0-7), `inserir` (troca o setor e recalcula o CRC em 0x14; grava em arquivo NOVO), `autoteste`.
 - Travas: só setores de amp (flash 0x60000-0x68FFF) e IR (0x69000-0x70FFF); nunca altera código, cabeçalho (exceto o CRC), presets nem sistema; recusa sobrescrever arquivos; confere que nada mudou fora do setor.
 - [VERIFICADO 2x] `info` no .up: CRC gravado 0xACDE = calculado. `autoteste` 2x: extrair+reinserir os 17 setores sem mudança = arquivo IDÊNTICO (SHA-256 d99a9bc4…). Teste de alteração (cópia temporária fora do projeto, apagada): 1 byte do amp 7 mudado => só esse byte + 2 do CRC diferentes; o `info` do arquivo novo confere o CRC.
 

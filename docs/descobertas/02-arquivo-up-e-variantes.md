@@ -1,6 +1,6 @@
 # 2. Arquivo .up e firmwares A, B e C
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../../../firmware-original/docs/memoria-up-boot-e-variantes.md).
+> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [memoria-up-boot-e-variantes.md](../../../referencia/docs/memoria-up-boot-e-variantes.md).
 
 - **27/11** · `VERIFICADO` · 0xACDE não é soma simples de bytes nem de palavras de 16 bits
   - *Fonte:* cálculo
@@ -13,7 +13,7 @@
   - *Estado / como validar:* fechado para 0x50000-0x5FFFF: nada do firmware grava ali (L1, seção 08, 29/11) e 0x4EEBC-0x5FFFF = 69.956 B zerados no `.up` A (seção 03, 01/12); `patch.js` usa 0x50000-0x5FFFF (gravado no pedal em 30/11 e 01/12)
 - **27/11** · `SUPOSIÇÃO` · Patch binário do .up é o caminho realista; reescrita total é inviável sem SDK/ROM
   - *Estado / como validar:* continua o plano (AGENTS.md, "Firmware novo")
-- **28/11** · `VERIFICADO` · Zip de Gabriel "10. Firmwares 7.6.22 (A, B and C)" (SHA256 9B12F474…): A, B, C .up + PDF da fabricante. Extraído em `firmware-original\fabrica\`
+- **28/11** · `VERIFICADO` · Zip de Gabriel "10. Firmwares 7.6.22 (A, B and C)" (SHA256 9B12F474…): A, B, C .up + PDF da fabricante. Extraído em `referencia\fabrica\`
   - *Fonte:* hashes; A = D99A9BC4… = .up do CubeSuite e do pedal
   - *Estado / como validar:* `Get-FileHash`
 - **28/11** · `VERIFICADO (3 arquivos)` · B e C: mesmo formato (CONFIG, 9, tamanho 0x7B218); CRC-16/CCITT-FALSE confere nos 3 (0xACDE, 0xC873, 0x97D1)

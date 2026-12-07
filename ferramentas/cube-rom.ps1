@@ -129,7 +129,7 @@ if ($Acao -eq 'gravar-setor') {
   if (-not ($ehDados -or $ehCod)) { throw ("setor 0x{0:x} fora da trava (dados 0x60000-0x70FFF; código 0x1000-0x5FFFF). Nada foi enviado." -f $sec) }
   if ($ehCod) {
     # Área de código: só aceita conteúdo IDÊNTICO ao do firmware de fábrica (.up A, flash = deslocamento - 0x100)
-    if (-not $Up) { $Up = (Get-ChildItem -Recurse -Filter 'cubebaby_A_20220706.up' (Join-Path $PSScriptRoot '..\firmware-original\fabrica') | Select-Object -First 1).FullName }
+    if (-not $Up) { $Up = (Get-ChildItem -Recurse -Filter 'cubebaby_A_20220706.up' (Join-Path $PSScriptRoot '..\referencia\fabrica') | Select-Object -First 1).FullName }
     $upB = [IO.File]::ReadAllBytes($Up); $sha = (Get-FileHash $Up -Algorithm SHA256).Hash
     if (-not $sha.StartsWith('D99A9BC4BA063611')) { throw "o .up não é o cubebaby_A_20220706 (SHA256 $sha). Nada foi enviado." }
     $fab = New-Object byte[] 4096; [Array]::Copy($upB, $sec + 0x100, $fab, 0, 4096)
@@ -151,7 +151,7 @@ if ($Acao -eq 'gravar-setor') {
 if ($Acao -eq 'gravar-patch') {
   if (-not $Pasta) { throw "informe -Pasta <saida do patch.js>. Nada foi enviado." }
   $fw = Join-Path $Pasta 'firmware.up'; if (-not (Test-Path $fw)) { throw "nao achei $fw. Nada foi enviado." }
-  if (-not $Up) { $Up = (Get-ChildItem -Recurse -Filter 'cubebaby_A_20220706.up' (Join-Path $PSScriptRoot '..\firmware-original\fabrica') | Select-Object -First 1).FullName }
+  if (-not $Up) { $Up = (Get-ChildItem -Recurse -Filter 'cubebaby_A_20220706.up' (Join-Path $PSScriptRoot '..\referencia\fabrica') | Select-Object -First 1).FullName }
   $sha = (Get-FileHash $Up -Algorithm SHA256).Hash; if (-not $sha.StartsWith('D99A9BC4BA063611')) { throw "o .up base nao e o cubebaby_A_20220706 (SHA256 $sha). Nada foi enviado." }
   $upB = [IO.File]::ReadAllBytes($Up); $nv = [IO.File]::ReadAllBytes($fw); $shaFw = (Get-FileHash $fw -Algorithm SHA256).Hash
   if ($nv.Length -ne $upB.Length) { throw "firmware.up com tamanho diferente do .up A. Nada foi enviado." }
@@ -185,7 +185,7 @@ if ($Acao -eq 'gravar-patch') {
 # 0c) restaurar-fabrica: conteúdo SEMPRE tirado do .up A de fábrica (SHA256 conferido); nada vem de arquivo externo.
 if ($Acao -eq 'restaurar-fabrica') {
   if (-not $Parte) { throw "informe -Parte codigo ou -Parte setor0. Nada foi enviado." }
-  if (-not $Up) { $Up = (Get-ChildItem -Recurse -Filter 'cubebaby_A_20220706.up' (Join-Path $PSScriptRoot '..\firmware-original\fabrica') | Select-Object -First 1).FullName }
+  if (-not $Up) { $Up = (Get-ChildItem -Recurse -Filter 'cubebaby_A_20220706.up' (Join-Path $PSScriptRoot '..\referencia\fabrica') | Select-Object -First 1).FullName }
   $sha = (Get-FileHash $Up -Algorithm SHA256).Hash; if (-not $sha.StartsWith('D99A9BC4BA063611')) { throw "o .up não é o cubebaby_A_20220706 (SHA256 $sha). Nada foi enviado." }
   $upB = [IO.File]::ReadAllBytes($Up)
   if ([RomMode]::Crc16($upB, 0x100, $upB.Length - 0x100) -ne [BitConverter]::ToUInt16($upB, 0x14)) { throw "CRC do .up A não confere. Nada foi enviado." }

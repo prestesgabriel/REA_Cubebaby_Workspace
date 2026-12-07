@@ -3,7 +3,7 @@
 Repositório de trabalho do projeto de engenharia reversa e firmware novo do pedal Cuvave/M-VAVE Cube Baby (versão normal, firmware `cubebaby_A_20220706.up`).
 **Repositório privado, com o projeto inteiro:** backups, dumps do pedal, firmwares e programas da fabricante e decompilados. **Nunca torná-lo público.** O firmware novo, quando for publicado, irá num repositório separado e limpo.
 
-Documentação: [AGENTS.md](AGENTS.md) (manual central para qualquer ferramenta de IA: regras, decisões, estado atual e índice), `docs/` dentro de cada área (`firmware-original/docs/`, `firmware-novo/docs/`, `studio/docs/`) e o registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
+Documentação: [AGENTS.md](AGENTS.md) (manual central para qualquer ferramenta de IA: regras, decisões, estado atual e índice), `docs/` dentro de cada área (`referencia/docs/`, `firmware-novo/docs/`, `studio/docs/`) e o registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
 Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação atual
@@ -32,13 +32,13 @@ O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido
 
 As fotos foram tiradas **sem o pedal conectado** (o Studio mostra os presets de fábrica; por isso o ajuste fino aparece como "Conecte o pedal").
 
-**Como abrir:** com o Node.js instalado, rode `node studio/servidor.js "firmware-original/fabrica/10. Firmwares 7.6.22 (A, B and C)/cubebaby_A_20220706.up"` e acesse http://localhost:8765/studio.html no Chrome (o servidor só atende este computador; o `.up` é usado pelos botões "de fábrica").
+**Como abrir:** com o Node.js instalado, rode `node studio/servidor.js "referencia/fabrica/10. Firmwares 7.6.22 (A, B and C)/cubebaby_A_20220706.up"` e acesse http://localhost:8765/studio.html no Chrome (o servidor só atende este computador; o `.up` é usado pelos botões "de fábrica").
 
 ## O que há aqui
 
-Três áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
+Duas áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
 
-- `firmware-original/`: estudo do firmware de fábrica. organizado por setor do pedal como o `firmware-novo/`: `dsp/amp/` (scripts dos amps e `relatorios/`), `sistema/base/` (mapa de memória, boot, CRC, cifra, RAM, pilha), `sistema/presets/`, `sistema/comunicacao/` (`UpTool.java`, USB), `decompilacao/` (decompilado válido `decompilado-v6-nomeado-20261128.c`, scripts gerais do Ghidra, `saidas-texto/`, `uso-unico/`, `rascunhos/`, `obsoletos/`; índice em `firmware-original/decompilacao/LEIA-ME.md`), `fabrica/` (firmwares A, B e C da fabricante, PDF e `comparacao-abc/`) e `gravacao-teste/` (fase 4, concluída).
+- `referencia/`: cópia mínima e só leitura do que vem do firmware original (`.up` A/B/C da fabricante, referência Java do simulador, analisador de pilha e os documentos de estado). **O estudo do firmware original (decompilação e reescrita) mora no repositório privado `REA_Cubebaby_Original`**; este repositório é independente dele (como consultar: `AGENTS.md`, seção "Consultar o Original").
 - `firmware-novo/`: `patch.js`, `dsp/` (áudio por bloco: `amp/` com o motor, o núcleo leve, o EQ4 e `demos-audio/`; `saida/` com o volume master), `sistema/` (`base/`: ganchos nos nós do original), `versoes/` (só receitas: `cubebaby_plus_101`, `cubebaby_plus_102`, `cubebaby_plus_103`), `prototipos/` (histórico e regressão), `saidas/` (firmwares prontos para o Studio) e `testes/`. Mapa em `firmware-novo/LEIA-ME.md`.
 - `studio/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo, simulador e testes offline; versões antigas do Studio em `antigos/` (só registro, não abrem funcionando de lá).
 - Comum: `AGENTS.md` (manual central para todas as ferramentas de IA), `CLAUDE.md` (só importa o `AGENTS.md` para o Claude Code), um `AGENTS.md` com as regras de cada pasta (e um `CLAUDE.md` ao lado que só o importa), `.githooks/` (pre-commit que roda o checador da documentação; ativar uma vez com `git config core.hooksPath .githooks`) e `.claude/` (hook do Claude Code; o hook roda o checador da documentação a cada edição); `docs/` (`FINDINGS.md`, registro das descobertas em `docs/descobertas/`, histórico congelado em `docs/historico/` e `LEIA-ME.md`); `ferramentas/` (scripts atuais `cube-*.ps1`, `caminhos.js`, `externas.js`, `testes/`, sondas/antigos em `legado/` e `LEIA-ME.md`); `backup/` (dumps e backups lidos do pedal, **só leitura**: nunca alterar, mover nem apagar).

@@ -1,5 +1,5 @@
 // Simulador offline do caminho amp -> tone -> cab do Cube Baby (navegador e Node).
-// Reproduz as INSTRUCOES de maquina (firmware-original/decompilacao/saidas-texto/ins-cadeia-audio-20261128.txt e ins-cab-ir-20261128.txt):
+// Reproduz as INSTRUCOES de maquina (REA_Cubebaby_Original: decompilacao/saidas-texto/ins-cadeia-audio-20261128.txt e ins-cab-ir-20261128.txt):
 //   no 0x17 (FUN_00832c10): passa-alta fixo FUN_00832b80 -> amp_processar (0x8328F0) -> saturacao Q31
 //   no 0x13 (FUN_00832d24): modulacao -> delay -> reverb -> cab/IR (FUN_00833130) -> volume -> limite +-0,9999 (FUN_0083563c)
 // NAO simula: modulacao, delay, reverb (ainda nao portados); controle automatico de nivel (desligado de fabrica: +0x4C = 0).

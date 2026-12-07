@@ -1,4 +1,4 @@
-// Pastas do projeto, num lugar só (reorganização em três áreas, 01/12/2026). Só localiza; não roda nada.
+// Pastas do projeto, num lugar só (três áreas em 01/12/2026; em 07/12 o firmware original foi para o REA_Cubebaby_Original e ficou só referencia/). Só localiza; não roda nada.
 // Se uma pasta mudar de lugar, corrigir aqui (e no cube-*.ps1 que a citar) em vez de em cada script.
 'use strict';
 const path = require('path');
@@ -12,15 +12,11 @@ const C = {
   FERRAMENTAS_LEGADO: path.join(__dirname, 'legado'),
   CUBE_ROM: path.join(__dirname, 'cube-rom.ps1'),
   TESTES: path.join(__dirname, 'testes'),
-  ORIGINAL: path.join(RAIZ, 'firmware-original'),                      // firmware original
-  ORIGINAL_DSP_AMP: path.join(RAIZ, 'firmware-original', 'dsp', 'amp'),           // análise por setor (04/12): amps (AmpRender.java...)
-  ORIGINAL_BASE: path.join(RAIZ, 'firmware-original', 'sistema', 'base'),        // mapa de memória, boot, CRC, pilha-estatica.js e pilha/
-  ORIGINAL_PRESETS: path.join(RAIZ, 'firmware-original', 'sistema', 'presets'),
-  ORIGINAL_COMUNICACAO: path.join(RAIZ, 'firmware-original', 'sistema', 'comunicacao'), // UpTool.java, usb-descritores.js
-  DECOMPILACAO: path.join(RAIZ, 'firmware-original', 'decompilacao'),            // decompilado v6 e scripts gerais do Ghidra (antes analise/)
-  FABRICA: path.join(RAIZ, 'firmware-original', 'fabrica'),            // antes firmwares-zip-20261128/
-  RELATORIOS: path.join(RAIZ, 'firmware-original', 'dsp', 'amp', 'relatorios'),   // amps-dados.json (testes do Studio)
-  GRAVACAO_TESTE: path.join(RAIZ, 'firmware-original', 'gravacao-teste'),
+  REFERENCIA: path.join(RAIZ, 'referencia'),                           // cópia mínima do que vem do firmware original (07/12): o resto fica no REA_Cubebaby_Original
+  REF_DSP_AMP: path.join(RAIZ, 'referencia', 'dsp', 'amp'),            // AmpRender.java (referência do simulador do Studio) e relatorios/amps-dados.json
+  REF_BASE: path.join(RAIZ, 'referencia', 'sistema', 'base'),          // pilha-estatica.js e pilha/ (indiretas por núcleo)
+  FABRICA: path.join(RAIZ, 'referencia', 'fabrica'),                   // .up A, B e C da fabricante (build e testes)
+  RELATORIOS: path.join(RAIZ, 'referencia', 'dsp', 'amp', 'relatorios'), // amps-dados.json (testes do Studio)
   FIRMWARE_NOVO: path.join(RAIZ, 'firmware-novo'),                     // firmware novo
   DSP: path.join(RAIZ, 'firmware-novo', 'dsp'),                       // áudio, 1 pasta por bloco da cadeia (04/12)
   DSP_AMP: path.join(RAIZ, 'firmware-novo', 'dsp', 'amp'),             // antes firmware-novo/motor/

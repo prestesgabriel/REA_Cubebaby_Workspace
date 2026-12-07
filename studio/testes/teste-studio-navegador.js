@@ -1,5 +1,5 @@
 // Teste do Studio num navegador de verdade (Chromium do Playwright) com um PEDAL FALSO: nenhum pedal é acessado.
-// O pedal falso roda no Node com o protocolo.js real; a flash dele é uma cópia em memória do backup firmware-original
+// O pedal falso roda no Node com o protocolo.js real; a flash dele é uma cópia em memória do backup de referência (rom-modo-c-studio-20261129-183939)
 // (backup/rom-modo-c-studio-20261129-183939, só lido). Confere os fluxos de gravação mudados em 01/12:
 //  (1) recuperação: "Voltar ao IR anterior", "Gravar arquivo de setor…" (IR), "Voltar ao estado da conexão";
 //  (2) importar IR pede confirmação antes de gravar (cancelar = nada gravado);

@@ -1,6 +1,6 @@
 # Ferramentas comuns do projeto
 
-Scripts e utilitários compartilhados pelas três áreas (`firmware-original/`, `firmware-novo/` e `studio/`). Regras de segurança e testes: `AGENTS.md` (ao lado e na raiz).
+Scripts e utilitários compartilhados pelas duas áreas (`firmware-novo/` e `studio/`) e pela `referencia/`. Regras de segurança e testes: `AGENTS.md` (ao lado e na raiz).
 
 ## Raiz (`ferramentas/`) — uso atual
 - `caminhos.js`: mapa central das pastas do projeto (importado pelos scripts Node e pelo Studio).

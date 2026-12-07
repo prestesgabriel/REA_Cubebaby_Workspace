@@ -1,6 +1,6 @@
 # Documentação central (`docs/`)
 
-Os documentos de **estado atual** de cada área ficam junto do código correspondente (`firmware-original/docs/`, `firmware-novo/docs/` e `studio/docs/`). Esta pasta guarda o registro cronológico comum do projeto e os arquivos históricos congelados:
+Os documentos de **estado atual** de cada área ficam junto do código correspondente (`referencia/docs/`, `firmware-novo/docs/` e `studio/docs/`). Esta pasta guarda o registro cronológico comum do projeto e os arquivos históricos congelados:
 
 - `AGENTS.md` (e `CLAUDE.md`): regras e limites de tamanho de todos os `.md` do repositório (verificados por `ferramentas/testes/checar-docs.js`).
 - `FINDINGS.md`: regras, formato e índice central do registro de descobertas.

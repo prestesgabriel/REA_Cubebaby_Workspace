@@ -1,9 +1,9 @@
-// Validacao do simulador JS contra a referencia Java independente (firmware-original/dsp/amp/AmpRender.java).
+// Validacao do simulador JS contra a referencia Java independente (referencia/dsp/amp/AmpRender.java).
 // Uso: node teste-simulador.js <.up> <java.exe> <pasta temporaria>
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const S = require('../simulador.js');
 const [upPath, java, tmp] = process.argv.slice(2);
-const up = fs.readFileSync(upPath); const ref = path.join(require('../../ferramentas/caminhos.js').ORIGINAL_DSP_AMP, 'AmpRender.java');
+const up = fs.readFileSync(upPath); const ref = path.join(require('../../ferramentas/caminhos.js').REF_DSP_AMP, 'AmpRender.java');
 const fsr = 48000, entrada = S.sinalTeste(fsr, 1.5);
 let falhas = 0;
 // etapas zeradas (zeram o sinal no firmware) -> conferir que nao existem

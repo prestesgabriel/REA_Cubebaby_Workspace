@@ -18,14 +18,13 @@ const ehC = (p) => /\.[ch]$/.test(p);
 // 1. pastas da arquitetura (caminhos.js)
 for (const k of ['DSP', 'DSP_AMP', 'DSP_SAIDA', 'SISTEMA', 'SISTEMA_BASE', 'VERSOES', 'PROTOTIPOS', 'TESTES_FN']) conf(fs.existsSync(CAM[k]), 'caminhos.js: ' + k + ' existe (' + rel(CAM[k]) + ')');
 conf(!fs.existsSync(path.join(FN, 'motor')), 'firmware-novo/motor/ não existe mais (virou dsp/amp/)');
-// firmware-original segue a mesma organização por setor (04/12)
+// o firmware original mora no REA_Cubebaby_Original (07/12); aqui fica só referencia/, a cópia mínima que o build e os testes usam
 const faltam = Object.entries(CAM).filter(([, v]) => typeof v === 'string' && !fs.existsSync(v)).map(([k]) => k);
 conf(faltam.length === 0, 'todas as ' + Object.keys(CAM).length + ' pastas/arquivos do caminhos.js existem' + (faltam.length ? ' (faltam: ' + faltam.join(', ') + ')' : ''));
-conf(!fs.existsSync(path.join(CAM.ORIGINAL, 'analise')) && !fs.existsSync(path.join(CAM.ORIGINAL, 'relatorios')),
-  'firmware-original/analise/ e relatorios/ não existem mais (viraram dsp/, sistema/ e decompilacao/)');
-conf(fs.existsSync(path.join(CAM.DECOMPILACAO, 'decompilado-v6-nomeado-20261128.c')) && fs.existsSync(path.join(CAM.ORIGINAL_DSP_AMP, 'AmpRender.java')) &&
-  fs.existsSync(path.join(CAM.ORIGINAL_BASE, 'pilha-estatica.js')) && fs.existsSync(path.join(CAM.ORIGINAL_COMUNICACAO, 'UpTool.java')) && fs.existsSync(path.join(CAM.RELATORIOS, 'amps-dados.json')),
-  'firmware-original: decompilado v6, AmpRender, pilha-estatica, UpTool e amps-dados.json nos setores');
+conf(!fs.existsSync(path.join(CAM.RAIZ, 'firmware-original')), 'firmware-original/ não existe mais neste repositório (foi para o REA_Cubebaby_Original)');
+conf(fs.existsSync(path.join(CAM.REF_DSP_AMP, 'AmpRender.java')) && fs.existsSync(path.join(CAM.REF_BASE, 'pilha-estatica.js')) &&
+  fs.existsSync(path.join(CAM.RELATORIOS, 'amps-dados.json')) && fs.existsSync(CAM.UP_A),
+  'referencia/: AmpRender, pilha-estatica, amps-dados.json e o .up A');
 
 // 2. versoes/ só com receitas
 const versoes = fs.readdirSync(VERSOES, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
