@@ -81,3 +81,7 @@
 - **2026-12-07, divisão em dois repositórios** [VERIFICADO: `rodar-todos.js --rapido` igual à linha de base de antes da divisão, saída da análise de pilha idêntica byte a byte]: por decisão de Gabriel, a decompilação e a reescrita do firmware original foram para o repositório privado `REA_Cubebaby_Original` (histórico preservado, origem `93d9719`, tag `pre-divisao`); o Workspace ficou com `firmware-novo/` e `studio/` e **não depende** do Original. Para o build e os testes, `firmware-original/` virou `referencia/`: os `.up` A/B/C, `AmpRender.java`, `amps-dados.json`, `pilha-estatica.js` com `pilha/` e `funcoes-v6.txt` (cabeçalhos do decompilado), mais cópia dos 8 documentos de estado. `caminhos.js` usa `REF_*`. Consulta ao Original: `AGENTS.md`, seção "Consultar o Original".
   - *Fonte:* `git log` das duas pastas; `ferramentas/caminhos.js`
   - *Estado / como validar:* o único teste que falha (1.0.5 DSP/C no host Linux) já falhava antes da divisão
+
+- **2026-12-07, regra de não redistribuir binários da fabricante removida** [DECISÃO de Gabriel]: o `REA_Cubebaby_Original` fica **público** e com tudo (`.up` A/B/C, dumps de flash e ROM, decompilado, saídas do CubeSuite); a regra 6 do Workspace foi removida e a do Original reescrita. O Workspace continua **privado**. Gabriel foi avisado de que isso publica material com direitos da Cuvave e confirmou. Varredura antes do envio: 0 chaves/tokens e 0 e-mails nos 300 arquivos.
+  - *Fonte:* conversa de 07/12/2026
+  - *Estado / como validar:* `git grep` de padrões de chave antes de cada push
