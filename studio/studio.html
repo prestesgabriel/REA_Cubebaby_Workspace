@@ -285,22 +285,82 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .dsp-fill.warn{background:oklch(82% .17 88)}.dsp-fill.hot{background:oklch(62% .22 25)}
 .dsp-row em{font-style:normal;text-align:right;color:var(--ink)}
 @media (max-width:720px){.telemetry{width:100%;justify-content:space-between}}
+/* Rodada 1: layout single-screen 4 zonas, deck fixo, Undo, Trim Ring, Stage View e micro-UX */
+.shell-scale{transform-origin:top left}
+@media (min-width:1024px){
+  body{padding-bottom:0}
+  .topo{min-height:54px;padding:8px 16px;gap:10px 18px}
+  .playbar{padding:7px var(--side);gap:10px}
+  main{padding:10px 16px 12px;display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 122px)}
+  .chainwrap{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:12px 16px 10px}
+  .chain{margin:auto 0;--art:104px}
+  .editor{height:270px;margin-top:0;flex:none;display:flex;flex-direction:column;padding:12px 20px 14px;overflow:hidden}
+  .editor .module{flex:1;min-height:0;overflow-y:auto;margin-top:8px;align-items:center}
+}
+.brand-row{display:flex;align-items:center;gap:10px}
+.ver-badge{font:700 11px/1 var(--display);letter-spacing:.05em;padding:3px 7px;border-radius:4px;background:var(--amp);color:var(--ink-on)}
+.name-wrap{flex:1;min-width:130px;display:flex;align-items:center;gap:8px;height:40px;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:0 12px}
+.name-wrap:focus-within{border-color:var(--edge)}
+.name-wrap #presetName{flex:1;min-width:0;height:auto;background:transparent;border:0;padding:0}
+.dirty-dot{width:8px;height:8px;border-radius:50%;background:var(--amp);flex:none}
+.dsp-pop-wrap{position:relative}
+.dsp-btn{background:none;border:0;padding:2px 4px;border-radius:4px;cursor:pointer;text-align:left}
+.dsp-btn:hover{background:var(--panel)}
+.dsp-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:35;width:250px;padding:10px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;box-shadow:0 12px 28px oklch(6% .005 262 / .65);font-size:12px}
+.dsp-pop h4{font:700 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.dsp-pop-rows{display:grid;gap:3px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dsp-pop-row{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.menu-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:4px 10px 2px}
+.menu-row{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;font-size:13px;border-radius:5px;cursor:pointer}
+.menu-row:hover{background:var(--raise)}
+.menu-hr{height:1px;background:var(--line);margin:4px 0}
+.board-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.board-hint{font-size:12px;color:var(--mute)}
+.board-tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.tempo-grp{display:flex;align-items:center;gap:6px}
+.tempo-grp .lbl{font:700 11px var(--display);letter-spacing:.08em;color:var(--mute)}
+.tempo-val{height:32px;min-width:52px;padding:0 8px;border-radius:5px;background:var(--well);border:1px solid var(--line);display:grid;place-items:center;font:600 13px ui-monospace,Consolas,monospace}
+.tap-btn{height:32px;padding:0 12px;border-radius:5px;background:var(--amp);color:var(--ink-on);border:0;font:700 13px var(--display);letter-spacing:.05em;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.tap-btn:hover{filter:brightness(1.08)}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:oklch(30% .05 70);transition:background-color .06s,box-shadow .06s}
+.pulse-dot.beat{background:var(--ink-on);box-shadow:0 0 6px var(--ink)}
+.trim-ring{fill:none;stroke-width:2.5;stroke-linecap:round;transition:stroke .12s}
+.knob output{cursor:text;border-radius:4px;padding:0 4px}.knob output:hover{background:var(--well);color:var(--read)}
+.knob-inp{order:1;margin-top:8px;width:62px;height:22px;text-align:center;background:var(--well);border:1px solid var(--c,var(--amp));border-radius:4px;font-size:14px;font-weight:600}
+.big-knobs .dial{width:88px;height:88px}.big-knobs .knob{width:106px}
+.stage-overlay{position:fixed;inset:0;z-index:60;background:var(--bg);padding:24px;display:flex;flex-direction:column;justify-content:space-between}
+.stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:960px;width:100%;margin:auto}
+.stage-btn{height:180px;border-radius:10px;background:var(--rail);border:2px solid var(--line);padding:20px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.stage-btn[aria-checked=true]{border-color:var(--amp);background:color-mix(in oklch,var(--amp) 14%,var(--rail))}
+.stage-btn strong{font:700 28px var(--display)}
+@media (max-width:760px){.stage-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="topo">
-  <h1 class="brand">Cube Baby Studio</h1>
+  <div class="brand-row"><h1 class="brand">Cube Baby Studio</h1><span class="ver-badge">2.0</span></div>
   <div class="acoes">
   <div class="conn"><span id="status" class="status" role="status">Sem pedal</span><button id="btnConnect" class="btn">Conectar pedal</button></div>
   <span class="sep" aria-hidden="true"></span>
   <div class="actions">
     <button class="btn" id="btnSaidaMono" aria-pressed="false" title="Soma L+R na saída para ligar em cubo ou PA mono">Saída: Estéreo</button>
-    <button class="btn" id="btnPreview" title="Ouvir simulação estéreo 48 kHz offline sem depender do pedal">Ouvir Estéreo…</button>
     <button class="btn primary" id="btnSave">Salvar no preset…</button>
     <div class="cfg">
       <button class="btn gear" id="btnMenu" aria-label="Configurações" title="Configurações" aria-expanded="false" aria-controls="cfgMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
+        <div class="menu-sec">Ergonomia e Tela</div>
+        <label class="menu-row"><span>Knobs Grandes (Touch)</span><input id="chkBigKnobs" type="checkbox"></label>
+        <div class="menu-row">
+          <span>Escala da UI</span>
+          <span style="display:flex;gap:5px;align-items:center">
+            <button type="button" id="btnScaleDown" class="btn small" style="min-height:26px;padding:0 8px">-</button>
+            <span id="scaleVal" style="min-width:38px;text-align:center">100%</span>
+            <button type="button" id="btnScaleUp" class="btn small" style="min-height:26px;padding:0 8px">+</button>
+          </span>
+        </div>
+        <div class="menu-hr"></div>
+        <div class="menu-sec">Pedal e Backups</div>
         <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
         <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
         <button id="btnExportJson"><b>Exportar banco CB2 (.json)</b><small>Salva os 3 presets, ordem livre, estéreo/mono e mapas de knobs</small></button>
@@ -316,16 +376,29 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
   <div class="playbar">
     <div class="modes" id="modeSel" role="radiogroup" aria-label="Modo do pedal"></div>
     <div class="presets" id="presetSel" role="radiogroup" aria-label="Preset"></div>
-    <input id="presetName" aria-label="Nome do preset" maxlength="28">
+    <div class="name-wrap"><span id="dirtyDot" class="dirty-dot" hidden title="Alterações não salvas"></span><input id="presetName" aria-label="Nome do preset" maxlength="28"></div>
+    <button class="btn small" id="btnUndo" type="button" disabled title="Desfazer (Ctrl+Z)">Desfazer</button>
     <div class="telemetry" id="telemetry" aria-label="Níveis de áudio e carga DSP">
       <div class="vu-group" id="vuMeters" title="Níveis ao vivo: entrada (IN) e saída estéreo (L/R). Verde = normal, amarelo = -6 dB, vermelho = clip.">
         <div class="vu-row"><span>IN</span><div class="vu-track"><div class="vu-mask" id="vuIn"></div></div><i class="vu-clip" id="clipIn"></i></div>
         <div class="vu-row"><span>L</span><div class="vu-track"><div class="vu-mask" id="vuL"></div></div><i class="vu-clip" id="clipL"></i></div>
         <div class="vu-row"><span>R</span><div class="vu-track"><div class="vu-mask" id="vuR"></div></div><i class="vu-clip" id="clipR"></i></div>
       </div>
-      <div class="dsp-group" id="dspMeter" title="Carga estimada de DSP (N0 / N1) · Flash: 30% · RAM DSP: 1,9 KB">
-        <div class="dsp-row"><span>N0</span><div class="dsp-track"><div class="dsp-fill" id="dspN0"></div></div><em id="dspN0Txt">0%</em></div>
-        <div class="dsp-row"><span>N1</span><div class="dsp-track"><div class="dsp-fill" id="dspN1"></div></div><em id="dspN1Txt">0%</em></div>
+      <div class="dsp-pop-wrap">
+        <button type="button" class="dsp-btn" id="btnDspPop" title="Clique para ver consumo por bloco e memória">
+          <div class="dsp-group" id="dspMeter" title="Carga estimada de DSP (N0 / N1) · Flash: 30% · RAM DSP: 1,9 KB">
+            <div class="dsp-row"><span>N0</span><div class="dsp-track"><div class="dsp-fill" id="dspN0"></div></div><em id="dspN0Txt">0%</em></div>
+            <div class="dsp-row"><span>N1</span><div class="dsp-track"><div class="dsp-fill" id="dspN1"></div></div><em id="dspN1Txt">0%</em></div>
+          </div>
+        </button>
+        <div class="dsp-pop" id="dspPop" hidden>
+          <h4>Carga DSP Minimax (2667 µs)</h4>
+          <div class="dsp-pop-rows" id="dspPopRows"></div>
+          <h4>Memória Plus 2.0</h4>
+          <div class="dsp-pop-row"><span>Flash ARM</span><span>19,0 / 61,4 KB (30%)</span></div>
+          <div class="dsp-pop-row"><span>RAM DSP fixa</span><span>1.884 B (1,9 KB)</span></div>
+          <div class="dsp-pop-row"><span>Pilha máx.</span><span>96 B / 1.024 B</span></div>
+        </div>
       </div>
     </div>
     <div class="master"><div id="presetKnob"></div><div id="masterKnob" class="mestre" title="Volume geral = knob de volume físico do pedal (vale para todos os amps). Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal."></div></div>
@@ -337,9 +410,35 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
     <p id="stereoWarn" class="modenote warn" role="status" hidden></p>
     <div class="chain" id="chain"></div>
     <div class="feet" id="feet"></div>
+    <div class="board-foot">
+      <span class="board-hint">1 clique seleciona · Duplo clique ou Espaço alterna Bypass · Arraste ou use ◀ ▶ para reordenar</span>
+      <div class="board-tools">
+        <div class="tempo-grp">
+          <span class="lbl">TEMPO</span>
+          <span class="tempo-val" id="boardBpm">120 BPM</span>
+          <button type="button" class="tap-btn" id="btnBoardTap"><span class="pulse-dot" id="tapPulse"></span>TAP</button>
+        </div>
+        <button class="btn small" id="btnPreview" title="Ouvir simulação estéreo 48 kHz offline sem depender do pedal">Ouvir Estéreo…</button>
+        <button type="button" class="btn small" id="btnStage">STAGE</button>
+      </div>
+    </div>
   </section>
   <section class="editor" id="editor" aria-live="off"></section>
 </main>
+<div id="stageModal" class="stage-overlay" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:12px">
+      <h2 style="font:700 28px var(--display);color:var(--amp)">MODO PALCO</h2>
+      <span class="ver-badge" style="font-size:14px;padding:5px 10px" id="stageBpm">120 BPM</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn" id="btnStageLock">Destravado</button>
+      <button type="button" class="btn primary" id="btnStageClose">Sair do Stage</button>
+    </div>
+  </div>
+  <div class="stage-grid" id="stageGrid"></div>
+  <p style="text-align:center;color:var(--mute);font-size:13px">Toque em A, B ou C para alternar presets ao vivo.</p>
+</div>
 <dialog id="dlg"><h2 id="dlgTitle"></h2><div id="dlgText"></div><p id="dlgFrase" hidden>Para confirmar, digite exatamente: <b id="dlgFraseTxt"></b><input id="dlgInput" autocomplete="off"><small id="dlgAviso"></small></p>
   <div><button class="btn" id="dlgNo">Cancelar</button><button class="btn danger" id="dlgYes">Confirmar</button></div></dialog>
 <dialog id="fwDlg" aria-labelledby="fwTitle"><h2 id="fwTitle">Firmware do pedal</h2>
@@ -552,6 +651,15 @@ function atualizarVu(m = {}) {
   setCanal('vuIn', 'clipIn', 'in', m.inPeak, m.inClip);
   setCanal('vuL', 'clipL', 'l', m.outL, m.outLClip);
   setCanal('vuR', 'clipR', 'r', m.outR, m.outRClip);
+  const tr = $('#gainTrimRing');
+  if (tr) {
+    const pk = Math.max(0, Math.min(1, m.inPeak || 0));
+    const tc = (m.inClip || pk >= 0.9) ? 'var(--bad)' : pk >= 0.7 ? 'var(--demo)' : 'var(--ok)';
+    const pt = (a, r) => [40 + r * Math.sin(a * Math.PI / 180), 40 - r * Math.cos(a * Math.PI / 180)].map((n) => n.toFixed(2)).join(' ');
+    const ta = -135 + 270 * pk;
+    tr.setAttribute('d', pk > 0.01 ? `M ${pt(-135, 38)} A 38 38 0 ${ta + 135 > 180 ? 1 : 0} 1 ${pt(ta, 38)}` : '');
+    tr.style.stroke = tc;
+  }
 }
 function atualizarDspMeter() {
   const real = Boolean(state.cb2Ativo && conectado() && state.cb2Header);
@@ -580,6 +688,15 @@ function atualizarDspMeter() {
     box.title = real
       ? `DSP real: N0 ${state.cb2Header.cpuN0Us} µs (${p0}%) · N1 ${state.cb2Header.cpuN1Us} µs (${p1}%) / 2667 µs · Flash: 30% · RAM DSP: 1,9 KB`
       : `DSP estimado offline: N0 ${p0}% · N1 ${p1}% (conecte o Plus 2.0 para µs reais) · Flash: 30% · RAM DSP: 1,9 KB`;
+  }
+  const popRows = $('#dspPopRows');
+  if (popRows) {
+    const cb2 = curCb2(), sp = P.cb2MinimaxSplit(cb2), PESO = [57, 42, 10, 14, 18];
+    const ord = P.cb2SanitizeOrder(cb2.ordem);
+    popRows.innerHTML = ord.map((idx, pos) => {
+      const id = CB2_ID[idx], b = blockById(id), on = b.on(cur(), cb2);
+      return `<div class="dsp-pop-row"><span>${b.name} (${pos < sp.corte ? 'N0' : 'N1'})</span><span>${on ? PESO[idx] + '%' : 'bypass'}</span></div>`;
+    }).join('');
   }
 }
 function iniciarMeter() {
@@ -729,8 +846,33 @@ function sincronizarLegadoCb2(c, leg) {
   leg.irSection = ((c.ativos & 2) || (c.ativos & 16)) ? 1 : 0;
   leg.delaySection = ((c.ativos & 4) || (c.ativos & 8)) ? 1 : 0;
 }
-function setCb2Param(chave, valor, { redrawEditor = false } = {}) {
+const cb2UndoStack = [];
+let cb2UndoStamp = 0;
+function pushCb2Undo(debounceMs = 0) {
+  const agora = Date.now();
+  if (debounceMs && agora - cb2UndoStamp < debounceMs && cb2UndoStack.length) { cb2UndoStamp = agora; return; }
+  cb2UndoStamp = agora;
+  cb2UndoStack.push({ slot: state.slot, live: isPedal(), snap: Array.from(P.encodeCb2Preset(curCb2())) });
+  if (cb2UndoStack.length > 30) cb2UndoStack.shift();
+  const bu = $('#btnUndo'); if (bu) bu.disabled = false;
+}
+function doCb2Undo() {
+  if (!cb2UndoStack.length) return;
+  const item = cb2UndoStack.pop();
+  const dec = P.decodeCb2Preset(item.snap);
+  if (item.live) state.cb2Live = dec; else { state.slot = item.slot; state.cb2Banco[state.slot] = dec; }
+  sincronizarLegadoCb2(dec, cur());
+  if (state.cb2Ativo && conectado()) {
+    const bytes = Array.from(P.encodeCb2Preset(dec));
+    if (isPedal()) enviarVivo('cb2Live', bytes); else enviarVivo('cb2Banco', { slot: state.slot, bytes });
+  }
+  const bu = $('#btnUndo'); if (bu) bu.disabled = cb2UndoStack.length === 0;
+  render();
+  toast('Alteração desfeita (Ctrl+Z).');
+}
+function setCb2Param(chave, valor, { redrawEditor = false, semUndo = false } = {}) {
   const c = curCb2();
+  if (!semUndo) pushCb2Undo(typeof valor === 'number' ? 400 : 0);
   c[chave] = valor;
   if (chave === 'ordem') c.ordem = P.cb2SanitizeOrder(valor);
   sincronizarLegadoCb2(c, cur());
@@ -802,7 +944,9 @@ let naoSalvo = false;
 function marcarNaoSalvo(v) { naoSalvo = v; atualizarBotaoSave(); }
 /* IR (slot) com ajustes só na RAM; o preset guarda só o número do IR, por isso "Salvar no preset" grava esse também */
 const irsSujos = () => irs.map((ir, i) => (ir && (ir.estado === 'ram' || ir.estado === 'erro') && ir.samples ? i : -1)).filter((i) => i >= 0);
-function atualizarBotaoSave() { const b = $('#btnSave'); if (!b) return; const s = naoSalvo || irsSujos().length;
+function atualizarBotaoSave() { const b = $('#btnSave'); const s = naoSalvo || irsSujos().length;
+  const dd = $('#dirtyDot'); if (dd) dd.hidden = !s;
+  if (!b) return;
   b.textContent = s ? 'Salvar no preset… ●' : 'Salvar no preset…'; b.title = s ? 'Há ajustes que estão só na memória do pedal (somem ao desligar).' : ''; }
 
 /* ---------- gravação de setor (amp / IR) — fluxo validado no pedal ---------- */
@@ -851,23 +995,31 @@ async function gravarBanco(img, titulo, desc, frase, { confirmado = false, avisa
 }
 
 /* ---------- knob (design) ---------- */
-function knob({ label, min = 0, max, value, def, fmt = (v) => `${v} / ${max}`, color = 'var(--c)', step = 1, onChange, onDrag }) {
+function knob({ label, min = 0, max, value, def, fmt = (v) => `${v} / ${max}`, color = 'var(--c)', step = 1, trimRingId = null, onChange, onDrag }) {
   const dial = el('div', { class: 'dial', role: 'slider', tabindex: 0, 'aria-label': label, 'aria-valuemin': min, 'aria-valuemax': max });
-  const out = el('output'), box = el('div', { class: 'knob' }, dial, el('label', {}, label), out); let v = value;
+  const out = el('output', { title: 'Clique para digitar valor exato' }), box = el('div', { class: 'knob' }, dial, el('label', {}, label), out); let v = value;
   const pt = (a, r) => [40 + r * Math.sin(a * Math.PI / 180), 40 - r * Math.cos(a * Math.PI / 180)].map((n) => n.toFixed(2)).join(' ');
-  const arc = (a, b) => `M ${pt(a, 35)} A 35 35 0 ${b - a > 180 ? 1 : 0} 1 ${pt(b, 35)}`;
+  const arc = (a, b, r = 35) => `M ${pt(a, r)} A ${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${pt(b, r)}`;
   const draw = () => { const a = -135 + 270 * (v - min) / ((max - min) || 1);
-    dial.innerHTML = `<svg viewBox="0 0 80 80"><path d="${arc(-135, 135)}" class="k-track"/>${a > -134.5 ? `<path d="${arc(-135, a)}" class="k-value" style="stroke:${color}"/>` : ''}<circle cx="40" cy="40" r="26" class="k-cap"/><path d="M ${pt(a, 8)} L ${pt(a, 21)}" class="k-pointer"/></svg>`;
+    const trimSvg = trimRingId ? `<path id="${trimRingId}" class="trim-ring" d="" style="stroke:var(--ok)"/>` : '';
+    dial.innerHTML = `<svg viewBox="0 0 80 80">${trimSvg}<path d="${arc(-135, 135)}" class="k-track"/>${a > -134.5 ? `<path d="${arc(-135, a)}" class="k-value" style="stroke:${color}"/>` : ''}<circle cx="40" cy="40" r="26" class="k-cap"/><path d="M ${pt(a, 8)} L ${pt(a, 21)}" class="k-pointer"/></svg>`;
     out.textContent = fmt(v); dial.setAttribute('aria-valuenow', v); dial.setAttribute('aria-valuetext', fmt(v)); };
   const set = (n) => { n = Math.max(min, Math.min(max, Math.round(n / step) * step)); if (n !== v) { v = n; draw(); onChange(v); } };
   let drag = null;
-  dial.onpointerdown = (e) => { e.preventDefault(); dial.focus(); dial.setPointerCapture?.(e.pointerId); drag = { y: e.clientY, v }; onDrag?.(true); };
-  dial.onpointermove = (e) => { if (drag) set(drag.v + (drag.y - e.clientY) / (e.shiftKey ? 600 : 170) * (max - min)); };
+  dial.onpointerdown = (e) => { e.preventDefault(); dial.focus(); dial.setPointerCapture?.(e.pointerId); drag = { y: e.clientY, x: e.clientX, v }; onDrag?.(true); };
+  dial.onpointermove = (e) => { if (drag) { const fine = e.shiftKey || Math.abs(e.clientX - drag.x) > 36; set(drag.v + (drag.y - e.clientY) / (fine ? 600 : 170) * (max - min)); } };
   dial.onpointerup = dial.onpointercancel = () => { drag = null; onDrag?.(false); };
   let tap = 0; dial.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') { const n = Date.now(); if (n - tap < 300) set(def); tap = n; } });
   dial.ondblclick = () => set(def);
   dial.onwheel = (e) => { if (document.activeElement === dial) { e.preventDefault(); set(v - Math.sign(e.deltaY) * step); } };
   dial.onkeydown = (e) => { const d = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: step * 5, PageDown: -step * 5 }[e.key]; if (d) { e.preventDefault(); set(v + d); } else if (e.key === 'Home') { e.preventDefault(); set(min); } else if (e.key === 'End') { e.preventDefault(); set(max); } };
+  out.onclick = () => {
+    const inp = el('input', { type: 'number', min, max, step, value: v, class: 'knob-inp' });
+    out.replaceWith(inp); inp.focus(); inp.select?.();
+    const done = () => { const nv = Number(inp.value); if (Number.isFinite(nv)) set(nv); inp.replaceWith(out); draw(); };
+    inp.onblur = done;
+    inp.onkeydown = (ev) => { if (ev.key === 'Enter') done(); if (ev.key === 'Escape') { inp.replaceWith(out); draw(); } };
+  };
   dial._syncValue = (n) => { n = Math.max(min, Math.min(max, Math.round(n / step) * step)); if (n !== v) { v = n; draw(); } };
   draw(); return box;
 }
@@ -1032,7 +1184,9 @@ function drawChain() {
       ondragleave: () => card.classList.remove('drag-over'),
       ondrop: (ev) => { ev.preventDefault(); card.classList.remove('drag-over'); if (dragSrcPos >= 0 && dragSrcPos !== pos) reordenarBloco(dragSrcPos, pos); dragSrcPos = -1; }
     },
-      el('button', { class: 'pick', 'data-k': 'b' + b.id, 'aria-current': String(state.block === b.id), 'aria-label': `${b.name}, ${sub}`, onclick: () => { openBlock(b.id); render(); } },
+      el('button', { class: 'pick', 'data-k': 'b' + b.id, 'aria-current': String(state.block === b.id), 'aria-label': `${b.name}, ${sub}`,
+        onclick: () => { openBlock(b.id); render(); },
+        ondblclick: () => { toggle(b.id); } },
         art(b.id, p, cb2), el('strong', {}, b.name), el('span', {}, sub)),
       usaCb2Ui() ? el('div', { class: 'cb2-bar' },
         el('button', { class: 'cb2-mv', title: 'Mover bloco à esquerda', disabled: pos === 0 ? '' : false, onclick: (ev) => { ev.stopPropagation(); moverBloco(pos, -1); } }, '◀'),
@@ -1138,7 +1292,7 @@ function painelAmpCb2(cb2) {
   return [
     titulo,
     el('div', { class: 'knobs' },
-      grupo('Pré', knob({ label: 'Gain', min: 0, max: 100, value: cb2.ampGain, def: 50, fmt: (v) => v + '%', onChange: (v) => setCb2Param('ampGain', v) })),
+      grupo('Pré', knob({ label: 'Gain', min: 0, max: 100, value: cb2.ampGain, def: 50, trimRingId: 'gainTrimRing', fmt: (v) => v + '%', onChange: (v) => setCb2Param('ampGain', v) })),
       grupo('EQ 3 Bandas (120 / 750 / 3k Hz)', ...eqKnobs),
       grupo('Power', knob({ label: 'Master', min: 0, max: 100, value: cb2.ampMaster, def: 50, fmt: (v) => sdb(v <= 50 ? (v - 50) * 0.48 : (v - 50) * 0.24), onChange: (v) => setCb2Param('ampMaster', v) }))),
     el('div', { class: 'cb2-row' }, selKnob),
@@ -1595,6 +1749,10 @@ function drawTop() {
     presetVolModo = modoVol;
   }
   desenharMaster();
+  const bpmTxt = (curCb2().delayBpm || 120) + ' BPM';
+  const bb = $('#boardBpm'); if (bb) bb.textContent = bpmTxt;
+  const sb = $('#stageBpm'); if (sb) sb.textContent = bpmTxt;
+  const sm = $('#stageModal'); if (sm && !sm.hidden) desenharStageGrid();
 }
 function render() { drawTop(); drawChain(); drawEditor(); }
 $('#presetName').oninput = (e) => {
@@ -1930,6 +2088,73 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
   if (!await ask('Voltar ao firmware de fábrica', `<p>Regrava os setores do patch <b>${p.nome}</b> com o conteúdo original do firmware A (setor do gancho primeiro), relendo cada um 2x.</p>`, 'Voltar', frase)) return;
   fwRodar('Voltar ao de fábrica (' + p.nome + ')', 'voltar', { patch: p.nome, frase }); };
 
+/* ---------- Stage View, Undo, Escala e Atalhos (Rodada 1) ---------- */
+let stageLocked = false, uiScale = 100;
+function desenharStageGrid() {
+  const sg = $('#stageGrid'); if (!sg) return;
+  const cards = [0, 1, 2].map((i) => {
+    const ativo = !isPedal() && state.slot === i;
+    const nome = usaCb2Ui() ? (state.cb2Banco[i]?.nome || state.presets[i].name) : state.presets[i].name;
+    return el('button', {
+      type: 'button', class: 'stage-pad' + (ativo ? ' on' : ''),
+      disabled: stageLocked,
+      onclick: () => { if (stageLocked) return; state.mode = 'preset'; state.slot = i; const cab = usaCb2Ui() ? curCb2().cabSlot : cur().cabinet; if (cab) state.irSel = cab - 1; render(); }
+    }, el('strong', {}, 'PRESET ' + 'ABC'[i]), el('span', {}, nome || ('Slot ' + 'ABC'[i])));
+  });
+  sg.replaceChildren(...cards);
+}
+function setUiScale(v) {
+  uiScale = Math.max(75, Math.min(150, v));
+  if (document.body && document.body.style) document.body.style.zoom = uiScale === 100 ? '' : (uiScale + '%');
+  const sv = $('#scaleVal'); if (sv) sv.textContent = uiScale + '%';
+}
+if ($('#btnUndo')) $('#btnUndo').onclick = () => doCb2Undo();
+if ($('#btnDspPop')) $('#btnDspPop').onclick = (e) => {
+  e.stopPropagation();
+  const p = $('#dspPop'); if (!p) return;
+  p.hidden = !p.hidden;
+  if (!p.hidden) atualizarDspMeter();
+};
+if ($('#chkBigKnobs')) $('#chkBigKnobs').onchange = (e) => {
+  if (document.body && document.body.classList) document.body.classList.toggle('big-knobs', !!e.target.checked);
+};
+if ($('#btnScaleDown')) $('#btnScaleDown').onclick = () => setUiScale(uiScale - 10);
+if ($('#btnScaleUp')) $('#btnScaleUp').onclick = () => setUiScale(uiScale + 10);
+if ($('#btnBoardTap')) $('#btnBoardTap').onclick = () => {
+  tapTempo();
+  const dot = $('#tapPulse');
+  if (dot && dot.classList) { dot.classList.remove('beat'); void dot.offsetWidth; dot.classList.add('beat'); }
+};
+if ($('#btnStage')) $('#btnStage').onclick = () => {
+  const sm = $('#stageModal'); if (!sm) return;
+  sm.hidden = false;
+  desenharStageGrid();
+};
+if ($('#btnStageLock')) $('#btnStageLock').onclick = () => {
+  stageLocked = !stageLocked;
+  const b = $('#btnStageLock'); if (b) b.textContent = stageLocked ? 'Destravar' : 'Travar';
+  const c = $('#btnStageClose'); if (c) c.disabled = stageLocked;
+  desenharStageGrid();
+};
+if ($('#btnStageClose')) $('#btnStageClose').onclick = () => {
+  if (stageLocked) return;
+  const sm = $('#stageModal'); if (sm) sm.hidden = true;
+};
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', (e) => {
+    const p = $('#dspPop'), btn = $('#btnDspPop');
+    if (p && !p.hidden && btn && !p.contains(e.target) && !btn.contains(e.target)) p.hidden = true;
+  });
+  document.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); doCb2Undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); setUiScale(uiScale + 10); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); setUiScale(uiScale - 10); return; }
+    if (e.code === 'Space' && state.block) { e.preventDefault(); toggle(state.block); }
+  });
+}
+
 /* ---------- início: amps e IRs de fábrica do .up até o pedal ser lido ---------- */
 (async () => { try { const up = await obterUp(); const o = P.MAP.upOffset;
   if (!state.amps.length) { state.amps = Array.from({ length: 9 }, (_, n) => Array.from(up.slice(o + P.MAP.amp(n), o + P.MAP.amp(n) + P.MAP.ampLen))); state.irs = Array.from({ length: 8 }, (_, n) => Array.from(up.slice(o + P.MAP.ir(n), o + P.MAP.ir(n) + P.MAP.irLen))); irs.forEach((x, i) => { if (!x.pedalBase && !x.source) baseDoPedal(x, state.irs[i]); }); if (state.block === 'cab') drawEditor(); } }
@@ -1937,7 +2162,7 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
 render(); showConn();
 window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
   /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
-  get ocupado() { return working || !!fundo; }, cur, curCb2, setP, setCb2Param, moverBloco, reordenarBloco, toggleCb2Bloco, toggleSaidaMono, tapTempo, exportarBancoJson, importarBancoJson, lerCb2Estado, salvarBancoCb2, enviarVivo, desconectar, desenharMaster, atualizarVu, atualizarDspMeter };
+  get ocupado() { return working || !!fundo; }, cur, curCb2, setP, setCb2Param, doCb2Undo, moverBloco, reordenarBloco, toggleCb2Bloco, toggleSaidaMono, tapTempo, exportarBancoJson, importarBancoJson, lerCb2Estado, salvarBancoCb2, enviarVivo, desconectar, desenharMaster, atualizarVu, atualizarDspMeter };
 })();
 </script>
 </body>
