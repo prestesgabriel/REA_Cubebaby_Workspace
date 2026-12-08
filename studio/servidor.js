@@ -129,7 +129,7 @@ http.createServer((req, res) => {
     if (!fs.existsSync(upPath)) { res.writeHead(404); return res.end('firmware .up nao encontrado'); }
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }); return fs.createReadStream(upPath).pipe(res);
   }
-  const file = path.normalize(path.join(dir, url === '/' ? 'index.html' : url));
+  const file = path.normalize(path.join(dir, url === '/' ? 'studio.html' : url));
   if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('nao encontrado'); }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   fs.createReadStream(file).pipe(res);
