@@ -322,7 +322,7 @@
     NOMES: ['Amp + EQ', 'Gabinete (IR)', 'Modulação', 'Delay', 'Reverb'],
     SIGLAS: ['AMP', 'IR', 'MOD', 'DLY', 'REV'],
   };
-  const CB2_MOD_TIPOS = ['Flanger', 'Tremolo / Auto-Pan', 'Phaser', 'Auto-Wah', 'Filtro Varrido', 'Chorus'];
+  const CB2_MOD_TIPOS = ['Flanger', 'Tremolo / Auto-Pan', 'Phaser', 'Auto-Wah', 'Filtro Varrido', 'Chorus', 'Dimension'];
   const CB2_LFO_FORMAS = ['Seno', 'Triângulo', 'Serra'];
   const CB2_DLY_TIPOS = ['Digital', 'Analog', 'Tape'];
   const CB2_DLY_FIGS = [
@@ -391,7 +391,7 @@
     b[13] = clampInt(p.ampToneFab, 0, 15);
     b[14] = clampInt(p.ampKnobMap, 0, 3);
     b[15] = clampInt(p.cabSlot, 0, 8);
-    b[16] = clampInt(p.modTipo, 0, 5);
+    b[16] = clampInt(p.modTipo, 0, 6);
     b[17] = clampInt(p.modFlags, 0, 0x3f);
     b[18] = clampInt(p.modRate, 0, 100);
     b[19] = clampInt(p.modDepth, 0, 100);
@@ -444,7 +444,7 @@
       ampToneFab: Math.min(15, b[13]),
       ampKnobMap: Math.min(3, b[14]),
       cabSlot: Math.min(8, b[15]),
-      modTipo: Math.min(5, b[16]),
+      modTipo: Math.min(6, b[16]),
       modFlags: b[17] & 0x3f,
       modRate: Math.min(100, b[18]),
       modDepth: Math.min(100, b[19]),

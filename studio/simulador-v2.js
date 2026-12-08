@@ -219,7 +219,7 @@
 
   function rodarMod(bufL, bufR, state, n, p) {
     if (!(p.ativos & 4)) return;
-    const tipo = clamp(p.modTipo, 0, 5);
+    const tipo = clamp(p.modTipo, 0, 6);
     const stOut = !!(p.modFlags & 1);
     const lfoF = p.modLfoForma != null ? clamp(p.modLfoForma, 0, 100) : (((p.modFlags >> 1) & 3) * 50);
     const stages = clamp(((p.modFlags >> 4) & 3) + 1, 1, 3);
@@ -271,6 +271,28 @@
         bufL[i] *= gl;
         if (stOut) bufR[i] *= (1 - lfoForma(lfoF, ph + 0.5) * ed);
         else if (stIn) bufR[i] *= gl;
+      }
+    } else if (tipo === 6) {
+      // DIMENSION (espelho de mod_orig.c): 2 linhas curtas (~5,5 ms) em oposicao de fase, 4 modos fixos
+      // (modFlags bits 4..5 = botao 1..4), cada linha volta ao proprio canal (+) e ao oposto (-, passa-altas).
+      const TAXA = [0.35, 0.45, 0.55, 0.70], SWING = [10, 19, 34, 53];
+      const modo = (p.modFlags >> 4) & 3, passoD = TAXA[modo] / FS, swingD = SWING[modo];
+      const tam = 450, centro = 264, hpA = 0.9683;
+      const lin = new Float64Array(900), linB = lin.subarray(450);
+      let pos = 0, hAx = 0, hAy = 0, hBx = 0, hBy = 0;
+      for (let i = 0; i < n; i++) {
+        ph = (ph + passoD) % 1;
+        const l1 = lfoForma(lfoF, ph), l2 = lfoF <= 50 ? 1 - l1 : lfoForma(lfoF, ph + 0.5);
+        const xl = bufL[i], xr = stIn ? bufR[i] : xl;
+        const vA = lerAnel(lin, pos, tam, centro + (l1 * 2 - 1) * swingD);
+        const vB = lerAnel(linB, pos, tam, centro + (l2 * 2 - 1) * swingD);
+        lin[pos] = xl; linB[pos] = xr;
+        const hA = hpA * (hAy + vA - hAx); hAx = vA; hAy = hA;
+        const hB = hpA * (hBy + vB - hBx); hBx = vB; hBy = hB;
+        const oL = xl + mix * (vA - 0.5 * hB), oR = xr + mix * (vB - 0.5 * hA);
+        if (stOut) { bufL[i] = oL; bufR[i] = oR; }
+        else { const om = (oL + oR) * 0.5; bufL[i] = om; if (stIn) bufR[i] = om; }
+        if (++pos >= tam) pos = 0;
       }
     } else {
       const apl = new Float64Array(12), apr = new Float64Array(12), span = (fmax - fmin) * depth;

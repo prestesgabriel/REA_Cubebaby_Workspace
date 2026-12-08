@@ -19,7 +19,7 @@ O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido
 
 **O que ele faz:**
 - **Cube Baby Plus 2.0 (cadeia livre + estéreo/mono):** autodetectado ao conectar; reorganiza blocos (`◀`/`▶` ou arrastar) com divisão minimax entre os 2 núcleos (`N0`/`N1`) e alerta `#stereoWarn` antes de blocos mono; alterna **Estéreo / Mono** em Mod, Delay (Ping-Pong) e Reverb + chave global `Saída: Estéreo/Mono`.
-- **Controles completos de timbre e efeitos:** Amp com **Gain**, **EQ 3 Bandas (±12 dB)** ou **Tone de fábrica (16 pos.)** e **Master**; 6 modulações (Flanger, Tremolo/Auto-Pan, Phaser, Auto-Wah, Filtro Varrido, Chorus); 3 delays (Digital, Analog, Tape) em ms ou **BPM + Figura + Tap Tempo**; 5 reverbs (**Room, Hall, Plate, Spring, Cloud**) com Decay, Mix, Tone e Modulação.
+- **Controles completos de timbre e efeitos:** Amp com **Gain**, **EQ 3 Bandas (±12 dB)** ou **Tone de fábrica (16 pos.)** e **Master**; 7 modulações (Flanger, Tremolo/Auto-Pan, Phaser, Auto-Wah, Filtro Varrido, Chorus, Dimension); 3 delays (Digital, Analog, Tape) em ms ou **BPM + Figura + Tap Tempo**; 5 reverbs (**Room, Hall, Plate, Spring, Cloud**) com Decay, Mix, Tone e Modulação.
 - **Audição estéreo offline e banco JSON:** modal *Ouvir Estéreo…* (Web Audio 48 kHz com riff interno ou WAV) e exportar/importar banco `.json`.
 - **Firmware do pedal e recuperação:** backup completo da flash (512 KB pelo modo C), gravação de patch do firmware novo e restauração de fábrica (toda gravação lê 2x antes, guarda cópia e relê 2x depois).
 

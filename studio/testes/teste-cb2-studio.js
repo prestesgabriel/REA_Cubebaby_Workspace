@@ -140,9 +140,9 @@ function testarSimuladorV2() {
   const resCtx = up ? { up } : {};
   const mk = (ov) => ({ ...P.cb2DefaultPreset(0), ativos: 0, ordem: [0, 1, 2, 3, 4], ...ov });
 
-  // 6 tipos de modulação: mono L==R, estéreo L!=R
+  // 7 tipos de modulação (6 + Dimension): mono L==R, estéreo L!=R
   let modsOk = true;
-  for (let t = 0; t < 6; t++) {
+  for (let t = 0; t < 7; t++) {
     const mMono = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: t, modFlags: 0, modRate: 60, modDepth: 80, modMix: 75 }), resCtx);
     const mSt = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: t, modFlags: 1, modRate: 60, modDepth: 80, modMix: 75 }), resCtx);
     if (maxDiff(mMono.L, mMono.R) > 1e-6 || maxDiff(mSt.L, mSt.R) < 1e-3 || rms(mSt.L) < 1e-3) {
@@ -150,7 +150,21 @@ function testarSimuladorV2() {
       console.log('  detalhe mod', t, maxDiff(mMono.L, mMono.R), maxDiff(mSt.L, mSt.R));
     }
   }
-  ok(modsOk, 'simulador-v2: todos os 6 tipos de modulação geram Mono (L=R) e Estéreo (L!=R)');
+  ok(modsOk, 'simulador-v2: todos os 7 tipos de modulação (inclui Dimension) geram Mono (L=R) e Estéreo (L!=R)');
+
+  // Dimension: 4 modos fixos (largura estéreo cresce do modo 1 ao 4), mix 0 = seco, codec guarda o tipo 6
+  {
+    const larg = [0, 1, 2, 3].map((m) => {
+      const r = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: 6, modFlags: 1 | (m << 4), modMix: 60 }), resCtx);
+      return maxDiff(r.L, r.R);
+    });
+    ok(larg.every((v) => v > 1e-3) && larg[3] > larg[0], 'simulador-v2: Dimension estéreo separa L/R e o modo 4 é mais largo que o modo 1 (' + larg.map((v) => v.toFixed(3)).join(' / ') + ')');
+    const seco = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: 6, modFlags: 1, modMix: 0 }), resCtx);
+    const nada = SimV2.processar(riff, mk({ ativos: 0 }), resCtx);
+    ok(maxDiff(seco.L, nada.L) < 1e-9 && maxDiff(seco.R, nada.R) < 1e-9, 'simulador-v2: Dimension com Mix 0 devolve o sinal seco');
+    const dec = P.decodeCb2Preset(P.encodeCb2Preset({ ...P.cb2DefaultPreset(0), modTipo: 6, modFlags: 0x31 }));
+    ok(dec.modTipo === 6 && dec.modFlags === 0x31 && P.CB2_MOD_TIPOS[6] === 'Dimension', 'codec 64 B guarda modTipo 6 (Dimension) e o modo em modFlags');
+  }
 
   // 3 tipos de delay: Digital/Analog/Tape, Mono e Ping-Pong
   const imp = SimV2.gerarImpulso(Math.round(48000 * 0.45));

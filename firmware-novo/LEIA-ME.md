@@ -13,7 +13,7 @@ firmware-novo/
     comum/       math_cb2.{h,c} e filtros RBJ em float32 (sem libm/double)
     amp/         amp_orig.{h,c}: 9 amps originais, Gain, EQ3 / Tone fábrica, Master
     ir/          ir_orig.{h,c}: convolução 512 taps mono
-    modulacao/   mod_orig.{h,c}: 6 tipos (Flanger, Tremolo/Pan, Phaser, Auto-Wah, Sweep, Chorus)
+    modulacao/   mod_orig.{h,c}: 7 tipos (Flanger, Tremolo/Pan, Phaser, Auto-Wah, Sweep, Chorus, Dimension)
     delay/       delay_orig.{h,c}: Digital, Analog, Tape (Mono / Ping-Pong, ms ou BPM)
     reverb/      reverb_orig.{h,c}: Room, Hall, Plate, Spring, Cloud + modulação na cauda
     saida/       saida_cb2.{h,c}: volume do preset e ganho MV01 sem clique

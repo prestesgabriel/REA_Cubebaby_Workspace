@@ -50,7 +50,8 @@ enum {
     CB2_MOD_AUTOWAH = 3,
     CB2_MOD_SWEEP   = 4,
     CB2_MOD_CHORUS  = 5,
-    CB2_MOD_N       = 6
+    CB2_MOD_DIMENSION = 6,   /* estilo Dimension C/D: 4 modos fixos (botoes 1..4), saida sempre cruzada L/R */
+    CB2_MOD_N       = 7
 };
 
 enum {
@@ -112,8 +113,8 @@ typedef struct {
     uint8_t  amp_knob_map; /* 0=Bass, 1=Mid, 2=Treble, 3=Master */
     uint8_t  cab_slot;     /* 0=off, 1..8=IR slot */
     /* 16..27 */
-    uint8_t  mod_tipo;     /* 0..5 */
-    uint8_t  mod_flags;    /* bit0=Estereo, bits1..2=LFO(0..2), bits4..5=Phaser stages-1(0..2) */
+    uint8_t  mod_tipo;     /* 0..6 (6 = Dimension) */
+    uint8_t  mod_flags;    /* bit0=Estereo, bits1..2=LFO(0..2), bits4..5=Phaser stages-1(0..2) ou Dimension modo-1(0..3) */
     uint8_t  mod_rate;     /* 0..100 */
     uint8_t  mod_depth;    /* 0..100 */
     uint8_t  mod_mix;      /* 0..100 */

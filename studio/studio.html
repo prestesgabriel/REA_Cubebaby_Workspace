@@ -1153,6 +1153,24 @@ const LFO_SVG = {
 const fmtLfoForma = (v) => v <= 3 ? 'Seno' : (v >= 47 && v <= 53) ? 'Triângulo' : v >= 97 ? 'Serra' : (v < 50 ? `Seno→Tri ${v * 2}%` : `Tri→Serra ${(v - 50) * 2}%`);
 function painelModCb2(cb2) {
   const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
+  if (cb2.modTipo === 6) {
+    // Dimension: sem Rate/Depth/Feedback; os 4 botões fixam taxa e profundidade (1 = sutil, 4 = máximo)
+    const modo = (cb2.modFlags >> 4) & 3;
+    const botoes = [0, 1, 2, 3].map((k) => el('button', {
+      type: 'button', class: 'cb2-fig-btn', 'data-modo': k + 1, title: `Modo ${k + 1}`,
+      'aria-pressed': String(modo === k),
+      onclick: () => setCb2Param('modFlags', (cb2.modFlags & ~0x30) | (k << 4), { redrawEditor: true })
+    }, String(k + 1)));
+    return [
+      el('div', { class: 'cb2-row' },
+        el('div', { class: 'dd' }, el('span', {}, 'Modo (botões 1 a 4)'), el('div', { class: 'cb2-fig-bar', role: 'group', 'aria-label': 'Modo Dimension' }, ...botoes))),
+      el('div', { class: 'knobs' }, grupo('Nível', knob({ label: 'Mix', min: 0, max: 100, value: cb2.modMix, def: 60, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modMix', v) }))),
+      el('div', { class: 'cb2-row' },
+        dropdown('Knob MOD no pedal', [[null, P.CB2_KNOB_MAPS.mod.map((t, k) => [k, t, k + 1])]], cb2.modKnobMap,
+          (v) => setCb2Param('modKnobMap', Number(v)), { key: 'cb2-mod-knob', redesenhar: false })),
+      el('p', { class: 'cap' }, `Dimension (${cb2.modFlags & 1 ? 'Estéreo L/R' : 'Mono'}): estilo Dimension C/D, 4 modos fixos (1 = sutil, 4 = mais largo). Rate, Depth e Feedback não se aplicam. Soa melhor em Estéreo.`)
+    ];
+  }
   const kRate = knob({ label: 'Rate', min: 0, max: 100, value: cb2.modRate, def: 35, fmt: (v) => (0.05 + v * 0.08).toFixed(2) + ' Hz', onChange: (v) => setCb2Param('modRate', v) });
   const kDepth = knob({ label: 'Depth', min: 0, max: 100, value: cb2.modDepth, def: 50, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modDepth', v) });
   const kMix = knob({ label: 'Mix', min: 0, max: 100, value: cb2.modMix, def: 60, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modMix', v) });

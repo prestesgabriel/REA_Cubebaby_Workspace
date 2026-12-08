@@ -1,4 +1,5 @@
 #include "mod_orig.h"
+#include "../../sistema/base/cb2_proto.h"
 
 #ifdef HOST_TEST
 #define MOD_LINHA_PTR(e) ((e)->linha)
@@ -131,7 +132,7 @@ void cb2_mod_processar(
     if (!ativo) return;
 
     uint8_t st_out = (flags & 1u) ? 1u : 0u;
-    if (tipo >= 6u) tipo = 5u;
+    if (tipo >= CB2_MOD_N) tipo = CB2_MOD_CHORUS;
 
     if (e->tipo_atual != tipo || e->ester_atual != st_out) {
         cb2_mod_iniciar(e);
@@ -300,7 +301,7 @@ void cb2_mod_processar(
             pg = pf; b1L0 = b1L1; b1R0 = b1R1;
         }
         ph = pg;
-    } else {
+    } else if (tipo == CB2_MOD_AUTOWAH || tipo == CB2_MOD_SWEEP) {
         /* AUTO-WAH (tipo 3) e FILTRO VARRIDO RESSONANTE (tipo 4): passa-banda varrido pelo LFO.
          * b0/c3/c4 calculados a cada MOD_GRUPO amostras e interpolados entre elas. */
         float span = (fmax - fmin) * depth;
@@ -351,6 +352,49 @@ void cb2_mod_processar(
             pg = pf; cL0 = cL1; cR0 = cR1;
         }
         ph = pg;
+    } else {
+        /* DIMENSION (estilo Dimension C/D): duas linhas de atraso curtas (~5,5 ms) moduladas em
+         * oposicao de fase e lentas, SEM controle de rate/depth: os 4 modos (botoes 1..4) fixam
+         * taxa e profundidade. Cada linha volta ao proprio canal com sinal + e vai ao canal oposto
+         * com sinal INVERTIDO e passa-altas (para o grave nao cancelar). Mix = quanto do molhado
+         * entra (o seco passa direto). Mono: media de L e R. Valores dos modos = SUPOSICAO
+         * (ajustar de ouvido). Linhas: 2 x 450 amostras no mesmo pool do Chorus. */
+        static const float DIM_TAXA[4]  = { 0.35f, 0.45f, 0.55f, 0.70f };   /* Hz */
+        static const float DIM_SWING[4] = { 10.0f, 19.0f, 34.0f, 53.0f };   /* amostras (~0,2 a 1,1 ms) */
+        const int tam = 450;
+        const float centro = 264.0f;            /* ~5,5 ms */
+        const float hp_a = 0.9683f;             /* passa-altas de 1 polo, ~250 Hz a 48 kHz */
+        int modo = (int)((flags >> 4) & 3u);
+        float passo_d = DIM_TAXA[modo] * (1.0f / 48000.0f);
+        float swing_d = DIM_SWING[modo];
+        float *linA = lin, *linB = lin + tam;
+        int pos = (int)MOD_POS(e);
+        if (pos >= tam) pos = 0;
+        float hAx = apl[0], hAy = apl[1], hBx = apl[2], hBy = apl[3];
+        for (int i = 0; i < n; i++) {
+            ph += passo_d; if (ph >= 1.0f) ph -= 1.0f;
+            float l1 = lfo_forma(lfo_f, ph);
+            float l2 = lfo_oposto(lfo_f, l1, ph);
+            float xl = bufL[i];
+            float xr = st_in ? bufR[i] : xl;
+            float vA = ler_anel(linA, pos, tam, centro + (l1 * 2.0f - 1.0f) * swing_d);
+            float vB = ler_anel(linB, pos, tam, centro + (l2 * 2.0f - 1.0f) * swing_d);
+            linA[pos] = xl; linB[pos] = xr;
+            float hA = hp_a * (hAy + vA - hAx); hAx = vA; hAy = hA;
+            float hB = hp_a * (hBy + vB - hBx); hBx = vB; hBy = hB;
+            float oL = xl + mix * (vA - 0.5f * hB);
+            float oR = xr + mix * (vB - 0.5f * hA);
+            if (st_out) {
+                bufL[i] = oL; bufR[i] = oR;
+            } else {
+                float om = (oL + oR) * 0.5f;
+                bufL[i] = om;
+                if (st_in) bufR[i] = om;
+            }
+            if (++pos >= tam) pos = 0;
+        }
+        apl[0] = hAx; apl[1] = hAy; apl[2] = hBx; apl[3] = hBy;
+        MOD_POS(e) = (int16_t)pos;
     }
     e->fase = ph;
 }
