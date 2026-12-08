@@ -272,6 +272,19 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .prev-box{display:grid;gap:12px;margin:10px 0 14px}.prev-meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .prev-m{background:var(--well);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px}
 .prev-m i{display:block;height:6px;margin-top:5px;background:var(--panel);border-radius:3px;overflow:hidden}.prev-m b{display:block;height:100%;width:0%;background:var(--ok);transition:width .08s linear}
+.telemetry{display:flex;align-items:center;gap:14px;padding:4px 10px;background:var(--well);border:1px solid var(--line);border-radius:8px}
+.vu-group,.dsp-group{display:grid;gap:3px}
+.vu-row,.dsp-row{display:grid;align-items:center;gap:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:var(--mute)}
+.vu-row{grid-template-columns:14px 74px 7px}.dsp-row{grid-template-columns:16px 56px 28px}
+.vu-track{position:relative;height:6px;border-radius:3px;overflow:hidden;background:linear-gradient(90deg,oklch(68% .19 145) 0%,oklch(68% .19 145) 70%,oklch(82% .17 88) 70%,oklch(82% .17 88) 92%,oklch(62% .22 25) 92%,oklch(62% .22 25) 100%)}
+.vu-mask{position:absolute;top:0;right:0;bottom:0;width:100%;background:var(--panel);transition:width .06s linear}
+.vu-clip{display:block;width:7px;height:7px;border-radius:50%;background:var(--panel);border:1px solid var(--edge)}
+.vu-clip.on{background:oklch(62% .24 25);border-color:oklch(75% .22 25);box-shadow:0 0 6px oklch(62% .24 25)}
+.dsp-track{height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
+.dsp-fill{height:100%;width:0%;background:oklch(68% .19 145);transition:width .18s ease,background .18s ease}
+.dsp-fill.warn{background:oklch(82% .17 88)}.dsp-fill.hot{background:oklch(62% .22 25)}
+.dsp-row em{font-style:normal;text-align:right;color:var(--ink)}
+@media (max-width:720px){.telemetry{width:100%;justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -304,6 +317,17 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
     <div class="modes" id="modeSel" role="radiogroup" aria-label="Modo do pedal"></div>
     <div class="presets" id="presetSel" role="radiogroup" aria-label="Preset"></div>
     <input id="presetName" aria-label="Nome do preset" maxlength="28">
+    <div class="telemetry" id="telemetry" aria-label="Níveis de áudio e carga DSP">
+      <div class="vu-group" id="vuMeters" title="Níveis ao vivo: entrada (IN) e saída estéreo (L/R). Verde = normal, amarelo = -6 dB, vermelho = clip.">
+        <div class="vu-row"><span>IN</span><div class="vu-track"><div class="vu-mask" id="vuIn"></div></div><i class="vu-clip" id="clipIn"></i></div>
+        <div class="vu-row"><span>L</span><div class="vu-track"><div class="vu-mask" id="vuL"></div></div><i class="vu-clip" id="clipL"></i></div>
+        <div class="vu-row"><span>R</span><div class="vu-track"><div class="vu-mask" id="vuR"></div></div><i class="vu-clip" id="clipR"></i></div>
+      </div>
+      <div class="dsp-group" id="dspMeter" title="Carga estimada de DSP (N0 / N1) · Flash: 30% · RAM DSP: 1,9 KB">
+        <div class="dsp-row"><span>N0</span><div class="dsp-track"><div class="dsp-fill" id="dspN0"></div></div><em id="dspN0Txt">0%</em></div>
+        <div class="dsp-row"><span>N1</span><div class="dsp-track"><div class="dsp-fill" id="dspN1"></div></div><em id="dspN1Txt">0%</em></div>
+      </div>
+    </div>
     <div class="master"><div id="presetKnob"></div><div id="masterKnob" class="mestre" title="Volume geral = knob de volume físico do pedal (vale para todos os amps). Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal."></div></div>
   </div>
 </header>
@@ -509,6 +533,78 @@ function aplicarEstado(e, primeira) {
 }
 let ultimoCab = 0, ultimaEdicaoCb2 = 0;
 let pollT = null, pollRodando = false, pollFalhas = 0;
+let meterT = null, meterRodando = false, prevPlaying = false;
+const clipHold = { in: 0, l: 0, r: 0 };
+const pkToPct = (pk) => {
+  if (!(pk > 1e-4)) return 0;
+  const db = 20 * Math.log10(Math.min(1, pk));
+  return Math.max(0, Math.min(100, Math.round(((db + 48) / 48) * 100)));
+};
+function atualizarVu(m = {}) {
+  const agora = Date.now();
+  const setCanal = (barId, clipId, chave, pk, clip) => {
+    const pct = pkToPct(pk || 0);
+    const bar = $('#' + barId), led = $('#' + clipId);
+    if (bar) bar.style.width = (100 - pct) + '%';
+    if (clip) clipHold[chave] = agora + 900;
+    if (led) led.classList.toggle('on', agora < clipHold[chave]);
+  };
+  setCanal('vuIn', 'clipIn', 'in', m.inPeak, m.inClip);
+  setCanal('vuL', 'clipL', 'l', m.outL, m.outLClip);
+  setCanal('vuR', 'clipR', 'r', m.outR, m.outRClip);
+}
+function atualizarDspMeter() {
+  const real = Boolean(state.cb2Ativo && conectado() && state.cb2Header);
+  let p0 = 0, p1 = 0;
+  if (real) {
+    p0 = Math.min(100, Math.round((state.cb2Header.cpuN0Us / 2667) * 100));
+    p1 = Math.min(100, Math.round((state.cb2Header.cpuN1Us / 2667) * 100));
+  } else {
+    const sp = P.cb2MinimaxSplit(curCb2());
+    p0 = Math.min(100, sp.n0Peso);
+    p1 = Math.min(100, sp.n1Peso);
+  }
+  const setDsp = (fillId, txtId, pct) => {
+    const f = $('#' + fillId), t = $('#' + txtId);
+    if (f) {
+      f.style.width = pct + '%';
+      f.classList.toggle('warn', pct >= 65 && pct <= 85);
+      f.classList.toggle('hot', pct > 85);
+    }
+    if (t) t.textContent = pct + '%';
+  };
+  setDsp('dspN0', 'dspN0Txt', p0);
+  setDsp('dspN1', 'dspN1Txt', p1);
+  const box = $('#dspMeter');
+  if (box) {
+    box.title = real
+      ? `DSP real: N0 ${state.cb2Header.cpuN0Us} µs (${p0}%) · N1 ${state.cb2Header.cpuN1Us} µs (${p1}%) / 2667 µs · Flash: 30% · RAM DSP: 1,9 KB`
+      : `DSP estimado offline: N0 ${p0}% · N1 ${p1}% (conecte o Plus 2.0 para µs reais) · Flash: 30% · RAM DSP: 1,9 KB`;
+  }
+}
+function iniciarMeter() {
+  clearInterval(meterT);
+  meterT = setInterval(() => {
+    if (!conectado() || !state.cb2Ativo || working || vivoRodando || pollRodando || meterRodando || prevPlaying) return;
+    meterRodando = true;
+    const off = (P.CB2_CTRL.meter - P.ESTADO.base) >>> 0;
+    const prevQ = quieto; quieto = true;
+    xfer(P.cb2ReadMeterRequest(), (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 400)
+      .then((m) => {
+        const dec = P.decodeCb2Meter(m.content.slice(8, 8 + P.CB2_CTRL.meterLen));
+        if (dec) {
+          if (state.cb2Header) {
+            state.cb2Header.cpuN0Us = dec.cpuN0Us;
+            state.cb2Header.cpuN1Us = dec.cpuN1Us;
+          }
+          atualizarVu(dec);
+          atualizarDspMeter();
+        }
+      })
+      .catch(() => {})
+      .finally(() => { quieto = prevQ; meterRodando = false; });
+  }, 100);
+}
 async function lerCb2Header() {
   const off = (P.CB2_CTRL.base - P.ESTADO.base) >>> 0;
   const m = await xfer(P.cb2ReadHeaderRequest(), (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 1500);
@@ -569,10 +665,11 @@ async function conectar() {
     showConn(); aplicarEstado(e2, true);
     if (e2.masterCtrl?.suportado && e2.masterCtrl.versao >= P.CB2_CTRL.versao) await lerCb2Estado(false);
     iniciarPoll();
+    if (state.cb2Ativo) iniciarMeter();
     toast(state.cb2Ativo ? 'Conectado ao Cube Baby Plus 2.0 (cadeia livre e estéreo/mono ativos).' : (e2.modo === 0 ? 'Conectado. Pedal em LIVE: gire os knobs aqui e o som muda na hora.' : e2.modo === 1 ? `Conectado. Pedal no preset ${'ABC'[e2.preset]}: o Studio mostra os parâmetros. Para editar, ponha o pedal em LIVE.` : 'Conectado. O pedal está no afinador ou em outro modo.'));
   } catch (e) { midiIn = midiOut = null; showConn(); throw e; }
 }
-function desconectar() { clearInterval(pollT); if (midiIn) midiIn.onmidimessage = null; midiIn = midiOut = null; state.pedal = null; state.masterCtrl = null; state.cb2Ativo = false; state.cb2Header = null; ultimaEdicaoMaster = 0; ultimaEdicaoCb2 = 0; masterEmArraste = false; avisouMasterFisicoMudo = false; vivoFila.delete('master'); vivoFila.delete('cb2Live'); vivoFila.delete('cb2Banco'); vivoFila.delete('cb2Global'); if (isPedal()) state.mode = 'preset'; showConn(); render(); }
+function desconectar() { clearInterval(pollT); clearInterval(meterT); if (midiIn) midiIn.onmidimessage = null; midiIn = midiOut = null; state.pedal = null; state.masterCtrl = null; state.cb2Ativo = false; state.cb2Header = null; ultimaEdicaoMaster = 0; ultimaEdicaoCb2 = 0; masterEmArraste = false; avisouMasterFisicoMudo = false; vivoFila.delete('master'); vivoFila.delete('cb2Live'); vivoFila.delete('cb2Banco'); vivoFila.delete('cb2Global'); if (isPedal()) state.mode = 'preset'; clipHold.in = clipHold.l = clipHold.r = 0; atualizarVu(); showConn(); render(); }
 let fundo = null;
 async function lerFundo(addr, len) { const out = []; for (let o = 0; o < len; o += P.MAP.readChunk) { if (!conectado()) throw new Error('desconectado'); const n = Math.min(P.MAP.readChunk, len - o); out.push(...await run(() => ler(0, addr + o, n))); } return out; }
 async function lerFundo2x(addr, len, nome) { for (let t = 0; t < 3; t++) { const a = await lerFundo(addr, len), b = await lerFundo(addr, len); if (igual(a, b)) return a; } throw new Error(nome + ': as 2 leituras diferem'); }
@@ -952,6 +1049,7 @@ function drawChain() {
     if (av.aviso) swWarn.textContent = `Aviso: ${av.blocos.join(' e ')} em Estéreo antes do ${av.destinoMono} será somado para mono (L+R)/2 ao entrar no ${av.destinoMono}.`;
   }
   const sw = $('#editor .power-box'); if (sw) paintPower(sw); if (f) c.querySelector(`[data-k="${f}"]`)?.focus({ preventScroll: true });
+  atualizarDspMeter();
   const feet = $('#feet'); feet.hidden = !isPedal(); feet.replaceChildren('Footswitches no LIVE');
   for (const [k, l] of [['irSection', 'A: IR / Reverb'], ['delaySection', 'B: Delay / Mod'], ['toneSection', 'C: Tone / Amp']])
     feet.append(el('button', { class: 'foot', 'aria-pressed': String(p[k] === 1), onclick: () => { setP(k, p[k] ? 0 : 1); render(); } }, el('i'), l));
@@ -1687,8 +1785,14 @@ if (btnImportJson) btnImportJson.onclick = async () => {
 /* ---------- Audição estéreo offline (Web Audio 48 kHz + simulador-v2.js) ---------- */
 const btnPreview = $('#btnPreview'), previewDlg = $('#previewDlg');
 if (btnPreview && previewDlg) {
-  const prev = { ctx: null, src: null, wav: null, nome: 'Riff interno', dry: false };
-  const prevStop = () => { try { prev.src?.stop(); } catch (e) {} prev.src = null; };
+  const prev = { ctx: null, src: null, wav: null, nome: 'Riff interno', dry: false, raf: 0 };
+  const prevStop = () => {
+    if (prev.raf) { cancelAnimationFrame(prev.raf); prev.raf = 0; }
+    prevPlaying = false;
+    try { prev.src?.stop(); } catch (e) {}
+    prev.src = null;
+    atualizarVu();
+  };
   const updPrevInfo = (res) => {
     const pL = res ? Math.min(100, Math.round(res.peakL * 100)) : 0;
     const pR = res ? Math.min(100, Math.round(res.peakR * 100)) : 0;
@@ -1738,8 +1842,28 @@ if (btnPreview && previewDlg) {
       buf.copyToChannel(res.L, 0);
       buf.copyToChannel(res.R, 1);
       const src = prev.ctx.createBufferSource();
-      src.buffer = buf; src.connect(prev.ctx.destination); src.start();
+      src.buffer = buf; src.connect(prev.ctx.destination);
+      const t0 = prev.ctx.currentTime;
+      prevPlaying = true;
+      src.onended = () => { if (prev.src === src) prevStop(); };
+      src.start();
       prev.src = src;
+      const anim = () => {
+        if (!prevPlaying || prev.src !== src) return;
+        const idx = Math.floor((prev.ctx.currentTime - t0) * 48000);
+        if (idx >= res.L.length) { prevStop(); return; }
+        const fim = Math.min(res.L.length, idx + 1024);
+        let pIn = 0, pL = 0, pR = 0;
+        for (let i = Math.max(0, idx); i < fim; i++) {
+          const ai = Math.abs(entrada[i] || 0), al = Math.abs(res.L[i]), ar = Math.abs(res.R[i]);
+          if (ai > pIn) pIn = ai; if (al > pL) pL = al; if (ar > pR) pR = ar;
+        }
+        atualizarVu({ inPeak: pIn, outL: pL, outR: pR, inClip: pIn >= 0.98, outLClip: pL >= 0.98, outRClip: pR >= 0.98 });
+        if ($('#prevBarL')) $('#prevBarL').style.width = Math.min(100, Math.round(pL * 100)) + '%';
+        if ($('#prevBarR')) $('#prevBarR').style.width = Math.min(100, Math.round(pR * 100)) + '%';
+        prev.raf = requestAnimationFrame(anim);
+      };
+      if (typeof requestAnimationFrame === 'function') prev.raf = requestAnimationFrame(anim);
     } catch (e) { fail(e); }
   };
 }
@@ -1795,7 +1919,7 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
 render(); showConn();
 window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
   /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
-  get ocupado() { return working || !!fundo; }, cur, curCb2, setP, setCb2Param, moverBloco, reordenarBloco, toggleCb2Bloco, toggleSaidaMono, tapTempo, exportarBancoJson, importarBancoJson, lerCb2Estado, salvarBancoCb2, enviarVivo, desconectar, desenharMaster };
+  get ocupado() { return working || !!fundo; }, cur, curCb2, setP, setCb2Param, moverBloco, reordenarBloco, toggleCb2Bloco, toggleSaidaMono, tapTempo, exportarBancoJson, importarBancoJson, lerCb2Estado, salvarBancoCb2, enviarVivo, desconectar, desenharMaster, atualizarVu, atualizarDspMeter };
 })();
 </script>
 </body>

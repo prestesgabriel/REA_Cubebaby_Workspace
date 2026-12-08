@@ -315,6 +315,7 @@
     magic: 0x32504243, versao: 0x00020000,
     globalFlags: 0x80be08, corte: 0x80be09, cmdOp: 0x80be0a, cmdArg: 0x80be0b,
     live: 0x80be20, banco: 0x80be60, presetTam: 64,
+    meter: 0x80bf30, meterLen: 8,
   };
   const CB2_BLK = {
     AMP: 0, IR: 1, MOD: 2, DLY: 3, REV: 4, N: 5,
@@ -582,6 +583,21 @@
     return frame(0x22, [4, ...le32((addr - ESTADO.base) >>> 0), n & 0xff, 0, 0, ...bytes]);
   }
   function cb2ReadHeaderRequest() { return cb2RamReadLocked(CB2_CTRL.base, CB2_CTRL.headerLen); }
+  function cb2ReadMeterRequest() { return readRequest(4, (CB2_CTRL.meter - ESTADO.base) >>> 0, CB2_CTRL.meterLen); }
+  function decodeCb2Meter(bytes) {
+    if (!bytes || bytes.length < CB2_CTRL.meterLen) return null;
+    return {
+      inPeak: bytes[0] / 255,
+      outL: bytes[1] / 255,
+      outR: bytes[2] / 255,
+      inClip: bytes[0] >= 250,
+      outLClip: bytes[1] >= 250,
+      outRClip: bytes[2] >= 250,
+      corte: bytes[3] & 0xff,
+      cpuN0Us: (bytes[4] | (bytes[5] << 8)) >>> 0,
+      cpuN1Us: (bytes[6] | (bytes[7] << 8)) >>> 0,
+    };
+  }
   function cb2ReadLiveRequest() { return cb2RamReadLocked(CB2_CTRL.live, CB2_CTRL.presetTam); }
   function cb2ReadBancoRequest(slot) {
     if (!(Number.isInteger(slot) && slot >= 0 && slot <= 2)) throw new Error('slot CB2 invalido');
@@ -614,7 +630,7 @@
     IR_RAM, irRamWriteRequest, irRamReadRequest, FX, fxRamWriteRequest, fxRamReadRequest, fxPara,
     CB2_CTRL, CB2_BLK, CB2_MOD_TIPOS, CB2_LFO_FORMAS, CB2_DLY_TIPOS, CB2_DLY_FIGS, CB2_REV_TIPOS, CB2_KNOB_MAPS,
     cb2SanitizeOrder, cb2DefaultPreset, encodeCb2Preset, decodeCb2Preset, cb2DelayEffectiveMs, cb2MinimaxSplit, cb2HasStereoBeforeMono,
-    decodeCb2Header, cb2ReadHeaderRequest, cb2ReadLiveRequest, cb2ReadBancoRequest, cb2WriteLiveRequest, cb2WriteBancoRequest,
+    decodeCb2Header, cb2ReadHeaderRequest, cb2ReadMeterRequest, decodeCb2Meter, cb2ReadLiveRequest, cb2ReadBancoRequest, cb2WriteLiveRequest, cb2WriteBancoRequest,
     cb2WriteGlobalRequest, cb2SendCmdRequest };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CubeProto = api;
 })(typeof self !== 'undefined' ? self : this);

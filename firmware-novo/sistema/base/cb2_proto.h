@@ -18,8 +18,21 @@
 #define CB2_FLASH_REGS      16u
 #define CB2_FLASH_REG_TAM   256u         /* 16 * 256 = 4096 B */
 
+#define CB2_METER_ADDR      0x0080BF30u  /* 8 B telemetria ao vivo (0x80BF30..0x80BF37) */
 #define CB2_MASTER_ADDR     0x0080BF40u  /* MV01 compatível com masterRamReadRequest */
 #define CB2_MASTER_MAGIC    0x4D563031u
+
+typedef struct {
+    uint8_t  in_peak;      /* +0: pico entrada IN 0..255 (255 = 0 dBFS, >=250 = clip) */
+    uint8_t  out_l_peak;   /* +1: pico saida L 0..255 */
+    uint8_t  out_r_peak;   /* +2: pico saida R 0..255 */
+    uint8_t  corte;        /* +3: corte minimax ativo (0..5) */
+    uint16_t cpu_n0_us;    /* +4: microssegundos/bloco 128 no Nucleo 0 */
+    uint16_t cpu_n1_us;    /* +6: microssegundos/bloco 128 no Nucleo 1 */
+} cb2_meter_t;
+
+_Static_assert(sizeof(cb2_meter_t) == 8u, "cb2_meter_t deve ter 8 bytes");
+_Static_assert(CB2_METER_ADDR + sizeof(cb2_meter_t) <= CB2_MASTER_ADDR, "cb2_meter_t deve terminar antes de 0x80BF40");
 
 enum {
     CB2_BLK_AMP = 0,

@@ -88,6 +88,12 @@ function testarProtocolo() {
   const b2Req = P.parse(P.cb2ReadBancoRequest(2));
   ok(b2Req && b2Req.type === 0x23 && le32(b2Req.content, 1) === ((P.CB2_CTRL.banco + 128 - P.ESTADO.base) >>> 0),
     'cb2ReadBancoRequest(2): mem 4 em 0x80BEE0');
+  const mReq = P.parse(P.cb2ReadMeterRequest());
+  const decMeter = P.decodeCb2Meter([252, 128, 64, 2, 0x90, 0x01, 0x2c, 0x01]);
+  ok(mReq && mReq.type === 0x23 && le32(mReq.content, 1) === ((P.CB2_CTRL.meter - P.ESTADO.base) >>> 0) &&
+     decMeter.inClip && !decMeter.outLClip && !decMeter.outRClip && decMeter.corte === 2 &&
+     decMeter.cpuN0Us === 400 && decMeter.cpuN1Us === 300,
+    'cb2ReadMeterRequest / decodeCb2Meter: le 0x80BF30 (8 B) com clip e CPU us');
 
   for (const [desc, fn] of [
     ['cb2ReadBancoRequest(3)', () => P.cb2ReadBancoRequest(3)],
@@ -313,6 +319,9 @@ function criarShimDom() {
     ['previewDlg', 'dialog'], ['prevPlay', 'button'], ['prevDry', 'button'], ['prevWavInput', 'input'],
     ['prevSrcTxt', 'span'], ['prevInfo', 'p'], ['prevValL', 'span'], ['prevBarL', 'b'],
     ['prevValR', 'span'], ['prevBarR', 'b'], ['prevFechar', 'button'],
+    ['telemetry', 'div'], ['vuMeters', 'div'], ['vuIn', 'div'], ['vuL', 'div'], ['vuR', 'div'],
+    ['clipIn', 'i'], ['clipL', 'i'], ['clipR', 'i'], ['dspMeter', 'div'],
+    ['dspN0', 'div'], ['dspN0Txt', 'em'], ['dspN1', 'div'], ['dspN1Txt', 'em'],
   ]) ensureId(id, tag, cls);
   const cfg = new FakeEl('div'); cfg.className = 'cfg'; root.append(cfg);
   const document = {
@@ -490,6 +499,13 @@ async function testarStudioUiEPedalCb2() {
   for (let i = 0; i < 80 && (!st.conectado() || st.ocupado || !st.state.cb2Ativo); i++) await new Promise((r) => setTimeout(r, 15));
   ok(st.conectado() && st.state.cb2Ativo && st.state.cb2Header.suportado && st.state.cb2Header.cpuN0Us === 410,
     'CB2 conectado: detecta versao >= 0x00020000, ativa state.cb2Ativo e carrega CPU');
+
+  // Telemetria VU + DSP
+  st.atualizarVu({ inPeak: 1.0, outL: 0.5, outR: 0.0, inClip: true, outLClip: false, outRClip: false });
+  st.atualizarDspMeter();
+  ok(byId.get('vuIn').style.width === '0%' && byId.get('clipIn').classList.contains('on') &&
+     !byId.get('clipL').classList.contains('on') && byId.get('dspN0Txt').textContent === '15%',
+    'UI telemetria: atualizarVu (clip IN) e atualizarDspMeter (N0 410us = 15%) atualizam barras');
 
   writes.length = 0;
   st.setCb2Param('revMix', 77);

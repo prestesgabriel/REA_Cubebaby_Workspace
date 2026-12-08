@@ -61,6 +61,13 @@ static inline cb2_dsp_est_t *dsp_est(void)
     return (cb2_dsp_est_t *)CB2_DSP_EST_ADDR;
 }
 
+static inline uint8_t meter_atualizar(uint8_t ant, float pk)
+{
+    uint8_t v = (uint8_t)cb2_clampf(pk * 255.0f + 0.5f, 0.0f, 255.0f);
+    uint8_t dec = (ant > 2u) ? (uint8_t)(ant - 2u) : 0u;
+    return (v >= dec) ? v : dec;
+}
+
 static uint32_t calc_hash(const cb2_preset_t *p, uint8_t corte)
 {
     uint32_t h = corte;
@@ -106,8 +113,11 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 
     float *fL = (float *)ibuf;
     float *fR = (float *)rbuf;
+    float pk_in = 0.0f;
     for (int i = 0; i < 128; i++) {
         float x = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
+        float ax = cb2_fabsf(x);
+        if (ax > pk_in) pk_in = ax;
         wr_f32(ibuf, i, x);
         wr_f32(rbuf, i, x);
     }
@@ -127,6 +137,12 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     }
 
     ctrl->cpu_n0_us = (uint16_t)(tempo_us() - t0);
+    {
+        volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
+        mt->in_peak = meter_atualizar(mt->in_peak, pk_in);
+        mt->corte = corte;
+        mt->cpu_n0_us = ctrl->cpu_n0_us;
+    }
     return n;
 }
 
@@ -182,13 +198,23 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 
     mc->atual_q16 = (uint32_t)(est->saida.master_cur * 65536.0f + 0.5f);
 
+    float pk_l = 0.0f, pk_r = 0.0f;
     for (int i = 0; i < 128; i++) {
         float xl = cb2_clampf(rd_f32(ibuf, i), -0.99989998f, 0.99989998f);
         float xr = cb2_clampf(rd_f32(rbuf, i), -0.99989998f, 0.99989998f);
+        float al = cb2_fabsf(xl), ar = cb2_fabsf(xr);
+        if (al > pk_l) pk_l = al;
+        if (ar > pk_r) pk_r = ar;
         wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
         wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
     }
 
     ctrl->cpu_n1_us = (uint16_t)(tempo_us() - t0);
+    {
+        volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
+        mt->out_l_peak = meter_atualizar(mt->out_l_peak, pk_l);
+        mt->out_r_peak = meter_atualizar(mt->out_r_peak, pk_r);
+        mt->cpu_n1_us = ctrl->cpu_n1_us;
+    }
     return n;
 }

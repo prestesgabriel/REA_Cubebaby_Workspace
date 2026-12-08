@@ -13,6 +13,7 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
   - `0x80BC80..0x80BCEF` (`108 B`): trampolim `ram_trampoline.c` (`+0x0` estacionar Núcleo 1 durante gravação de flash, `+0x18` gravar/apagar `0x5F000`).
   - `0x80BD00..0x80BDFF` (`256 B`): buffer temporário `cb2_flash_rec_t` (fora das pilhas de 1 KB).
   - `0x80BE00..0x80BF2F` (`304 B`): bloco de controle `CB2_CTRL` (cabeçalho `32 B` com magic `0x32504243`, versão `0x00020000`, flags globais, comando flash `cmdOp/cmdArg/cmdStatus`, contadores CPU `N0/N1` em µs; + `LIVE 64 B` @ `0x80BE20` + `BANCO[3] 192 B` @ `0x80BE60..0x80BF1F`).
+  - `0x80BF30..0x80BF37` (`8 B`): telemetria ao vivo `cb2_meter_t` (picos `IN/L/R` 0..255 + `corte` + `cpu_n0_us/cpu_n1_us`).
   - `0x80BF40..0x80BF4F` (`16 B`): controle `MV01` (`Volume geral` global via SysEx, versão `0x00020000`).
   - `0x8358A4..0x835FFF` (`1.884 B`): estado DSP contínuo em tempo real (`est`).
 - **Pilha estática (`-fstack-usage`):** `cb2_no17 = 88 B`, `cb2_no13 = 88 B`, `cb2_saida = 48 B`, `flash_save = 48 B`, `flash_load = 48 B` (~376 B no pior caso para pilha de 1 KB).
