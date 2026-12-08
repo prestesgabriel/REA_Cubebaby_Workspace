@@ -1,0 +1,19 @@
+Patch: diag105_so_twin
+Gerado em: 2026-12-06T20:47:54.106Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-original\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 875f422ed0311fe5f89d18955aac5ae65bc3729f5b787b64790155322ce197c6
+Código: 8184 B em 0xC50000 (arquivo 0x50100), SHA256 2c5b26ef70b7c8db
+Símbolos: cadeia = 0xC5144E, coef_exp.constprop.0 = 0xC50FB0, diag_entrada = 0xC5002C, diag_saida = 0xC500B8, disparar = 0xC50000, eq5_aplanar_tone_fabrica = 0xC50488, eq5_executar = 0xC5057C, eq5_ler_alvo = 0xC50358, eq5_no_17 = 0xC50160, eq5_pre_hpf = 0xC504D4, eq5_restaurar_tone_fabrica = 0xC50454, leve_controle = 0xC50C08, leve_iniciar = 0xC50D4C, leve_knobs = 0xC509F4, lv_coef.constprop.0 = 0xC509CC, motor_iniciar = 0xC5166A, motor_knobs = 0xC5160C, motor_knobs_ja = 0xC51648, motor_no_17 = 0xC5021C, motor_processar = 0xC51740, motor_taper = 0xC50FE8, mt_db = 0xC50FD8, mt_exp2 = 0xC50F92, mt_exp2.part.0 = 0xC50EBC, sair_do_eq5_ou_twin = 0xC50134, triodo = 0xC50F50, ts_amostra = 0xC513D0, ts_analogico = 0xC51048, ts_atualizar = 0xC51374, ts_preparar = 0xC51278
+Ganchos:
+  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C5021D (motor_no_17)
+CRC CONFIG (0x14): 0xACDE -> 0x9FFF
+Bytes mudados: 7834 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (3):
+  flash 0x49000: setor_49000.bin  CRC-16 0x0705  SHA256 9b0ec2d2bc8e3b12
+  flash 0x50000: setor_50000.bin  CRC-16 0x64B4  SHA256 21d779d7a26d5843
+  flash 0x51000: setor_51000.bin  CRC-16 0x7D4D  SHA256 fa5b0164e76bb7dc
+RAM do código: 0x8358A8 a 0x835FFF (1880 B)
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A8u -DRAM_TAMANHO=1880u
+Pastas de include (-I): .

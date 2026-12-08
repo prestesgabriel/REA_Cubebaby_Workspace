@@ -85,6 +85,11 @@ function gerar(projetoPath, saida, upPath) {
     if (!RAM_LIVRE.some(([a, b]) => ini >= a && ini + tam <= b)) falhar('RAM ' + hex(ini) + '+' + tam + ' fora das sobras comprovadas (' + RAM_LIVRE.map(([a, b]) => hex(a) + '-' + hex(b - 1)).join(', ') + ').');
     ram = { ini, tam }; opcoes.push('-DRAM_INICIO=' + hex(ini) + 'u', '-DRAM_TAMANHO=' + tam + 'u');
   }
+  // "defines" (opcional): só NOME ou NOME=número, para versões de diagnóstico (ex.: CB2_DIAG=1)
+  if (proj.defines !== undefined) {
+    if (!Array.isArray(proj.defines) || proj.defines.some((d) => typeof d !== 'string' || !/^[A-Z][A-Z0-9_]*(=[0-9]+)?$/.test(d))) falhar('"defines" deve ser uma lista de NOME ou NOME=número.');
+    for (const d of proj.defines) opcoes.push('-D' + d);
+  }
   // 2. compilar e ligar (numa pasta temporária dentro da saída)
   const obj = path.join(saida, 'obj'); fs.mkdirSync(obj, { recursive: true });
   const objs = proj.fontes.map((f, i) => { const o = path.join(obj, i + '_' + path.basename(f).replace(/\.c$/, '.o')); ferramenta('gcc', [...opcoes, ...incluir.map((d) => '-I' + d), '-c', path.join(dirProj, f), '-o', o]); return o; });

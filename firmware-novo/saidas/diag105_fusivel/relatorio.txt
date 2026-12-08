@@ -1,0 +1,21 @@
+Patch: diag105_fusivel
+Gerado em: 2026-12-06T20:47:52.952Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-original\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 0880a41a49b81bba38c0f011a64f37ea2c6921fc772c8a03a7a31a11c37c40e0
+Código: 8692 B em 0xC50000 (arquivo 0x50100), SHA256 c7e776d147130b2a
+Símbolos: cadeia = 0xC5164A, coef_exp.constprop.0 = 0xC511AC, diag_entrada = 0xC50228, diag_saida = 0xC502B4, disparar = 0xC501FC, eq5_aplanar_tone_fabrica = 0xC50684, eq5_executar = 0xC50778, eq5_ler_alvo = 0xC50554, eq5_no_17 = 0xC5035C, eq5_pre_hpf = 0xC506D0, eq5_restaurar_tone_fabrica = 0xC50650, leve_controle = 0xC50E04, leve_iniciar = 0xC50F48, leve_knobs = 0xC50BF0, lv_coef.constprop.0 = 0xC50BC8, master_no_13 = 0xC5003C, master_no_13_diag = 0xC50000, motor_iniciar = 0xC51866, motor_knobs = 0xC51808, motor_knobs_ja = 0xC51844, motor_no_17 = 0xC50418, motor_processar = 0xC5193C, motor_taper = 0xC511E4, mt_db = 0xC511D4, mt_exp2 = 0xC5118E, mt_exp2.part.0 = 0xC510B8, sair_do_eq5_ou_twin = 0xC50330, triodo = 0xC5114C, ts_amostra = 0xC515CC, ts_analogico = 0xC51244, ts_atualizar = 0xC51570, ts_preparar = 0xC51474
+Ganchos:
+  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C50001 (master_no_13_diag)
+  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C50419 (motor_no_17)
+CRC CONFIG (0x14): 0xACDE -> 0xE07C
+Bytes mudados: 8319 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (4):
+  flash 0x49000: setor_49000.bin  CRC-16 0x2F05  SHA256 15b941929394bdd6
+  flash 0x50000: setor_50000.bin  CRC-16 0xFF1D  SHA256 fbc01aa6071a07f1
+  flash 0x51000: setor_51000.bin  CRC-16 0xE467  SHA256 d5b693d4582eaa0c
+  flash 0x52000: setor_52000.bin  CRC-16 0x93AA  SHA256 ceb1f1324e1909b0
+RAM do código: 0x8358A8 a 0x835FFF (1880 B)
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A8u -DRAM_TAMANHO=1880u
+Pastas de include (-I): .

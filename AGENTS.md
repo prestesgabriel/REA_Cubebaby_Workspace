@@ -45,7 +45,7 @@ Toda escrita: (a) ler/dump antes, (b) escrever, (c) reler 2x e comparar, (d) só
 | 4 | Primeiro ciclo de gravação mínimo | **FEITO** (`2026-11-28`, `studio-e-ferramentas.md`) |
 | 5 | Editor web (Cube Baby Studio 2.0) | **FEITO offline**: cadeia livre, painéis Amp/Mod/Delay/Reverb/IR, estéreo/mono, audição 48 kHz (`simulador-v2.js`), JSON e flash `0x5F000` |
 | 6 | Melhorias por dados no firmware original | **CANCELADA** (2026-11-29: foco 100% no firmware novo) |
-| 7 | Firmware Cube Baby Plus 2.0 | **PRONTO OFFLINE (07/12)**: `cubebaby_plus_200` compilado/testado; falta gravar no pedal com OK de Gabriel |
+| 7 | Firmware Cube Baby Plus 2.0 | **GRAVADO E DESFEITO (08/12)**: no pedal, sem som por sobrecarga de CPU (~20x); pedal de volta à fábrica (`08-cpu-e-ram.md`) |
 
 ## PRÓXIMOS PASSOS (atualizado em 2026-12-07)
 **DECISÃO DE GABRIEL (2026-12-07): Cube Baby Plus 2.0 construído 100% sobre os blocos DSP originais**, encerrando a linhagem experimental `101..105` / Twin / motor v2. Foco único em `versoes/cubebaby_plus_200` e no Cube Baby Studio 2.0.
@@ -56,7 +56,7 @@ Toda gravação exige: OK explícito de Gabriel na hora, backup lido 2x antes e 
 **Decisões recentes (07/12):** (1) **Saída estéreo/mono:** `saida_estereo.c` injeta L/R intercalado direto no fluxo DAC (`0x821AC0`/`0x80D5D4`) com chave global `Saída Mono`, mantendo gravação USB em mono e semáforo `+0x62C` exclusivo do áudio PC; (2) **Cadeia livre (5 blocos):** divisão minimax entre `no17` (N0) e `no13` (N1) mantendo `AMP` e `IR` em núcleos opostos nas 120 permutações; entrada de `AMP`/`IR` soma estéreo anterior `(L+R)*0.5f`; (3) **Modulação (7 tipos, com Dimension), Delay (3 tipos, ms ou BPM+Figura/Tap, Ping-Pong ~341 ms), Reverb (Room/Hall/Plate/Spring/Cloud + Modulação), Amp (EQ 3 bandas ±12 dB ou Tone fábrica 16 pos. + Gain/Master)** detalhados em `firmware-novo/docs/cubebaby-plus-200.md`.
 
 ## Pendências e perguntas em aberto
-**Próximo passo no hardware:** gravar `firmware-novo/saidas/cubebaby_plus_200/firmware.up` no pedal (com OK de Gabriel e backup 2x prévio pelo modo C), medir contadores CPU `cpuN0Us`/`cpuN1Us`, validar gravação flash `0x5F000`, saída DAC estéreo em fone/linha e Bluetooth (`SL_SPP`).
+**Próximo passo:** achar por que o Plus 2.0 gasta ~20x o tempo do bloco no pedal (08/12: `cpuN0` 55-63 ms, `cpuN1` 38-41 ms para 2,67 ms; suspeita: DSP rodando da flash `0xC50000`) e corrigir offline antes de gravar de novo; depois validar `0x5F000`, DAC estéreo e Bluetooth (`SL_SPP`).
 **Recuperação:** testada no simulador e **em 30/11 no hardware (área de código)**; setor 0/cabeçalho dispensados (01/12).
 **Em aberto:** se a 2ª porta micro-USB tem função além de energia/carga; suporte real do WS102 a BLE e pareamento `SL_SPP`; se aceita downgrade; OTA (`sl_update_root.bin`/`sl_update.upd2`); bytes `01 13..19` da identidade; CI de 8 pinos; nível de entrada do conversor.
 

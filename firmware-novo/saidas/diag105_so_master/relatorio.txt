@@ -1,0 +1,18 @@
+Patch: diag105_so_master
+Gerado em: 2026-12-06T20:47:54.464Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-original\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 d57f059a10b14a92ef9408740c6c196ad97364b9062a1f0ada3deab41d41b77a
+Código: 508 B em 0xC50000 (arquivo 0x50100), SHA256 a1fd12564ed18a7d
+Símbolos: master_no_13 = 0xC5003C, master_no_13_diag = 0xC50000
+Ganchos:
+  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C50001 (master_no_13_diag)
+CRC CONFIG (0x14): 0xACDE -> 0x870E
+Bytes mudados: 487 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (2):
+  flash 0x49000: setor_49000.bin  CRC-16 0xFBC0  SHA256 c8baa62413bf7d41
+  flash 0x50000: setor_50000.bin  CRC-16 0x1519  SHA256 d076df013db9c95f
+RAM do código: 0x8358A8 a 0x835FFF (1880 B)
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A8u -DRAM_TAMANHO=1880u
+Pastas de include (-I): .

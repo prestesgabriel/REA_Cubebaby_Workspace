@@ -1,0 +1,38 @@
+# Diagnóstico de CPU do Plus 2.0 (08/12): SO LEITURA. Envia apenas 0x11 (identidade) e 0x23 (ler memória),
+# pela classe CubeRO do cube-read.ps1 (nunca 0x21/0x22/0x24). Lê 2x, com o pedal ligado NORMAL (não no modo C):
+#   0x835F90 (104 B) bloco cb2_diag_t (firmware-novo/sistema/base/diag_200.h): fusível, chamadas, tempos em us
+#   0x80BE00 (32 B)  cabeçalho CB2 (magic, seq, cpuN0/N1 em 16 bits); 0x801528 xTickCount (antes e depois)
+# Faixas já lidas no pedal: 0x80BE00 (08/12), RAM 0x835xxx (06/12, 0x8358A8/0x8359C0). Uso: cube-diag200.ps1 [-Match USB-Midi]
+param([string]$Match = 'USB-Midi')
+$ErrorActionPreference = 'Stop'
+$BASE = [uint32]0x834660
+function Off([uint32]$a) { return [uint32](([int64]$a - [int64]$BASE + 4294967296) % 4294967296) }
+function Hex($d) { return (($d | ForEach-Object { ([byte]$_).ToString('X2') }) -join ' ') }
+$src = Get-Content (Join-Path $PSScriptRoot 'cube-read.ps1') -Raw -Encoding UTF8
+$cs = [regex]::Match($src, '(?s)Add-Type -TypeDefinition @"\r?\n(.*?)\r?\n"@').Groups[1].Value
+Add-Type -TypeDefinition $cs
+$ins = [MidiList]::Ins(); $outs = [MidiList]::Outs()
+$pi = [Array]::FindIndex($ins, [Predicate[string]]{ param($x) $x -match $Match }); $po = [Array]::FindIndex($outs, [Predicate[string]]{ param($x) $x -match $Match })
+if ($pi -lt 0 -or $po -lt 0) { throw 'Pedal não encontrado (ligado normal, porta USB-Midi). Nada foi enviado.' }
+$c = New-Object CubeRO ([uint32]$pi), ([uint32]$po)
+function Ler([uint32]$a, [int]$n) { $ms = New-Object IO.MemoryStream; for ($o = 0; $o -lt $n; $o += 112) { $k = [Math]::Min(112, $n - $o); $d = $c.Read(4, (Off ([uint32]($a + $o))), $k); $ms.Write($d, 0, $d.Length) }; return $ms.ToArray() }
+function U32($d, $i) { return [BitConverter]::ToUInt32($d, $i) }
+try {
+  $id = $c.Identity()
+  if (-not $id) { 'O pedal NÃO respondeu à identidade (0x11): a parte que fala com o PC está parada.'; return }
+  'Identidade: ' + (Hex $id)
+  $nomes = 'AMP', 'IR', 'MOD', 'DLY', 'REV'
+  foreach ($rodada in 1, 2) {
+    "== Leitura $rodada ($(Get-Date -Format HH:mm:ss.fff))"
+    $t1 = U32 (Ler 0x801528 4) 0; $d = Ler 0x835F90 104; $h = Ler 0x80BE00 32; $t2 = U32 (Ler 0x801528 4) 0
+    "xTickCount: $t1 -> $t2"
+    if ((U32 $d 0) -ne 0x30324744) { 'Bloco de diagnóstico SEM a marca DG20 (versão de diagnóstico não está rodando): ' + (Hex $d[0..15]); continue }
+    $fus = if ((U32 $d 4) -eq 0x31535546) { "DISPAROU (motivo $(U32 $d 8): $(@{1='no17';2='no13'}[[int](U32 $d 8)]), $(U32 $d 12) us): som voltou ao de fábrica" } else { 'não disparou' }
+    "FUSÍVEL: $fus"
+    "Chamadas: no17 {0}, no13 {1}, saída {2}" -f (U32 $d 0x10), (U32 $d 0x14), (U32 $d 0x18)
+    "no17 último {0} us, maior {1} us | no13 último {2} us, maior {3} us | saída último {4} us, maior {5} us (bloco = 2.667 us)" -f (U32 $d 0x1C), (U32 $d 0x20), (U32 $d 0x24), (U32 $d 0x28), (U32 $d 0x2C), (U32 $d 0x30)
+    "Intervalo entre chamadas do no17: último {0} us, maior {1} us" -f (U32 $d 0x34), (U32 $d 0x38)
+    "Por bloco (último / maior, us): " + ((0..4 | ForEach-Object { '{0} {1}/{2}' -f $nomes[$_], (U32 $d (0x40 + 4 * $_)), (U32 $d (0x54 + 4 * $_)) }) -join ' | ')
+    "CB2: magic 0x{0:X8} seq {1} cpuN0 {2} us cpuN1 {3} us (16 bits)" -f (U32 $h 0), (U32 $h 0x10), [BitConverter]::ToUInt16($h, 0x14), [BitConverter]::ToUInt16($h, 0x16)
+  }
+} finally { $c.Dispose() }

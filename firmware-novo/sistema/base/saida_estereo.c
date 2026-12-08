@@ -1,5 +1,6 @@
 #include "saida_estereo.h"
 #include "cb2_proto.h"
+#include "diag_200.h"
 
 typedef uint32_t (*fn_orig_9ce0_t)(int, int32_t *, int, uint32_t);
 typedef void (*fn_scale_t)(int, int32_t *, int, int);
@@ -30,6 +31,10 @@ typedef void (*fn_dac_write_t)(void *, void *, int);
 #define ORIG_SEM_TAKE ((fn_sem_take_t)0x00009A95u)
 #define ORIG_MEMCPY   ((fn_memcpy_t)0x00068BC1u)
 
+#if CB2_DIAG
+static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p4);
+#endif
+
 uint32_t cb2_saida(int karaoke_ctx, int32_t *buf, int n, uint32_t p4)
 {
     uint8_t modo = *(volatile uint8_t *)0x00834660u;
@@ -41,6 +46,23 @@ uint32_t cb2_saida(int karaoke_ctx, int32_t *buf, int n, uint32_t p4)
     if (modo != 2u || k640 != 0u || n != 128 || dac_ch != 2u) {
         return ORIG_9CE0(karaoke_ctx, buf, n, p4);
     }
+#if CB2_DIAG
+    if (cb2_diag()->magic != CB2_DIAG_MAGIC || cb2_diag_fundido()) return ORIG_9CE0(karaoke_ctx, buf, n, p4);
+    uint32_t td0 = cb2_diag_us();
+    uint32_t rd = cb2_saida_corpo(karaoke_ctx, buf, n, p4);
+    {
+        volatile cb2_diag_t *d = cb2_diag();
+        /* motivo 0: só mede (dac_write pode esperar o DMA, como no original); não dispara o fusível */
+        cb2_diag_chamada(&d->sai_cham, &d->sai_ult, &d->sai_max, cb2_diag_us() - td0, 0u);
+    }
+    return rd;
+}
+
+static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p4)
+{
+    uint8_t *dac = *(uint8_t **)(karaoke_ctx + 0x618);
+    (void)n; (void)p4;
+#endif
 
     uint8_t k608 = *(volatile uint8_t *)(karaoke_ctx + 0x608);
     if (k608 == 0u) {

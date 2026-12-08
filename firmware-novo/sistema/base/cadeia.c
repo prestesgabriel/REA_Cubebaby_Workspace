@@ -1,4 +1,5 @@
 #include "cadeia.h"
+#include "diag_200.h"
 
 void cb2_cadeia_iniciar(cb2_dsp_est_t *est)
 {
@@ -48,6 +49,9 @@ void cb2_cadeia_rodar_fatia(
     for (int pos = ini; pos < fim; pos++) {
         uint8_t blk = ord[pos];
         int on = (p->ativos & (1u << blk)) ? 1 : 0;
+#if CB2_DIAG
+        uint32_t tb0 = cb2_diag_us();
+#endif
 
         switch (blk) {
         case CB2_BLK_AMP:
@@ -89,5 +93,8 @@ void cb2_cadeia_rodar_fatia(
         default:
             break;
         }
+#if CB2_DIAG
+        cb2_diag_bloco(blk, cb2_diag_us() - tb0);
+#endif
     }
 }

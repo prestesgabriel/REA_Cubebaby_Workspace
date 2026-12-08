@@ -5,6 +5,11 @@
 #include "cadeia.h"
 #include "presets_ext.h"
 #include "saida_estereo.h"
+#include "diag_200.h"
+
+#if CB2_DIAG
+_Static_assert(CB2_DSP_EST_ADDR + sizeof(cb2_dsp_est_t) <= CB2_DIAG_ADDR, "cb2_dsp_est_t invadiria o bloco de diagnostico");
+#endif
 
 typedef uint32_t (*fn_no_t)(uint32_t, uint32_t, uint32_t, uint32_t);
 #define NO17_ORIG ((fn_no_t)0x00809E81u)
@@ -77,6 +82,10 @@ static uint32_t calc_hash(const cb2_preset_t *p, uint8_t corte)
 
 uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
+#if CB2_DIAG
+    cb2_diag_iniciar();
+    if (cb2_diag_fundido()) return NO17_ORIG(a, buf_u32, c, n);
+#endif
     cb2_dsp_est_t *est = dsp_est();
     if (est->magic != CB2_MAGIC || !est->init) {
         cb2_cadeia_iniciar(est);
@@ -87,6 +96,17 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     }
 
     uint32_t t0 = tempo_us();
+#if CB2_DIAG
+    {
+        volatile cb2_diag_t *d = cb2_diag();
+        if (d->t17_ant != 0u) {
+            uint32_t iv = t0 - d->t17_ant;
+            d->int17_ult = iv;
+            if (iv > d->int17_max) d->int17_max = iv;
+        }
+        d->t17_ant = t0;
+    }
+#endif
     cb2_sync_controls();
     const cb2_preset_t *p = cb2_preset_ativo();
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
@@ -137,6 +157,12 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     }
 
     ctrl->cpu_n0_us = (uint16_t)(tempo_us() - t0);
+#if CB2_DIAG
+    {
+        volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_chamada(&d->n17_cham, &d->n17_ult, &d->n17_max, tempo_us() - t0, 1u);
+    }
+#endif
     {
         volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
         mt->in_peak = meter_atualizar(mt->in_peak, pk_in);
@@ -149,6 +175,9 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
     cb2_checar_pausa_core1();
+#if CB2_DIAG
+    if (cb2_diag()->magic != CB2_DIAG_MAGIC || cb2_diag_fundido()) return NO13_ORIG(a, buf_u32, c, n);
+#endif
 
     cb2_dsp_est_t *est = dsp_est();
     if (est->magic != CB2_MAGIC || !est->init) {
@@ -210,6 +239,12 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     }
 
     ctrl->cpu_n1_us = (uint16_t)(tempo_us() - t0);
+#if CB2_DIAG
+    {
+        volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_chamada(&d->n13_cham, &d->n13_ult, &d->n13_max, tempo_us() - t0, 2u);
+    }
+#endif
     {
         volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
         mt->out_l_peak = meter_atualizar(mt->out_l_peak, pk_l);
