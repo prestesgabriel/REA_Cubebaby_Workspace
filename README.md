@@ -1,7 +1,7 @@
-# REA Cube Baby Workspace (privado)
+# REA Cube Baby Workspace
 
 Repositório de trabalho do projeto de engenharia reversa e firmware novo do pedal Cuvave/M-VAVE Cube Baby (versão normal, firmware `cubebaby_A_20220706.up`).
-**Repositório privado, com o projeto inteiro:** backups, dumps do pedal, firmwares e programas da fabricante e decompilados. **Nunca torná-lo público.** O firmware novo, quando for publicado, irá num repositório separado e limpo.
+Contém o projeto inteiro: backups, dumps do pedal, firmwares e programas da fabricante e decompilados (pode ser tornado público por Gabriel quando o código estiver estável).
 
 Documentação: [AGENTS.md](AGENTS.md) (manual central para qualquer ferramenta de IA: regras, decisões, estado atual e índice), `docs/` dentro de cada área (`referencia/docs/`, `firmware-novo/docs/`, `studio/docs/`) e o registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
 Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
