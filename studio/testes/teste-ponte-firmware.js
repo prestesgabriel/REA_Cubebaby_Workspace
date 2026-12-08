@@ -24,7 +24,7 @@ async function post(nome, corpo, { token, origem = base, tipo = 'application/jso
   ok((await post('apagar-tudo', {}, { token: tk })).cod === 404, 'ação desconhecida: 404');
   // lista e plano
   const l = await post('patches', {}, { token: tk }); const p = (l.j.patches || []).find((x) => x.nome === PATCH_NOME);
-  ok(l.cod === 200 && p && p.sha8 === SHA8 && /0x00C500/.test(p.relatorio), `lista: ${PATCH_NOME} (${SHA8}) com relatório`);
+  ok(l.cod === 200 && p && p.sha8 === SHA8 && /0xC50000/.test(p.relatorio), `lista: ${PATCH_NOME} (${SHA8}) com relatório`);
   const pl = await post('plano', { patch: PATCH_NOME }, { token: tk });
   ok(pl.j.ok && /Modo so mostrar/.test(pl.j.saida) && new RegExp('GRAVAR PATCH ' + SHA8).test(pl.j.saida) && !/Unidade .*SMTLINK|Nao achei/.test(pl.j.saida),
     `plano: só mostra, frase GRAVAR PATCH ${SHA8}, não procura o pedal`);
