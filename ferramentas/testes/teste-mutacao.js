@@ -8,7 +8,7 @@ fs.mkdirSync(tmp, { recursive: true });
 const ORIG = fs.readFileSync(PS); const SHA = crypto.createHash('sha256').update(ORIG).digest('hex');
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'FALHOU ') + m); if (!c) falhas++; };
 const mutacoes = [
-  ['gancho gravado ANTES do código', '$ordem = @($setores | Where-Object { $_ -ne 0x49000 }) + @($setores | Where-Object { $_ -eq 0x49000 })', '$ordem = @($setores | Where-Object { $_ -eq 0x49000 }) + @($setores | Where-Object { $_ -ne 0x49000 })'],
+  ['gancho gravado ANTES do código', '$ordem = @($setores | Where-Object { $_ -ne 0x46000 -and $_ -ne 0x49000 }) + @($setores | Where-Object { $_ -eq 0x46000 -or $_ -eq 0x49000 })', '$ordem = @($setores | Where-Object { $_ -eq 0x46000 -or $_ -eq 0x49000 }) + @($setores | Where-Object { $_ -ne 0x46000 -and $_ -ne 0x49000 })'],
   ['gravar-patch não confere o setor depois de gravar', 'if (-not ($crc -eq [RomMode]::Crc16($n, 0, 4096) -and (Igual $r1 $n) -and (Igual $r2 $n))) { throw ("setor 0x{0:x5} NAO conferiu (CRC 0x{1:x4}). Copia anterior', 'if ($false) { throw ("setor 0x{0:x5} NAO conferiu (CRC 0x{1:x4}). Copia anterior'],
   ['restaurar não confere o setor depois de gravar', 'if (-not ($crc -eq [RomMode]::Crc16($n, 0, 4096) -and (Igual $r1 $n) -and (Igual $r2 $n))) { throw ("setor 0x{0:x5} NAO conferiu (CRC 0x{1:x4}). Rode de novo', 'if ($false) { throw ("setor 0x{0:x5} NAO conferiu (CRC 0x{1:x4}). Rode de novo'],
   ['gravar-patch aceita gancho fora do código novo', '$alvo -lt 0xC50000 -or $alvo -ge 0xC60000', '$alvo -lt 0x0'],

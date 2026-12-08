@@ -1,0 +1,179 @@
+// Constrói o firmware Cube Baby Plus 2.0:
+//  1) Compila ram_trampoline.c em 0x80BC80 e gera ram_trampoline_bin.h (<= 112 B);
+//  2) Executa firmware-novo/patch.js gerando firmware-novo/saidas/cubebaby_plus_200/firmware.up;
+//  3) Valida limites de código (<= 61440 B), setor 0x5F000 zerado no .up, zero .data/.bss e -fstack-usage.
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const DIR = __dirname;
+const RAIZ = path.resolve(DIR, '..', '..', '..');
+const CAM = require(path.join(RAIZ, 'ferramentas', 'caminhos.js'));
+const EXT = require(path.join(CAM.FERRAMENTAS, 'externas.js'));
+
+const PROJETO = path.join(DIR, 'projeto.json');
+const SAIDA = path.join(CAM.FIRMWARE_NOVO, 'saidas', 'cubebaby_plus_200');
+const TRAMP_SRC = path.join(CAM.SISTEMA_BASE, 'ram_trampoline.c');
+const TRAMP_HDR = path.join(DIR, 'ram_trampoline_bin.h');
+const PATCH_JS = path.join(CAM.FIRMWARE_NOVO, 'patch.js');
+
+const OPCOES_BASE = [
+  '-mcpu=cortex-m4', '-mthumb', '-Os', '-ffreestanding', '-nostdlib',
+  '-fno-builtin', '-fno-common', '-Wall', '-Wextra', '-Werror',
+];
+const OPCOES_FPU = [
+  '-mfloat-abi=hard', '-mfpu=fpv4-sp-d16', '-fno-math-errno',
+  '-fno-tree-loop-distribute-patterns', '-ffp-contract=off', '-Wdouble-promotion',
+];
+
+function tool(nome, args) {
+  const exe = EXT.arm(nome);
+  if (!exe) throw new Error(EXT.ARM_FALTA);
+  return execFileSync(exe, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function compilarTrampolim(tmp) {
+  const obj = path.join(tmp, 'tramp.o');
+  const ld = path.join(tmp, 'tramp.ld');
+  const elf = path.join(tmp, 'tramp.elf');
+  const bin = path.join(tmp, 'tramp.bin');
+
+  tool('gcc', [...OPCOES_BASE, '-c', TRAMP_SRC, '-o', obj]);
+  fs.writeFileSync(ld, [
+    'SECTIONS {',
+    '  . = 0x0080BC80;',
+    '  .text : { *(.text.park*) *(.text.commit*) *(.text*) *(.rodata*) }',
+    '}',
+  ].join('\n'));
+  tool('ld', ['-T', ld, '--no-undefined', '-o', elf, obj]);
+
+  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
+  for (const col of secs) {
+    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
+      throw new Error('ram_trampoline usa ' + col[0]);
+    }
+  }
+
+  tool('objcopy', ['-O', 'binary', '-j', '.text', elf, bin]);
+  const bytes = fs.readFileSync(bin);
+  if (bytes.length === 0 || bytes.length > 112) {
+    throw new Error('ram_trampoline excedeu 112 B: ' + bytes.length + ' B');
+  }
+
+  const syms = {};
+  for (const l of tool('nm', [elf]).split(/\r?\n/)) {
+    const m = l.match(/^([0-9a-fA-F]{8}) [Tt] (\S+)$/);
+    if (m) syms[m[2]] = (parseInt(m[1], 16) - 0x0080BC80) & ~1;
+  }
+  if (!('cb2_core1_park' in syms) || !('cb2_flash_commit_ram' in syms)) {
+    throw new Error('simbolos do trampolim ausentes no ELF');
+  }
+
+  const linhas = [];
+  for (let i = 0; i < bytes.length; i += 12) {
+    linhas.push('    ' + [...bytes.subarray(i, i + 12)].map((b) => '0x' + b.toString(16).padStart(2, '0')).join(', '));
+  }
+  const hdr = [
+    '/* Gerado por construir.js a partir de ram_trampoline.c (-Ttext=0x80BC80). */',
+    '#ifndef RAM_TRAMPOLINE_BIN_H',
+    '#define RAM_TRAMPOLINE_BIN_H',
+    '',
+    '#include <stdint.h>',
+    '',
+    `#define RAM_TRAMP_PARK_OFF   0x${syms.cb2_core1_park.toString(16)}u`,
+    `#define RAM_TRAMP_COMMIT_OFF 0x${syms.cb2_flash_commit_ram.toString(16)}u`,
+    '',
+    `static const uint8_t RAM_TRAMP_BIN[${bytes.length}] = {`,
+    linhas.join(',\n'),
+    '};',
+    '',
+    '#endif',
+    '',
+  ].join('\n');
+  fs.writeFileSync(TRAMP_HDR, hdr, 'utf8');
+  return { tam: bytes.length, parkOff: syms.cb2_core1_park, commitOff: syms.cb2_flash_commit_ram };
+}
+
+function conferirStack(tmp, proj) {
+  const suDir = path.join(tmp, 'su');
+  fs.mkdirSync(suDir, { recursive: true });
+  const op = [
+    ...OPCOES_BASE, ...OPCOES_FPU, '-fstack-usage',
+    '-DRAM_INICIO=0x8358A4u', '-DRAM_TAMANHO=1884u',
+    '-I' + DIR,
+  ];
+  const stacks = {};
+  for (let i = 0; i < proj.fontes.length; i++) {
+    const src = path.resolve(DIR, proj.fontes[i]);
+    const o = path.join(suDir, `${i}_${path.basename(src, '.c')}.o`);
+    const su = path.join(suDir, `${i}_${path.basename(src, '.c')}.su`);
+    tool('gcc', [...op, '-c', src, '-o', o]);
+    for (const l of fs.readFileSync(su, 'utf8').split(/\r?\n/)) {
+      const m = l.trim().match(/^.+?:\d+:\d+:([^\s]+)\s+(\d+)\s+/);
+      if (m) {
+        const nome = m[1].split('.')[0];
+        stacks[nome] = Math.max(stacks[nome] || 0, Number(m[2]));
+      }
+    }
+  }
+  const limites = {
+    cb2_no17: 256,
+    cb2_no13: 256,
+    cb2_saida: 128,
+    cb2_flash_salvar_banco: 96,
+    carregar_flash_para_ctrl: 96,
+  };
+  for (const [fn, maxB] of Object.entries(limites)) {
+    if (!(fn in stacks)) throw new Error('stack-usage nao reportou funcao ' + fn);
+    if (stacks[fn] > maxB) {
+      throw new Error(`stack de ${fn} excedeu limite: ${stacks[fn]} B > ${maxB} B`);
+    }
+  }
+  return stacks;
+}
+
+function main() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cb2_build_'));
+  try {
+    const tramp = compilarTrampolim(tmp);
+    const proj = JSON.parse(fs.readFileSync(PROJETO, 'utf8'));
+
+    fs.rmSync(SAIDA, { recursive: true, force: true });
+    execFileSync(process.execPath, [PATCH_JS, PROJETO, SAIDA], { stdio: 'inherit' });
+
+    const binPath = path.join(SAIDA, 'obj', 'firmware.bin');
+    const upPath = path.join(SAIDA, 'firmware.up');
+    const codigo = fs.readFileSync(binPath);
+    if (codigo.length > 61440) {
+      throw new Error(`codigo excedeu 61440 B (invadiria setor 0x5F000): ${codigo.length} B`);
+    }
+
+    const up = fs.readFileSync(upPath);
+    /* flash 0x5F000 (CPU 0xC5F000) corresponde a 0x5F100..0x600FF no arquivo .up */
+    for (let i = 0x5F100; i < 0x60100; i++) {
+      if (up[i] !== 0) {
+        throw new Error(`setor 0x5F000 nao esta zerado no .up gerado (offset 0x${i.toString(16)})`);
+      }
+    }
+    if (fs.existsSync(path.join(SAIDA, 'setor_0x5F000.bin'))) {
+      throw new Error('setor_0x5F000.bin foi emitido indevidamente');
+    }
+
+    const stacks = conferirStack(tmp, proj);
+    const sha = crypto.createHash('sha256').update(up).digest('hex');
+
+    console.log('\n=== CUBE BABY PLUS 2.0 - BUILD OK ===');
+    console.log(`Trampolim RAM (0x80BC80): ${tramp.tam} B (park +0x${tramp.parkOff.toString(16)}, commit +0x${tramp.commitOff.toString(16)})`);
+    console.log(`Codigo ARM (0xC50000):    ${codigo.length} B / 61440 B (livre ate 0x5F000: ${61440 - codigo.length} B)`);
+    console.log('Setor 0x5F000 no .up:     100% zerado');
+    console.log(`Pilha (-fstack-usage):   cb2_no17=${stacks.cb2_no17} B, cb2_no13=${stacks.cb2_no13} B, cb2_saida=${stacks.cb2_saida} B, flash_save=${stacks.cb2_flash_salvar_banco} B, flash_load=${stacks.carregar_flash_para_ctrl} B`);
+    console.log(`SHA256 firmware.up:       ${sha}`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+if (require.main === module) {
+  main();
+}
+module.exports = { main };

@@ -21,7 +21,9 @@ function recusa(desc, json, extraC, up, saidaExistente) {
 // caso bom
 const r = gerar(projeto(base), path.join(tmp, 'bom'));
 ok(r.setores.join(',') === [0x49000, 0x50000].join(','), 'caso bom: setores 0x49000 e 0x50000');
-ok(r.novo.readUInt32LE(0x49A60) === 0x00C50001 && r.novo.readUInt32LE(0x49A5C) === 0x00809E71, 'caso bom: só o gancho no17 trocado');
+ok(r.novo.readUInt32LE(0x49A60) === 0x00C50001 && r.novo.readUInt32LE(0x49A5C) === 0x00809E71 && r.novo.readUInt32LE(0x46480) === 0x00809CE1, 'caso bom: só o gancho no17 trocado');
+const r3 = gerar(projeto({ ...base, ganchos: { no17: 'gancho_no_17', saida: 'gancho_no_17' } }), path.join(tmp, 'bom3'));
+ok(r3.setores.join(',') === [0x46000, 0x49000, 0x50000].join(',') && r3.novo.readUInt32LE(0x46480) === 0x00C50001, 'caso bom c/ saida: setores 0x46000, 0x49000, 0x50000');
 // recusas
 recusa('base fora da área livre', { ...base, base: '0xC40000' });
 recusa('base desalinhada', { ...base, base: '0xC50002' });

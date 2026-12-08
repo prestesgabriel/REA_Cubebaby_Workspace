@@ -186,6 +186,26 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     conf(ram.get(ramAddr(0x80bf44)) === 125 && !(await pg.locator('#btnSave').textContent()).includes('●'),
       '(6) com MV01 em PRESET, #masterKnob continua editavel via mem 4 (=125)');
 
+    // ---- (7) Cube Baby Plus 2.0: autodetecção, cadeia livre, #stereoWarn e painéis Amp/Mod/Delay/Reverb ----
+    await pg.click('#btnConnect'); // desconecta legado
+    await pg.waitForFunction(() => !window.__studio.conectado(), null, { timeout: 5000 });
+    [0x31, 0x30, 0x56, 0x4d, 127, 0, 0, 0, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00].forEach((b, i) => ram.set(ramAddr(0x80bf40 + i), b));
+    const hBuf = new Uint8Array(32), hDv = new DataView(hBuf.buffer);
+    hDv.setUint32(0, P.CB2_CTRL.magic, true); hDv.setUint32(4, P.CB2_CTRL.versao, true);
+    hBuf[9] = 2; hBuf[13] = 1; hDv.setUint16(20, 420, true); hDv.setUint16(22, 380, true); hDv.setUint32(28, 1, true);
+    hBuf.forEach((b, i) => ram.set(ramAddr(P.CB2_CTRL.base + i), b));
+    Array.from(P.encodeCb2Preset(P.cb2DefaultPreset(0))).forEach((b, i) => ram.set(ramAddr(P.CB2_CTRL.live + i), b));
+    for (let s = 0; s < 3; s++) Array.from(P.encodeCb2Preset(P.cb2DefaultPreset(s))).forEach((b, i) => ram.set(ramAddr(P.CB2_CTRL.banco + s * 64 + i), b));
+    ram.set(ramAddr(P.ESTADO.modo), 0);
+    await pg.click('#btnConnect');
+    await pg.waitForFunction(() => window.__studio.conectado() && !window.__studio.ocupado && window.__studio.state.cb2Ativo, null, { timeout: 120000 });
+    conf(await pg.evaluate(() => window.__studio.state.cb2Ativo && window.__studio.state.cb2Header.suportado), '(7) reconecta e ativa Cube Baby Plus 2.0');
+    await pg.evaluate(() => { window.__studio.reordenarBloco(2, 0); });
+    conf(await pg.locator('#stereoWarn').isVisible(), '(7) mover Mod estéreo antes do Amp exibe #stereoWarn');
+    await pg.getByText('REVERB', { exact: true }).click();
+    conf(await pg.locator('#editor .dial[aria-label="Modulação"]').isVisible() && await pg.locator('#btnRevStereo').isVisible(),
+      '(7) painel Reverb CB2 exibe controle de Modulação e Mono/Estéreo');
+
     conf(igual(flash.slice(0, 0x60000), FLASH0.slice(0, 0x60000)), 'nada foi escrito abaixo de 0x60000 (área de código)');
     conf(!erros.length, 'console do navegador sem erros' + (erros.length ? ': ' + erros.slice(0, 3).join(' | ') : ''));
   } catch (e) { conf(false, 'erro no teste: ' + e.message.split('\n')[0]); }

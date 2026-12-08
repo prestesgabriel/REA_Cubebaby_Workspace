@@ -1,0 +1,194 @@
+/* Ganchos de entrada dos dois nos de audio do Cube Baby Plus 2.0:
+ *  - cb2_no17 (0x49A60, Nucleo 0): sincroniza controles/presets, roda fatia [0..corte), comunica is_stereo.
+ *  - cb2_no13 (0x49A5C, Nucleo 1): verifica pausa para gravacao flash, roda fatia [corte..5), volume/Master/Saida Mono. */
+#include "cb2_proto.h"
+#include "cadeia.h"
+#include "presets_ext.h"
+#include "saida_estereo.h"
+
+typedef uint32_t (*fn_no_t)(uint32_t, uint32_t, uint32_t, uint32_t);
+#define NO17_ORIG ((fn_no_t)0x00809E81u)
+#define NO13_ORIG ((fn_no_t)0x00809E71u)
+
+#define MODO_DSP        (*(volatile uint8_t *)0x00834660u)
+#define AMP_BLOCO_RAM   ((const cb2_amp_bloco_t *)0x00834670u)
+#define IR_BLOCO_RAM    ((const cb2_ir_bloco_t *)0x00834DC4u)
+#define TONE_TAB_FLASH  ((const float *)0x00C488C0u)
+#define MASTER_FISICO   (*(volatile float *)0x0080CB84u)
+
+#define IPC_CORE1_BUF   (*(volatile uint32_t *)0x0080D2F4u)
+#define SYSTICK_VAL     (*(volatile uint32_t *)0xE000E018u)
+#define TICK_1KHZ       (*(volatile uint32_t *)0x00801528u)
+
+static inline int32_t rd_s32(const void *p, int i)
+{
+    int32_t v;
+    __builtin_memcpy(&v, (const uint8_t *)p + (unsigned)i * 4u, 4);
+    return v;
+}
+
+static inline void wr_f32(void *p, int i, float v)
+{
+    __builtin_memcpy((uint8_t *)p + (unsigned)i * 4u, &v, 4);
+}
+
+static inline float rd_f32(const void *p, int i)
+{
+    float v;
+    __builtin_memcpy(&v, (const uint8_t *)p + (unsigned)i * 4u, 4);
+    return v;
+}
+
+static inline void wr_s32(void *p, int i, int32_t v)
+{
+    __builtin_memcpy((uint8_t *)p + (unsigned)i * 4u, &v, 4);
+}
+
+static inline uint32_t tempo_us(void)
+{
+    uint32_t t1, v, t2;
+    do {
+        t1 = TICK_1KHZ;
+        v = SYSTICK_VAL;
+        t2 = TICK_1KHZ;
+    } while (t1 != t2);
+    uint32_t sub = (v <= 191999u) ? ((191999u - v) / 192u) : 0u;
+    return t1 * 1000u + sub;
+}
+
+static inline cb2_dsp_est_t *dsp_est(void)
+{
+    return (cb2_dsp_est_t *)CB2_DSP_EST_ADDR;
+}
+
+static uint32_t calc_hash(const cb2_preset_t *p, uint8_t corte)
+{
+    uint32_t h = corte;
+    for (int i = 0; i < 5; i++) h = (h << 5) ^ p->ordem[i];
+    return h;
+}
+
+uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
+{
+    cb2_dsp_est_t *est = dsp_est();
+    if (est->magic != CB2_MAGIC || !est->init) {
+        cb2_cadeia_iniciar(est);
+    }
+    if (MODO_DSP != 2u || n != 128u || buf_u32 == 0u) {
+        if (MODO_DSP == 3u || MODO_DSP == 4u) est->was_tuner = 1u;
+        return NO17_ORIG(a, buf_u32, c, n);
+    }
+
+    uint32_t t0 = tempo_us();
+    cb2_sync_controls();
+    const cb2_preset_t *p = cb2_preset_ativo();
+    cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
+    uint8_t corte = ctrl->corte;
+    if (corte > 5u) corte = 5u;
+
+    uint32_t h = calc_hash(p, corte);
+    if (est->was_tuner) {
+        est->was_tuner = 0u;
+        cb2_reverb_forcar_reinit(&est->rev);
+        cb2_amp_iniciar(&est->amp);
+        est->ordem_hash = h;
+        est->fade_blocos = 2u;
+    } else if (est->ordem_hash != h) {
+        est->ordem_hash = h;
+        est->fade_blocos = 2u;
+    }
+
+    /* cb2_no17 recebe 0x00821200; FUN_0080a400 copia para o buffer oposto ao ativo em 0x80D2F4 */
+    int slot = (IPC_CORE1_BUF == 0x00834420u) ? 1 : 0;
+    void *ibuf = (void *)buf_u32;
+    int32_t (*r_buf)[128] = (int32_t (*)[128])CB2_DSP_RBUF_ADDR;
+    void *rbuf = (void *)r_buf[slot];
+
+    float *fL = (float *)ibuf;
+    float *fR = (float *)rbuf;
+    for (int i = 0; i < 128; i++) {
+        float x = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
+        wr_f32(ibuf, i, x);
+        wr_f32(rbuf, i, x);
+    }
+
+    int is_stereo = 0;
+    cb2_cadeia_rodar_fatia(est, p, AMP_BLOCO_RAM, TONE_TAB_FLASH, IR_BLOCO_RAM,
+                           0, (int)corte, fL, fR, &is_stereo, 128);
+    est->is_stereo_slot[slot] = (uint8_t)is_stereo;
+
+    for (int i = 0; i < 128; i++) {
+        float xl = cb2_clampf(rd_f32(ibuf, i), -1.0f, 0.99999994f);
+        wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
+        if (is_stereo) {
+            float xr = cb2_clampf(rd_f32(rbuf, i), -1.0f, 0.99999994f);
+            wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
+        }
+    }
+
+    ctrl->cpu_n0_us = (uint16_t)(tempo_us() - t0);
+    return n;
+}
+
+uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
+{
+    cb2_checar_pausa_core1();
+
+    cb2_dsp_est_t *est = dsp_est();
+    if (est->magic != CB2_MAGIC || !est->init) {
+        return NO13_ORIG(a, buf_u32, c, n);
+    }
+    if (MODO_DSP != 2u || n != 128u || buf_u32 == 0u) {
+        return NO13_ORIG(a, buf_u32, c, n);
+    }
+
+    uint32_t t0 = tempo_us();
+    cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
+    const cb2_preset_t *p = cb2_preset_ativo();
+    uint8_t corte = ctrl->corte;
+    if (corte > 5u) corte = 5u;
+
+    int slot = (buf_u32 == 0x00834420u) ? 0 : 1;
+    void *ibuf = (void *)buf_u32;
+    int32_t (*r_buf)[128] = (int32_t (*)[128])CB2_DSP_RBUF_ADDR;
+    void *rbuf = (void *)r_buf[slot];
+
+    int is_stereo = (int)est->is_stereo_slot[slot];
+    float *fL = (float *)ibuf;
+    float *fR = (float *)rbuf;
+    for (int i = 0; i < 128; i++) {
+        float xl = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
+        float xr = is_stereo ? ((float)rd_s32(rbuf, i) * 4.6566129e-10f) : xl;
+        wr_f32(ibuf, i, xl);
+        wr_f32(rbuf, i, xr);
+    }
+
+    cb2_cadeia_rodar_fatia(est, p, AMP_BLOCO_RAM, TONE_TAB_FLASH, IR_BLOCO_RAM,
+                           (int)corte, 5, fL, fR, &is_stereo, 128);
+
+    float vol_alvo = ((float)p->preset_vol / 127.0f) * 1.4f * MASTER_FISICO;
+    if (est->fade_blocos > 0u) {
+        est->fade_blocos--;
+        vol_alvo = 0.0f;
+    }
+
+    volatile cb2_master_ctrl_t *mc = cb2_master_ctrl_ptr();
+    uint8_t raw_m = (mc->magic == CB2_MASTER_MAGIC) ? mc->valor : 127u;
+    if (raw_m > 127u) raw_m = 127u;
+    float master_alvo = (raw_m >= 127u) ? 1.0f : ((float)raw_m * (1.0f / 127.0f));
+
+    cb2_saida_finalizar(&est->saida, fL, fR, is_stereo, 128,
+                        vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0);
+
+    mc->atual_q16 = (uint32_t)(est->saida.master_cur * 65536.0f + 0.5f);
+
+    for (int i = 0; i < 128; i++) {
+        float xl = cb2_clampf(rd_f32(ibuf, i), -0.99989998f, 0.99989998f);
+        float xr = cb2_clampf(rd_f32(rbuf, i), -0.99989998f, 0.99989998f);
+        wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
+        wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
+    }
+
+    ctrl->cpu_n1_us = (uint16_t)(tempo_us() - t0);
+    return n;
+}

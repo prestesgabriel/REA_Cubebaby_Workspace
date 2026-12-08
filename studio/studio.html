@@ -243,6 +243,22 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .avancado summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 .avancado .row{justify-content:flex-start}.avancado input[type=number]{width:72px;height:34px;padding:0 8px;background:var(--well);border:1px solid var(--edge);border-radius:6px}
 .tecnico{align-self:center;color:var(--mute);font-size:13px;order:3}
+.btn.mono-on{background:oklch(37% .08 70);border-color:var(--amp);color:var(--ink)}
+.block[draggable=true]{cursor:grab}.block.drag-over .art{outline:2px dashed var(--amp);outline-offset:4px}
+.cb2-bar{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px}
+.cb2-mv{min-width:24px;height:22px;padding:0 5px;background:var(--well);border:1px solid var(--line);border-radius:4px;color:var(--mute);font-size:11px;cursor:pointer}
+.cb2-mv:hover:not(:disabled){color:var(--ink);border-color:var(--edge)}.cb2-mv:disabled{opacity:.3;cursor:default}
+.cb2-tag{padding:1px 6px;border-radius:4px;font:700 10px/1.4 Barlow,sans-serif;letter-spacing:.04em;background:var(--well);border:1px solid var(--line);color:var(--mute)}
+.cb2-tag.st{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,transparent)}
+.cb2-tag.core{color:var(--read)}
+.cb2-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;margin-top:10px}
+.cb2-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:18px;background:var(--well);border:1px solid var(--edge);cursor:pointer;font-size:13px;font-weight:600}
+.cb2-pill[aria-pressed=true]{background:color-mix(in oklch,var(--c,var(--amp)) 28%,transparent);border-color:var(--c,var(--amp));color:var(--ink)}
+#stereoWarn{margin:0 auto 10px}
+#previewDlg{width:min(500px,94vw)}#previewDlg h2{font:700 22px var(--display);margin-bottom:8px}
+.prev-box{display:grid;gap:12px;margin:10px 0 14px}.prev-meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prev-m{background:var(--well);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px}
+.prev-m i{display:block;height:6px;margin-top:5px;background:var(--panel);border-radius:3px;overflow:hidden}.prev-m b{display:block;height:100%;width:0%;background:var(--ok);transition:width .08s linear}
 </style>
 </head>
 <body>
@@ -253,13 +269,16 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
   <div class="conn"><span id="status" class="status" role="status">Sem pedal</span><button id="btnConnect" class="btn">Conectar pedal</button></div>
   <span class="sep" aria-hidden="true"></span>
   <div class="actions">
+    <button class="btn" id="btnSaidaMono" aria-pressed="false" title="Soma L+R na saída para ligar em cubo ou PA mono">Saída: Estéreo</button>
+    <button class="btn" id="btnPreview" title="Ouvir simulação estéreo 48 kHz offline sem depender do pedal">Ouvir Estéreo…</button>
     <button class="btn primary" id="btnSave">Salvar no preset…</button>
     <div class="cfg">
       <button class="btn gear" id="btnMenu" aria-label="Configurações" title="Configurações" aria-expanded="false" aria-controls="cfgMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
         <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
         <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
-
+        <button id="btnExportJson"><b>Exportar banco CB2 (.json)</b><small>Salva os 3 presets, ordem livre, estéreo/mono e mapas de knobs</small></button>
+        <button id="btnImportJson"><b>Importar banco CB2 (.json)</b><small>Carrega arquivo .json exportado do Studio</small></button>
         <button id="btnFactory"><b>Restaurar de fábrica</b><small>Presets A/B/C, os 9 amps e os 8 IRs voltam ao firmware de fábrica. Seus IRs são substituídos (a cópia é baixada antes)</small></button>
         <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
         <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
@@ -278,6 +297,7 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 <main>
   <p class="modenote" id="modeNote" role="status"></p>
   <section class="chainwrap" aria-label="Cadeia de sinal">
+    <p id="stereoWarn" class="modenote warn" role="status" hidden></p>
     <div class="chain" id="chain"></div>
     <div class="feet" id="feet"></div>
   </section>
@@ -304,14 +324,31 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
   <span id="saveDestBox"></span>
   <label class="dd"><span>Nome do preset (fica só no editor)</span><input id="saveName" maxlength="28"></label>
   <p id="saveInfo"></p><div><button class="btn" id="saveNo">Cancelar</button><button class="btn primary" id="saveYes">Continuar</button></div></dialog>
+<dialog id="previewDlg" aria-labelledby="prevTitle"><h2 id="prevTitle">Audição Estéreo Offline (48 kHz)</h2>
+  <p class="fwnote">Simula a cadeia livre atual em L/R sem precisar conectar o pedal. Usa o riff interno ou um arquivo .wav seu.</p>
+  <div class="prev-box">
+    <div class="cb2-row" style="justify-content:flex-start">
+      <button class="btn primary" id="prevPlay">Tocar</button>
+      <button class="btn" id="prevDry" aria-pressed="false">Bypass (Seco)</button>
+      <label class="btn" for="prevWavInput">Carregar .wav<input id="prevWavInput" type="file" accept=".wav,audio/wav" hidden></label>
+      <span id="prevSrcTxt" class="fwst">Riff interno</span>
+    </div>
+    <p id="prevInfo" class="fwst"></p>
+    <div class="prev-meters">
+      <div class="prev-m">Canal L <span id="prevValL">0%</span><i><b id="prevBarL"></b></i></div>
+      <div class="prev-m">Canal R <span id="prevValR">0%</span><i><b id="prevBarR"></b></i></div>
+    </div>
+  </div>
+  <div><button class="btn" id="prevFechar">Fechar</button></div></dialog>
 <div id="toast" role="alert"></div>
 <script src="protocolo.js"></script>
+<script src="simulador-v2.js"></script>
 <script>
 /* Cube Baby Studio — visual e organização: design de Gabriel (2026-11-28 17:28).
    Comunicação e gravações: protocolo.js do projeto, validado no pedal (ver AGENTS.md). Não usa o comando 0x24. */
 (() => {
 'use strict';
-const P = window.CubeProto;
+const P = window.CubeProto, SimV2 = window.CubeSimV2;
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) n[k] = v; else if (v !== false && v != null) n.setAttribute(k, v); } n.append(...kids.filter((k) => k != null)); return n; };
 
@@ -319,11 +356,11 @@ const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag)
 const FIELDS = ['type', 'gain', 'tone', 'reverb', 'feedback', 'volume', 'time', 'mix', 'modulation', 'cabinet', 'irSection', 'delaySection', 'toneSection'];
 const MAX = Object.fromEntries(FIELDS.map((f, i) => [f, P.LIMITES[i]]));
 /* Nomes do manual Sinco (RELATO); 4ª posição = TYPE 4 = amp 3 do firmware VERIFICADA de ouvido. */
-const AMPS = [['Twin Reverb (Plus)', 'clean'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
+const AMPS = [['US Gold 50 B', 'clean'], ['UK Gold Clean', 'clean'], ['Cali-MK 3 Clean', 'clean'], ['Power-Zone Dist', 'dist'], ['Power-Zone Clean', 'clean'], ['US Gold 100 Clean', 'clean'], ['Cali JP A', 'dist'], ['Cali JP B', 'dist'], ['Gas Station Clean', 'clean']];
 const KIND = { clean: 'Clean', od: 'Crunch', dist: 'Hi-Gain' };
-/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Slot 1 = Cube Baby Plus 1.0.1; 2-9 = fábrica (RELATO). */
+/* Ficha de cada TYPE: [referência, perfil de timbre esperado pela referência]. Todos os 9 slots são os modelos originais no Plus 2.0. */
 const FICHAS = [
-  ['Fender Twin Reverb AB763 (firmware 1.0.1)', 'Limpo americano com headroom amplo, graves firmes e brilho cristalino (Gain, Bass, Mid, Treble, Presence, Master 0–10). No firmware original de fábrica este slot era o US Gold 50 B.'],
+  ['Bogner Shiva / US Gold 50 B (fábrica)', 'Limpo cheio americano com corpo e brilho. Base 100% DSP original com Gain contínuo, EQ de 3 bandas e Master.'],
   ['Um Marshall (modelo não identificado)', 'Limpo britânico, com médios presentes e brilho.'],
   ['Mesa/Boogie Mark III', 'Limpo encorpado, com agudos claros.'],
   ['Koch Powertone', 'Distorção encorpada, com bastante sustain.'],
@@ -339,6 +376,7 @@ const fromBytes = (b, name) => { const p = { name, livres: [b[13] || 0, b[14] ||
 const toBytes = (p) => [...FIELDS.map((f) => p[f]), ...(p.livres || [0, 0, 0])];
 
 const state = { mode: 'preset', slot: 0, block: 'amp', irSel: 0, presets: FABRICA.map((b, i) => fromBytes(b, 'Preset ' + 'ABC'[i])), pedalLive: null, pedal: null, masterCtrl: null,
+  cb2Ativo: false, cb2GlobalFlags: 0, cb2Header: null, cb2Live: P.cb2DefaultPreset(0), cb2Banco: [P.cb2DefaultPreset(0), P.cb2DefaultPreset(1), P.cb2DefaultPreset(2)],
   slotNames: Array.from({ length: 8 }, (_, i) => 'IR ' + (i + 1)), amps: [], irs: [], origem: 'fábrica', up: null };
 const irs = Array.from({ length: 8 }, () => ({ source: null, pedal: null, samples: null, backup: null, fileName: '', distance: 70, lowCut: 20, highCut: 20000, gainDb: 0, trim: true, norm: true }));
 const parked = [{}, {}, {}, {}];
@@ -348,6 +386,7 @@ const persist = () => { try { localStorage.setItem('cbstudio-v1', JSON.stringify
 /* modo do editor = modo do pedal: 'preset' (só mostra) ou 'pedal' (LIVE: edita na hora) */
 const isPedal = () => state.mode === 'pedal';
 const cur = () => isPedal() ? (state.pedalLive || state.presets[0]) : state.presets[state.slot];
+const curCb2 = () => isPedal() ? state.cb2Live : state.cb2Banco[state.slot];
 const pidx = () => isPedal() ? 3 : state.slot;
 
 /* ---------- avisos, confirmação, registro interno ---------- */
@@ -455,13 +494,43 @@ function aplicarEstado(e, primeira) {
   if (c > 0 && c !== ultimoCab && irs[c - 1] && irs[c - 1].estado === 'ram') irAoVivo(c - 1);
   ultimoCab = c;
 }
-let ultimoCab = 0;
+let ultimoCab = 0, ultimaEdicaoCb2 = 0;
 let pollT = null, pollRodando = false, pollFalhas = 0;
+async function lerCb2Header() {
+  const off = (P.CB2_CTRL.base - P.ESTADO.base) >>> 0;
+  const m = await xfer(P.cb2ReadHeaderRequest(), (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 1500);
+  return P.decodeCb2Header(m.content.slice(8, 8 + P.CB2_CTRL.headerLen));
+}
+async function lerCb2Preset(addr) {
+  const off = (addr - P.ESTADO.base) >>> 0;
+  const req = addr === P.CB2_CTRL.live ? P.cb2ReadLiveRequest() : P.cb2ReadBancoRequest((addr - P.CB2_CTRL.banco) / P.CB2_CTRL.presetTam);
+  const m = await xfer(req, (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 1500);
+  return P.decodeCb2Preset(m.content.slice(8, 8 + P.CB2_CTRL.presetTam));
+}
+async function lerCb2Estado(somenteLive = false) {
+  const hdr = await lerCb2Header();
+  if (!hdr.suportado) { state.cb2Ativo = false; state.cb2Header = null; return null; }
+  state.cb2Ativo = true; state.cb2Header = hdr; state.cb2GlobalFlags = hdr.globalFlags;
+  if (!somenteLive) {
+    for (let s = 0; s < 3; s++) {
+      const p = await lerCb2Preset(P.CB2_CTRL.banco + s * P.CB2_CTRL.presetTam);
+      state.cb2Banco[s] = p;
+      if (p.nome) state.presets[s].name = p.nome;
+    }
+    state.cb2Live = await lerCb2Preset(P.CB2_CTRL.live);
+    render();
+  } else if (Date.now() - ultimaEdicaoCb2 > 1500 && !vivoRodando) {
+    if (isPedal()) state.cb2Live = await lerCb2Preset(P.CB2_CTRL.live);
+    else state.cb2Banco[state.slot] = await lerCb2Preset(P.CB2_CTRL.banco + state.slot * P.CB2_CTRL.presetTam);
+    render();
+  }
+  return hdr;
+}
 function iniciarPoll() {
   clearInterval(pollT);
   pollT = setInterval(() => {
     if (!conectado() || working || pollRodando || vivoRodando) return; pollRodando = true;
-    run(async () => { quieto = true; try { const e = await lerEstadoPedal(); pollFalhas = 0; aplicarEstado(e, false); } catch (err) { if (++pollFalhas === 3) mon('erro', null, 'leitura do estado falhou 3 vezes: ' + err.message); } finally { quieto = false; } })
+    run(async () => { quieto = true; try { const e = await lerEstadoPedal(); pollFalhas = 0; aplicarEstado(e, false); if (state.cb2Ativo && Date.now() - ultimaEdicaoCb2 > 1500 && !vivoRodando) await lerCb2Estado(true); } catch (err) { if (++pollFalhas === 3) mon('erro', null, 'leitura do estado falhou 3 vezes: ' + err.message); } finally { quieto = false; } })
       .finally(() => { pollRodando = false; });
   }, 700);
 }
@@ -484,11 +553,13 @@ async function conectar() {
     for (let s = 0; s < 3; s++) state.presets[s] = fromBytes(bank.slice(s * 16, s * 16 + 16), state.presets[s].name);
     const e1 = await lerEstadoPedal(), e2 = await lerEstadoPedal();
     if (e1.modo !== e2.modo || e1.preset !== e2.preset) throw new Error('As 2 leituras do modo do pedal diferem; tente de novo.');
-    showConn(); aplicarEstado(e2, true); iniciarPoll();
-    toast(e2.modo === 0 ? 'Conectado. Pedal em LIVE: gire os knobs aqui e o som muda na hora.' : e2.modo === 1 ? `Conectado. Pedal no preset ${'ABC'[e2.preset]}: o Studio mostra os parâmetros. Para editar, ponha o pedal em LIVE.` : 'Conectado. O pedal está no afinador ou em outro modo.');
+    showConn(); aplicarEstado(e2, true);
+    if (e2.masterCtrl?.suportado && e2.masterCtrl.versao >= P.CB2_CTRL.versao) await lerCb2Estado(false);
+    iniciarPoll();
+    toast(state.cb2Ativo ? 'Conectado ao Cube Baby Plus 2.0 (cadeia livre e estéreo/mono ativos).' : (e2.modo === 0 ? 'Conectado. Pedal em LIVE: gire os knobs aqui e o som muda na hora.' : e2.modo === 1 ? `Conectado. Pedal no preset ${'ABC'[e2.preset]}: o Studio mostra os parâmetros. Para editar, ponha o pedal em LIVE.` : 'Conectado. O pedal está no afinador ou em outro modo.'));
   } catch (e) { midiIn = midiOut = null; showConn(); throw e; }
 }
-function desconectar() { clearInterval(pollT); if (midiIn) midiIn.onmidimessage = null; midiIn = midiOut = null; state.pedal = null; state.masterCtrl = null; ultimaEdicaoMaster = 0; masterEmArraste = false; avisouMasterFisicoMudo = false; vivoFila.delete('master'); if (isPedal()) state.mode = 'preset'; showConn(); render(); }
+function desconectar() { clearInterval(pollT); if (midiIn) midiIn.onmidimessage = null; midiIn = midiOut = null; state.pedal = null; state.masterCtrl = null; state.cb2Ativo = false; state.cb2Header = null; ultimaEdicaoMaster = 0; ultimaEdicaoCb2 = 0; masterEmArraste = false; avisouMasterFisicoMudo = false; vivoFila.delete('master'); vivoFila.delete('cb2Live'); vivoFila.delete('cb2Banco'); vivoFila.delete('cb2Global'); if (isPedal()) state.mode = 'preset'; showConn(); render(); }
 let fundo = null;
 async function lerFundo(addr, len) { const out = []; for (let o = 0; o < len; o += P.MAP.readChunk) { if (!conectado()) throw new Error('desconectado'); const n = Math.min(P.MAP.readChunk, len - o); out.push(...await run(() => ler(0, addr + o, n))); } return out; }
 async function lerFundo2x(addr, len, nome) { for (let t = 0; t < 3; t++) { const a = await lerFundo(addr, len), b = await lerFundo(addr, len); if (igual(a, b)) return a; } throw new Error(nome + ': as 2 leituras diferem'); }
@@ -507,7 +578,8 @@ function lerAmpsIrs() {
 function fundoTxt(t) { showConn(); if (t) $('#status').textContent += ' · ' + t; }
 function showConn() {
   const s = $('#status'); s.className = 'status' + (conectado() ? ' on' : '');
-  s.textContent = conectado() ? 'Conectado' + (state.pedal ? ' · ' + nomeModo(state.pedal) : '') : 'Sem pedal';
+  const cpuTxt = state.cb2Ativo && state.cb2Header ? ` · CB2 (${state.cb2Header.cpuN0Us}+${state.cb2Header.cpuN1Us} µs)` : '';
+  s.textContent = conectado() ? 'Conectado' + (state.pedal ? ' · ' + nomeModo(state.pedal) : '') + cpuTxt : 'Sem pedal';
   $('#btnConnect').textContent = conectado() ? 'Desconectar' : 'Conectar pedal';
   $('#btnBackup').disabled = !bankBackup; $('#btnRestore').hidden = !bankBackup || !conectado();
   $('#backupHint').textContent = bankBackup ? 'Os 3 presets salvos lidos ao conectar (sem os IRs)' : 'Conecte o pedal para baixar';
@@ -515,22 +587,103 @@ function showConn() {
 async function busy(fn) { if (working) { toast('Aguarde a operação atual terminar.', true); return; } working = true; document.body.setAttribute('aria-busy', 'true'); try { await run(fn); } catch (e) { fail(e); } finally { working = false; document.body.removeAttribute('aria-busy'); } }
 const precisaPedal = () => { if (!conectado()) { toast('Conecte o pedal para usar esta função.', true); return false; } return true; };
 
-/* ---------- edição no LIVE: escreve o campo em 0x80CB74 (RAM). O pedal aplica na hora; girar o knob físico sobrescreve. ---------- */
+/* ---------- edição no LIVE: escreve o campo em 0x80CB74 (RAM) ou bloco CB2 em 0x80BE00. ---------- */
 const vivoFila = new Map(); let vivoRodando = false, ultimaEdicao = 0;
 function enviarVivo(campo, valor) {
-  vivoFila.set(campo, valor); if (campo === 'master') ultimaEdicaoMaster = Date.now(); else ultimaEdicao = Date.now();
+  vivoFila.set(campo, valor);
+  if (campo === 'master') ultimaEdicaoMaster = Date.now();
+  else if (typeof campo === 'string' && campo.startsWith('cb2')) ultimaEdicaoCb2 = Date.now();
+  else ultimaEdicao = Date.now();
   if (vivoRodando) return; vivoRodando = true;
   (async () => {
-    try { while (vivoFila.size) { const [k, v] = vivoFila.entries().next().value; vivoFila.delete(k); const req = k === 'master' ? P.masterRamWriteRequest(v) : (k === 'twin' ? P.liveExtraWriteRequest(v) : P.liveRamWriteRequest(k, v)); const r = await xferVivo(req); if (!P.ackOk(r)) throw new Error(k === 'master' ? 'ajuste do Master recusado pelo pedal' : 'edição no LIVE recusada pelo pedal'); if (k === 'master') ultimaEdicaoMaster = Date.now(); else { ultimaEdicao = Date.now(); marcarNaoSalvo(true); } } }
+    try { while (vivoFila.size) { const [k, v] = vivoFila.entries().next().value; vivoFila.delete(k);
+      let req;
+      if (k === 'master') req = P.masterRamWriteRequest(v);
+      else if (k === 'twin') req = P.liveExtraWriteRequest(v);
+      else if (k === 'cb2Live') req = P.cb2WriteLiveRequest(v);
+      else if (k === 'cb2Banco') req = P.cb2WriteBancoRequest(v.slot, v.bytes);
+      else if (k === 'cb2Global') req = P.cb2WriteGlobalRequest(v);
+      else req = P.liveRamWriteRequest(k, v);
+      const r = await xferVivo(req);
+      if (!P.ackOk(r)) throw new Error(k === 'master' ? 'ajuste do Master recusado pelo pedal' : 'edição no LIVE recusada pelo pedal');
+      if (k === 'master') ultimaEdicaoMaster = Date.now();
+      else if (typeof k === 'string' && k.startsWith('cb2')) { ultimaEdicaoCb2 = Date.now(); marcarNaoSalvo(true); }
+      else { ultimaEdicao = Date.now(); marcarNaoSalvo(true); }
+    } }
     catch (e) { fail(e); } finally { vivoRodando = false; }
   })();
 }
-/* LIVE: edita o pedal na hora. PRESET: só mostra (pedido de Gabriel). */
+function sincronizarLegadoCb2(c, leg) {
+  leg.type = c.ampType; leg.cabinet = c.cabSlot; leg.volume = c.presetVol;
+  leg.toneSection = (c.ativos & 1) ? 1 : 0;
+  leg.irSection = ((c.ativos & 2) || (c.ativos & 16)) ? 1 : 0;
+  leg.delaySection = ((c.ativos & 4) || (c.ativos & 8)) ? 1 : 0;
+}
+function setCb2Param(chave, valor, { redrawEditor = false } = {}) {
+  const c = curCb2();
+  c[chave] = valor;
+  if (chave === 'ordem') c.ordem = P.cb2SanitizeOrder(valor);
+  sincronizarLegadoCb2(c, cur());
+  ultimaEdicaoCb2 = Date.now();
+  if (state.cb2Ativo && conectado()) {
+    const bytes = Array.from(P.encodeCb2Preset(c));
+    if (isPedal()) enviarVivo('cb2Live', bytes);
+    else enviarVivo('cb2Banco', { slot: state.slot, bytes });
+    marcarNaoSalvo(true);
+  }
+  drawTop(); drawChain();
+  if (redrawEditor) drawEditor();
+}
+function moverBloco(pos, delta) {
+  const c = curCb2(), ord = P.cb2SanitizeOrder(c.ordem), dst = pos + delta;
+  if (pos < 0 || pos >= 5 || dst < 0 || dst >= 5 || pos === dst) return;
+  const [it] = ord.splice(pos, 1); ord.splice(dst, 0, it);
+  setCb2Param('ordem', ord, { redrawEditor: false });
+}
+function reordenarBloco(dePos, paraPos) {
+  if (dePos === paraPos || dePos < 0 || paraPos < 0 || dePos >= 5 || paraPos >= 5) return;
+  const ord = P.cb2SanitizeOrder(curCb2().ordem), [it] = ord.splice(dePos, 1); ord.splice(paraPos, 0, it);
+  setCb2Param('ordem', ord, { redrawEditor: false });
+}
+function toggleSaidaMono() {
+  state.cb2GlobalFlags = state.cb2GlobalFlags ^ 1;
+  ultimaEdicaoCb2 = Date.now();
+  if (state.cb2Ativo && conectado()) {
+    enviarVivo('cb2Global', state.cb2GlobalFlags);
+    marcarNaoSalvo(true);
+  }
+  drawTop();
+}
+const tapTiempos = [];
+function tapTempo() {
+  const agora = Date.now();
+  while (tapTiempos.length && agora - tapTiempos[0] > 2500) tapTiempos.shift();
+  tapTiempos.push(agora);
+  const c = curCb2();
+  c.dlyFlags |= 2;
+  if (tapTiempos.length >= 2) {
+    let soma = 0;
+    for (let i = 1; i < tapTiempos.length; i++) soma += tapTiempos[i] - tapTiempos[i - 1];
+    const avg = soma / (tapTiempos.length - 1);
+    const bpm = Math.max(40, Math.min(240, Math.round(60000 / avg)));
+    setCb2Param('dlyBpm', bpm, { redrawEditor: true });
+    toast(`Tap Tempo: ${bpm} BPM`);
+  } else {
+    setCb2Param('dlyFlags', c.dlyFlags, { redrawEditor: true });
+  }
+}
+/* LIVE: edita o pedal na hora. PRESET: só mostra no firmware original. */
 function setP(field, value) {
   if (!isPedal()) { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); return; }
   if (cur()[field] === value) return;
   const antes = BLOCKS.map((b) => b.on(cur())).join();
-  cur()[field] = value; if (conectado()) enviarVivo(FIELDS.indexOf(field), value); drawChain();
+  cur()[field] = value; if (conectado()) enviarVivo(FIELDS.indexOf(field), value);
+  const c = curCb2();
+  if (field === 'type') c.ampType = value;
+  else if (field === 'cabinet') c.cabSlot = value;
+  else if (field === 'volume') c.presetVol = value;
+  if (state.cb2Ativo && conectado()) enviarVivo('cb2Live', Array.from(P.encodeCb2Preset(c)));
+  drawChain();
   if (BLOCKS.map((b) => b.on(cur())).join() !== antes) drawEditor(); else atualizarFino();
 }
 /* o pedal reaplica os valores do efeito quando o knob muda: relê só a caixa do ajuste fino (sem redesenhar o knob sendo girado) */
@@ -683,33 +836,109 @@ function desenharMaster() {
 }
 
 /* ---------- cadeia de sinal ---------- */
+const CB2_ID = ['amp', 'cab', 'mod', 'delay', 'reverb'];
+const CB2_IDX = { amp: 0, cab: 1, mod: 2, delay: 3, reverb: 4 };
+const usaCb2Ui = () => state.cb2Ativo || !conectado();
+const cb2On = (id, cb2) => {
+  const idx = CB2_IDX[id];
+  if (!(cb2.ativos & (1 << idx))) return false;
+  if (id === 'cab' && cb2.cabSlot === 0) return false;
+  return true;
+};
 const BLOCKS = [
-  { id: 'amp', name: 'AMP / Drive', c: 'var(--amp)', sub: (p) => p.toneSection ? `${p.type + 1}. ${AMPS[p.type][0]}` : 'Desligado', on: (p) => p.toneSection === 1 },
-  { id: 'mod', name: 'MOD', c: 'var(--mod)', sub: (p) => modText(p.modulation), on: (p) => p.modulation < 7 || p.modulation > 8 },
-  { id: 'delay', name: 'DELAY', c: 'var(--dly)', sub: (p) => p.mix ? `${msDelay(p.time)} · mix ${pct(p.mix, MAX.mix)}` : 'Desligado', on: (p) => p.mix > 0 },
-  { id: 'reverb', name: 'REVERB', c: 'var(--rev)', sub: (p) => p.reverb ? `Nível ${pct(p.reverb, MAX.reverb)}` : 'Desligado', on: (p) => p.reverb > 0 },
-  { id: 'cab', name: 'IR CAB', c: 'var(--cab)', sub: (p) => p.cabinet ? `${p.cabinet}. ${state.slotNames[p.cabinet - 1]}` : 'Desligado', on: (p) => p.cabinet > 0 }];
-function toggle(id) { const p = cur();
+  { id: 'amp', name: 'AMP / Drive', c: 'var(--amp)',
+    sub: (p, cb2) => usaCb2Ui() ? (cb2On('amp', cb2) ? `${cb2.ampType + 1}. ${AMPS[cb2.ampType][0]}` : 'Desligado') : (p.toneSection ? `${p.type + 1}. ${AMPS[p.type][0]}` : 'Desligado'),
+    on: (p, cb2) => usaCb2Ui() ? cb2On('amp', cb2) : p.toneSection === 1 },
+  { id: 'mod', name: 'MOD', c: 'var(--mod)',
+    sub: (p, cb2) => usaCb2Ui() ? (cb2On('mod', cb2) ? `${P.CB2_MOD_TIPOS[cb2.modTipo]} · ${cb2.modFlags & 1 ? 'Estéreo' : 'Mono'}` : 'Desligado') : modText(p.modulation),
+    on: (p, cb2) => usaCb2Ui() ? cb2On('mod', cb2) : (p.modulation < 7 || p.modulation > 8) },
+  { id: 'delay', name: 'DELAY', c: 'var(--dly)',
+    sub: (p, cb2) => usaCb2Ui() ? (cb2On('delay', cb2) ? `${P.CB2_DLY_TIPOS[cb2.dlyTipo]} · ${P.cb2DelayEffectiveMs(cb2).ms} ms${cb2.dlyFlags & 1 ? ' · PP' : ''}` : 'Desligado') : (p.mix ? `${msDelay(p.time)} · mix ${pct(p.mix, MAX.mix)}` : 'Desligado'),
+    on: (p, cb2) => usaCb2Ui() ? cb2On('delay', cb2) : p.mix > 0 },
+  { id: 'reverb', name: 'REVERB', c: 'var(--rev)',
+    sub: (p, cb2) => usaCb2Ui() ? (cb2On('reverb', cb2) ? `${P.CB2_REV_TIPOS[cb2.revTipo]} · ${cb2.revFlags & 1 ? 'Estéreo' : 'Mono'}` : 'Desligado') : (p.reverb ? `Nível ${pct(p.reverb, MAX.reverb)}` : 'Desligado'),
+    on: (p, cb2) => usaCb2Ui() ? cb2On('reverb', cb2) : p.reverb > 0 },
+  { id: 'cab', name: 'IR CAB', c: 'var(--cab)',
+    sub: (p, cb2) => usaCb2Ui() ? (cb2On('cab', cb2) ? `${cb2.cabSlot}. ${state.slotNames[cb2.cabSlot - 1]}` : 'Desligado') : (p.cabinet ? `${p.cabinet}. ${state.slotNames[p.cabinet - 1]}` : 'Desligado'),
+    on: (p, cb2) => usaCb2Ui() ? cb2On('cab', cb2) : p.cabinet > 0 }];
+const blockById = (id) => BLOCKS.find((b) => b.id === id);
+
+function toggleCb2Bloco(id) {
+  const cb2 = curCb2(), idx = CB2_IDX[id], bit = 1 << idx;
+  if (id === 'cab') {
+    const ativo = cb2On('cab', cb2);
+    if (ativo) { cb2.ativos &= ~bit; }
+    else { cb2.ativos |= bit; if (!cb2.cabSlot) cb2.cabSlot = state.irSel + 1; }
+  } else {
+    cb2.ativos ^= bit;
+  }
+  setCb2Param('ativos', cb2.ativos, { redrawEditor: true });
+}
+function toggle(id) {
+  if (usaCb2Ui()) {
+    toggleCb2Bloco(id);
+    if (isPedal() && conectado()) {
+      const p = cur(), cb2 = curCb2();
+      if (id === 'amp') enviarVivo(12, cb2On('amp', cb2) ? 1 : 0);
+      else if (id === 'cab') enviarVivo(9, cb2On('cab', cb2) ? cb2.cabSlot : 0);
+    }
+    render();
+    return;
+  }
+  const p = cur();
   if (id === 'amp') setP('toneSection', p.toneSection ? 0 : 1);
   else { const [f, off, fb] = { mod: ['modulation', 8, 3], delay: ['mix', 0, 30], reverb: ['reverb', 0, 5], cab: ['cabinet', 0, state.irSel + 1] }[id];
-    if (BLOCKS.find((b) => b.id === id).on(p)) { parked[pidx()][f] = p[f]; setP(f, off); } else setP(f, parked[pidx()][f] ?? fb); }
-  render(); }
+    if (blockById(id).on(p, curCb2())) { parked[pidx()][f] = p[f]; setP(f, off); } else setP(f, parked[pidx()][f] ?? fb); }
+  render();
+}
 const rng = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const gdial = (x, y, r, a) => `<circle cx="${x}" cy="${y}" r="${r}" class="g-knob"/><path d="M${x} ${y}l${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}" class="g-mark"/>`;
 const MOTIF = { mod: '<path d="M20 63q7-11 14 0t14 0t14 0"/>', delay: [0, 1, 2, 3].map((i) => `<path d="M${24 + i * 10} ${55 + i * 2}v${16 - i * 4}"/>`).join(''), reverb: [4, 9, 14].map((r) => `<path d="M${41 - r} 69a${r} ${r} 0 0 1 ${r * 2} 0"/>`).join('') };
-function gear(id, p) {
-  if (id === 'amp') return `<svg viewBox="0 0 150 116"><path d="M55 16v-6q0-4 4-4h32q4 0 4 4v6" class="g-handle"/><rect x="4" y="14" width="142" height="96" rx="8" class="g-shell"/><rect x="11" y="21" width="128" height="30" rx="3" class="g-paint"/>${rng(4, (i) => gdial(27 + i * 22, 36, 7, -1.8 + i * 1.1))}<circle cx="122" cy="36" r="4" class="g-lamp"/><rect x="11" y="57" width="128" height="46" rx="3" class="g-cloth"/>${rng(21, (i) => `<path d="M${14 + i * 6} 59v42" class="g-weave"/>`)}<rect x="45" y="71" width="60" height="17" rx="3" class="g-badge"/><text x="75" y="83.5" class="g-text">TYPE ${p.type + 1}</text><path d="M18 110v4M132 110v4" class="g-handle"/></svg>`;
-  if (id === 'cab') return `<svg viewBox="0 0 110 116"><rect x="4" y="8" width="102" height="102" rx="8" class="g-shell"/><rect x="11" y="15" width="88" height="88" rx="4" class="g-cloth"/>${[[33, 37], [77, 37], [33, 81], [77, 81]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="18" class="g-cone"/><circle cx="${x}" cy="${y}" r="12" class="g-ring"/><circle cx="${x}" cy="${y}" r="5" class="g-paint"/>`).join('')}<rect x="44" y="50" width="22" height="18" rx="3" class="g-badge"/><text x="55" y="63" class="g-text">${p.cabinet || 'off'}</text><path d="M18 110v4M92 110v4" class="g-handle"/></svg>`;
+function gear(id, p, cb2) {
+  const t = usaCb2Ui() ? cb2.ampType : p.type;
+  const cab = usaCb2Ui() ? (cb2On('cab', cb2) ? cb2.cabSlot : 0) : p.cabinet;
+  if (id === 'amp') return `<svg viewBox="0 0 150 116"><path d="M55 16v-6q0-4 4-4h32q4 0 4 4v6" class="g-handle"/><rect x="4" y="14" width="142" height="96" rx="8" class="g-shell"/><rect x="11" y="21" width="128" height="30" rx="3" class="g-paint"/>${rng(4, (i) => gdial(27 + i * 22, 36, 7, -1.8 + i * 1.1))}<circle cx="122" cy="36" r="4" class="g-lamp"/><rect x="11" y="57" width="128" height="46" rx="3" class="g-cloth"/>${rng(21, (i) => `<path d="M${14 + i * 6} 59v42" class="g-weave"/>`)}<rect x="45" y="71" width="60" height="17" rx="3" class="g-badge"/><text x="75" y="83.5" class="g-text">TYPE ${t + 1}</text><path d="M18 110v4M132 110v4" class="g-handle"/></svg>`;
+  if (id === 'cab') return `<svg viewBox="0 0 110 116"><rect x="4" y="8" width="102" height="102" rx="8" class="g-shell"/><rect x="11" y="15" width="88" height="88" rx="4" class="g-cloth"/>${[[33, 37], [77, 37], [33, 81], [77, 81]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="18" class="g-cone"/><circle cx="${x}" cy="${y}" r="12" class="g-ring"/><circle cx="${x}" cy="${y}" r="5" class="g-paint"/>`).join('')}<rect x="44" y="50" width="22" height="18" rx="3" class="g-badge"/><text x="55" y="63" class="g-text">${cab || 'off'}</text><path d="M18 110v4M92 110v4" class="g-handle"/></svg>`;
   return `<svg viewBox="0 0 82 116"><path d="M0 62h6M76 62h6" class="g-handle"/><rect x="6" y="4" width="70" height="108" rx="9" class="g-paint g-edge"/><rect x="10" y="8" width="62" height="100" rx="6" class="g-bevel"/>${gdial(23, 25, 8, -1.2)}${gdial(41, 33, 8, .3)}${gdial(59, 25, 8, 1.4)}<rect x="15" y="48" width="52" height="30" rx="4" class="g-badge"/><g class="g-motif">${MOTIF[id]}</g><circle cx="41" cy="95" r="12" class="g-metal"/></svg>`;
 }
-function openBlock(id) { state.block = id; if (id === 'cab' && cur().cabinet) state.irSel = cur().cabinet - 1; }
-function art(id, p) { const n = el('span', { class: 'art', 'aria-hidden': 'true' }); n.innerHTML = gear(id, p); return n; }
+function openBlock(id) { state.block = id; const cab = usaCb2Ui() ? curCb2().cabSlot : cur().cabinet; if (id === 'cab' && cab) state.irSel = cab - 1; }
+function art(id, p, cb2) { const n = el('span', { class: 'art', 'aria-hidden': 'true' }); n.innerHTML = gear(id, p, cb2); return n; }
+let dragSrcPos = -1;
 function drawChain() {
-  const p = cur(), c = $('#chain'), f = document.activeElement?.dataset?.k; c.replaceChildren(el('div', { class: 'jack' }, 'IN'), el('div', { class: 'cable' }));
-  for (const b of BLOCKS) { const on = b.on(p);
-    c.append(el('div', { class: `block g-${b.id === 'amp' || b.id === 'cab' ? b.id : 'pedal'}${state.block === b.id ? ' sel' : ''}${on ? '' : ' off'}`, style: `--c:${b.c}` },
-      el('button', { class: 'pick', 'data-k': 'b' + b.id, 'aria-current': String(state.block === b.id), 'aria-label': `${b.name}, ${b.sub(p)}`, onclick: () => { openBlock(b.id); render(); } }, art(b.id, p), el('strong', {}, b.name), el('span', {}, b.sub(p)))), el('div', { class: 'cable' })); }
-  c.append(el('div', { class: 'jack' }, 'OUT')); const sw = $('#editor .power-box'); if (sw) paintPower(sw); if (f) c.querySelector(`[data-k="${f}"]`)?.focus({ preventScroll: true });
+  const p = cur(), cb2 = curCb2(), c = $('#chain'), f = document.activeElement?.dataset?.k;
+  if (!c) return;
+  const ord = usaCb2Ui() ? P.cb2SanitizeOrder(cb2.ordem) : [0, 2, 3, 4, 1];
+  const split = P.cb2MinimaxSplit(cb2);
+  c.replaceChildren(el('div', { class: 'jack' }, 'IN'), el('div', { class: 'cable' }));
+  ord.forEach((blkIdx, pos) => {
+    const b = blockById(CB2_ID[blkIdx]), on = b.on(p, cb2), sub = b.sub(p, cb2);
+    const stTag = b.id === 'mod' ? (cb2.modFlags & 1 ? 'ST' : 'M') : (b.id === 'delay' ? (cb2.dlyFlags & 1 ? 'PP' : 'M') : (b.id === 'reverb' ? (cb2.revFlags & 1 ? 'ST' : 'M') : null));
+    const coreTag = pos < split.corte ? 'N0' : 'N1';
+    const card = el('div', {
+      class: `block g-${b.id === 'amp' || b.id === 'cab' ? b.id : 'pedal'}${state.block === b.id ? ' sel' : ''}${on ? '' : ' off'}`,
+      style: `--c:${b.c}`, draggable: usaCb2Ui() ? 'true' : false,
+      ondragstart: (ev) => { dragSrcPos = pos; ev.dataTransfer?.setData('text/plain', String(pos)); },
+      ondragover: (ev) => { if (usaCb2Ui()) { ev.preventDefault(); card.classList.add('drag-over'); } },
+      ondragleave: () => card.classList.remove('drag-over'),
+      ondrop: (ev) => { ev.preventDefault(); card.classList.remove('drag-over'); if (dragSrcPos >= 0 && dragSrcPos !== pos) reordenarBloco(dragSrcPos, pos); dragSrcPos = -1; }
+    },
+      el('button', { class: 'pick', 'data-k': 'b' + b.id, 'aria-current': String(state.block === b.id), 'aria-label': `${b.name}, ${sub}`, onclick: () => { openBlock(b.id); render(); } },
+        art(b.id, p, cb2), el('strong', {}, b.name), el('span', {}, sub)),
+      usaCb2Ui() ? el('div', { class: 'cb2-bar' },
+        el('button', { class: 'cb2-mv', title: 'Mover bloco à esquerda', disabled: pos === 0 ? '' : false, onclick: (ev) => { ev.stopPropagation(); moverBloco(pos, -1); } }, '◀'),
+        stTag ? el('span', { class: 'cb2-tag' + (stTag !== 'M' ? ' st' : ''), title: stTag === 'M' ? 'Modo Mono' : 'Modo Estéreo' }, stTag) : null,
+        el('span', { class: 'cb2-tag core', title: `Núcleo DSP ${coreTag}` }, coreTag),
+        el('button', { class: 'cb2-mv', title: 'Mover bloco à direita', disabled: pos === 4 ? '' : false, onclick: (ev) => { ev.stopPropagation(); moverBloco(pos, +1); } }, '▶')) : null);
+    c.append(card, el('div', { class: 'cable' }));
+  });
+  c.append(el('div', { class: 'jack' }, 'OUT'));
+  const swWarn = $('#stereoWarn');
+  if (swWarn) {
+    const av = usaCb2Ui() ? P.cb2HasStereoBeforeMono(cb2) : { aviso: false };
+    swWarn.hidden = !av.aviso;
+    if (av.aviso) swWarn.textContent = `Aviso: ${av.blocos.join(' e ')} em Estéreo antes do ${av.destinoMono} será somado para mono (L+R)/2 ao entrar no ${av.destinoMono}.`;
+  }
+  const sw = $('#editor .power-box'); if (sw) paintPower(sw); if (f) c.querySelector(`[data-k="${f}"]`)?.focus({ preventScroll: true });
   const feet = $('#feet'); feet.hidden = !isPedal(); feet.replaceChildren('Footswitches no LIVE');
   for (const [k, l] of [['irSection', 'A: IR / Reverb'], ['delaySection', 'B: Delay / Mod'], ['toneSection', 'C: Tone / Amp']])
     feet.append(el('button', { class: 'foot', 'aria-pressed': String(p[k] === 1), onclick: () => { setP(k, p[k] ? 0 : 1); render(); } }, el('i'), l));
@@ -768,17 +997,129 @@ function dropdown(label, groups, value, pick, { key = 'dd', redesenhar = true } 
   };
   return box;
 }
-function paintPower(box) { const on = BLOCKS.find((b) => b.id === state.block).on(cur()); box.querySelector('button').setAttribute('aria-checked', String(on)); box.querySelector('output').textContent = on ? 'ON' : 'OFF'; }
-function powerSwitch() { const n = el('button', { class: 'power', role: 'switch', 'data-k': 'power', 'aria-label': `Ligar ou desligar ${BLOCKS.find((b) => b.id === state.block).name}`, onclick: () => { toggle(state.block); $('[data-k=power]')?.focus({ preventScroll: true }); } });
+function paintPower(box) { const on = blockById(state.block).on(cur(), curCb2()); box.querySelector('button').setAttribute('aria-checked', String(on)); box.querySelector('output').textContent = on ? 'ON' : 'OFF'; }
+function powerSwitch() { const n = el('button', { class: 'power', role: 'switch', 'data-k': 'power', 'aria-label': `Ligar ou desligar ${blockById(state.block).name}`, onclick: () => { toggle(state.block); $('[data-k=power]')?.focus({ preventScroll: true }); } });
   n.innerHTML = '<span class="track" aria-hidden="true"><span class="thumb"></span></span>';
   const box = el('div', { class: 'knob power-box' }, n, el('label', {}, 'Módulo'), el('output')); paintPower(box); return box; }
 const panel = (title, side, main) => { const row = main.find((n) => n && n.className === 'knobs'); row.prepend(powerSwitch());
   return [el('h2', {}, title), el('div', { class: 'module' + (side.length ? '' : ' solo') }, side.length ? el('div', { class: 'side' }, ...side) : null, el('div', { class: 'params' }, ...main))]; };
 const btn = (t, fn, cls = '') => el('button', { class: 'btn ' + cls, onclick: fn }, t);
+const pillBtn = (id, label, ativo, txtOn, txtOff, onClick) => el('div', { class: 'dd' }, el('span', {}, label),
+  el('button', { type: 'button', class: 'cb2-pill', id, 'aria-pressed': String(Boolean(ativo)), onclick: onClick }, ativo ? txtOn : txtOff));
+const sdb = (d) => (Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)) + ' dB';
+const hzFmt = (x) => (x >= 1000 ? (x / 1000).toFixed(1) + ' kHz' : Math.round(x) + ' Hz');
+
+function painelAmpCb2(cb2) {
+  const titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${cb2.ampType + 1}: ${AMPS[cb2.ampType][0]}`);
+  const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
+  const eqAtivo = Boolean(cb2.ampFlags & 1);
+  const eqKnobs = eqAtivo
+    ? [
+      knob({ label: 'Bass', min: 0, max: 100, value: cb2.ampBass, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setCb2Param('ampBass', v) }),
+      knob({ label: 'Middle', min: 0, max: 100, value: cb2.ampMid, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setCb2Param('ampMid', v) }),
+      knob({ label: 'Treble', min: 0, max: 100, value: cb2.ampTreble, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setCb2Param('ampTreble', v) }),
+    ]
+    : [knob({ label: 'Tone (fábrica)', min: 0, max: 15, value: cb2.ampToneFab, def: 7, fmt: (v) => (v + 1) + ' / 16', onChange: (v) => setCb2Param('ampToneFab', v) })];
+  const selKnob = dropdown('Knob TONE no pedal', [[null, P.CB2_KNOB_MAPS.tone.map((t, k) => [k, t, k + 1])]], cb2.ampKnobMap, (v) => setCb2Param('ampKnobMap', Number(v)), { key: 'cb2-amp-knob', redesenhar: false });
+  return [
+    titulo,
+    el('div', { class: 'knobs' },
+      grupo('Pré', knob({ label: 'Gain', min: 0, max: 100, value: cb2.ampGain, def: 50, fmt: (v) => v + '%', onChange: (v) => setCb2Param('ampGain', v) })),
+      grupo(eqAtivo ? 'EQ 3 Bandas (120 / 750 / 3k Hz)' : 'Tone original (16 posições)', ...eqKnobs),
+      grupo('Power', knob({ label: 'Master', min: 0, max: 100, value: cb2.ampMaster, def: 50, fmt: (v) => sdb(v <= 50 ? (v - 50) * 0.48 : (v - 50) * 0.24), onChange: (v) => setCb2Param('ampMaster', v) }))),
+    el('div', { class: 'cb2-row' },
+      pillBtn('btnEqMode', 'Controle de timbre', eqAtivo, 'EQ 3 Bandas', 'Tone de Fábrica (16 pos)', () => setCb2Param('ampFlags', cb2.ampFlags ^ 1, { redrawEditor: true })),
+      selKnob),
+    el('p', { class: 'cap' }, 'Plus 2.0 (base 100% original): sempre processado em mono; EQ de 3 bandas (±12 dB) ou Tone original (0xC488C0).')
+  ];
+}
+function painelModCb2(cb2) {
+  const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
+  const kRate = knob({ label: 'Rate', min: 0, max: 100, value: cb2.modRate, def: 35, fmt: (v) => (0.05 + v * 0.08).toFixed(2) + ' Hz', onChange: (v) => setCb2Param('modRate', v) });
+  const kDepth = knob({ label: 'Depth', min: 0, max: 100, value: cb2.modDepth, def: 50, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modDepth', v) });
+  const kMix = knob({ label: 'Mix', min: 0, max: 100, value: cb2.modMix, def: 60, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modMix', v) });
+  const kFb = knob({ label: 'Feedback', min: 0, max: 100, value: cb2.modFb, def: 15, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modFb', v) });
+  const grupos = [grupo('Controles principais', kRate, kDepth, kMix, kFb)];
+  if (cb2.modTipo >= 2 && cb2.modTipo <= 4) {
+    grupos.push(grupo('Varredura',
+      knob({ label: 'Freq Mín', min: 0, max: 100, value: cb2.modFmin, def: 25, fmt: (v) => hzFmt(40 + v * 39.6), onChange: (v) => setCb2Param('modFmin', v) }),
+      knob({ label: 'Freq Máx', min: 0, max: 100, value: cb2.modFmax, def: 75, fmt: (v) => hzFmt(200 + v * 118), onChange: (v) => setCb2Param('modFmax', v) })));
+  }
+  const lfoVal = (cb2.modFlags >> 1) & 3;
+  const estVal = Math.min(2, (cb2.modFlags >> 4) & 3);
+  const extras = [
+    dropdown('Forma do LFO', [[null, P.CB2_LFO_FORMAS.map((t, k) => [k, t, k + 1])]], lfoVal,
+      (v) => setCb2Param('modFlags', (cb2.modFlags & ~6) | ((Number(v) & 3) << 1)), { key: 'cb2-mod-lfo', redesenhar: false }),
+    cb2.modTipo === 2
+      ? dropdown('Estágios', [[null, [[0, '2 estágios', 1], [1, '4 estágios', 2], [2, '6 estágios', 3]]]], estVal,
+        (v) => setCb2Param('modFlags', (cb2.modFlags & ~0x30) | ((Number(v) & 3) << 4)), { key: 'cb2-mod-stages', redesenhar: false })
+      : null,
+    dropdown('Knob MOD no pedal', [[null, P.CB2_KNOB_MAPS.mod.map((t, k) => [k, t, k + 1])]], cb2.modKnobMap,
+      (v) => setCb2Param('modKnobMap', Number(v)), { key: 'cb2-mod-knob', redesenhar: false }),
+  ].filter(Boolean);
+  return [
+    el('div', { class: 'knobs' }, ...grupos),
+    el('div', { class: 'cb2-row' }, ...extras),
+    el('p', { class: 'cap' }, `Tipo ${P.CB2_MOD_TIPOS[cb2.modTipo]} (${cb2.modFlags & 1 ? 'Estéreo L/R' : 'Mono'}). Em Chorus estéreo os canais operam em oposição de fase (180°).`)
+  ];
+}
+function painelDelayCb2(cb2) {
+  const eff = P.cb2DelayEffectiveMs(cb2), bpmMode = Boolean(cb2.dlyFlags & 2);
+  const kTempo = bpmMode
+    ? knob({ label: 'BPM', min: 40, max: 240, value: cb2.dlyBpm, def: 120, fmt: (v) => v + ' BPM', onChange: (v) => setCb2Param('dlyBpm', v) })
+    : knob({ label: 'Time', min: 20, max: eff.tetoMs, value: Math.min(eff.tetoMs, cb2.dlyTimeMs), def: Math.min(eff.tetoMs, 320), fmt: (v) => v + ' ms', onChange: (v) => setCb2Param('dlyTimeMs', v) });
+  const kFb = knob({ label: 'Feedback', min: 0, max: 100, value: cb2.dlyFb, def: 40, fmt: (v) => v + '%', onChange: (v) => setCb2Param('dlyFb', v) });
+  const kMix = knob({ label: 'Mix', min: 0, max: 100, value: cb2.dlyMix, def: 25, fmt: (v) => v + '%', onChange: (v) => setCb2Param('dlyMix', v) });
+  const rowBpm = bpmMode ? el('div', { class: 'cb2-row' },
+    dropdown('Figura rítmica', [[null, P.CB2_DLY_FIGS.map((f) => [f.id, f.nome, f.id + 1, f.curto])]], cb2.dlyFigura,
+      (v) => setCb2Param('dlyFigura', Number(v), { redrawEditor: true }), { key: 'cb2-dly-fig' }),
+    el('button', { type: 'button', class: 'btn', id: 'btnTapTempo', onclick: tapTempo }, 'Tap Tempo')) : null;
+  return [
+    el('div', { class: 'knobs' }, kTempo, kFb, kMix),
+    rowBpm,
+    el('p', { class: 'cap' }, `Tempo efetivo: ${eff.ms} ms (máx. ${eff.tetoMs} ms em ${cb2.dlyFlags & 1 ? 'Ping-Pong' : 'Mono'}${eff.capado ? ` · limitado de ${eff.brutoMs} ms` : ''}).`)
+  ].filter(Boolean);
+}
+function painelReverbCb2(cb2) {
+  return [
+    el('div', { class: 'knobs' },
+      knob({ label: 'Decay', min: 0, max: 100, value: cb2.revDecay, def: 55, fmt: (v) => v + '%', onChange: (v) => setCb2Param('revDecay', v) }),
+      knob({ label: 'Mix', min: 0, max: 100, value: cb2.revMix, def: 30, fmt: (v) => v + '%', onChange: (v) => setCb2Param('revMix', v) }),
+      knob({ label: 'Tone', min: 0, max: 100, value: cb2.revTone, def: 65, fmt: (v) => v + '%', onChange: (v) => setCb2Param('revTone', v) }),
+      knob({ label: 'Modulação', min: 0, max: 100, value: cb2.revMod, def: 35, fmt: (v) => v + '%', onChange: (v) => setCb2Param('revMod', v) })),
+    el('div', { class: 'cb2-row' },
+      dropdown('Knob REVERB no pedal', [[null, P.CB2_KNOB_MAPS.reverb.map((t, k) => [k, t, k + 1])]], cb2.revKnobMap,
+        (v) => setCb2Param('revKnobMap', Number(v)), { key: 'cb2-rev-knob', redesenhar: false })),
+    el('p', { class: 'cap' }, `Modelo ${P.CB2_REV_TIPOS[cb2.revTipo]} (${cb2.revFlags & 1 ? 'Estéreo' : 'Mono'}): modulação na cauda ajustável (0..100%).`)
+  ];
+}
+
 function drawEditor() {
   if (document.querySelector('#editor .sel.aberto')) { editorPendente = true; return; }
   for (const l of [...listasAbertas]) if (!l.box.isConnected) listasAbertas.delete(l);
-  const p = cur(), e = $('#editor'), b = BLOCKS.find((x) => x.id === state.block); e.style.setProperty('--c', b.c); e.replaceChildren();
+  const p = cur(), cb2 = curCb2(), e = $('#editor'), b = blockById(state.block); e.style.setProperty('--c', b.c); e.replaceChildren();
+  if (usaCb2Ui()) {
+    if (b.id === 'amp') e.append(...panel('Amp', [
+      dropdown('Tipo de amp', Object.keys(KIND).map((k) => [KIND[k], AMPS.map(([nome, kk], i) => [i, `TYPE ${i + 1}: ${nome}`, i + 1, nome, kk]).filter((a) => a[4] === k)]), cb2.ampType, (v) => {
+        const n = Number(v); setCb2Param('ampType', n, { redrawEditor: true }); if (isPedal() && conectado()) setP('type', n);
+      }),
+      fichaAmp(cb2.ampType)], painelAmpCb2(cb2)));
+    if (b.id === 'mod') e.append(...panel('Modulação', [
+      dropdown('Tipo de modulação', [[null, P.CB2_MOD_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.modTipo, (v) => setCb2Param('modTipo', Number(v), { redrawEditor: true })),
+      pillBtn('btnModStereo', 'Saída do bloco', Boolean(cb2.modFlags & 1), 'Estéreo', 'Mono', () => setCb2Param('modFlags', cb2.modFlags ^ 1, { redrawEditor: true }))],
+      painelModCb2(cb2)));
+    if (b.id === 'delay') e.append(...panel('Delay', [
+      dropdown('Tipo de delay', [[null, P.CB2_DLY_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.dlyTipo, (v) => setCb2Param('dlyTipo', Number(v), { redrawEditor: true })),
+      pillBtn('btnDlyStereo', 'Modo de atraso', Boolean(cb2.dlyFlags & 1), 'Ping-Pong', 'Mono', () => setCb2Param('dlyFlags', cb2.dlyFlags ^ 1, { redrawEditor: true })),
+      pillBtn('btnDlySync', 'Sincronismo', Boolean(cb2.dlyFlags & 2), 'BPM + Figura', 'Livre (ms)', () => setCb2Param('dlyFlags', cb2.dlyFlags ^ 2, { redrawEditor: true }))],
+      painelDelayCb2(cb2)));
+    if (b.id === 'reverb') e.append(...panel('Reverb', [
+      dropdown('Tipo de reverb', [[null, P.CB2_REV_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.revTipo, (v) => setCb2Param('revTipo', Number(v), { redrawEditor: true })),
+      pillBtn('btnRevStereo', 'Saída do bloco', Boolean(cb2.revFlags & 1), 'Estéreo', 'Mono', () => setCb2Param('revFlags', cb2.revFlags ^ 1, { redrawEditor: true }))],
+      painelReverbCb2(cb2)));
+    if (b.id === 'cab') drawCab(e);
+    return;
+  }
   if (b.id === 'amp') e.append(...panel('Amp', [
     dropdown('Tipo de amp', Object.keys(KIND).map((k) => [KIND[k], AMPS.map(([nome, kk], i) => [i, `TYPE ${i + 1}: ${nome}`, i + 1, nome, kk]).filter((a) => a[4] === k)]), p.type, (v) => setP('type', Number(v))),
     fichaAmp(p.type)],
@@ -1031,7 +1372,12 @@ function drawCab(e) {
   const i = state.irSel, ir = irs[i], p = cur();
   const wave = el('canvas', { 'aria-label': 'Forma de onda do IR' }), resp = el('canvas', { 'aria-label': 'Resposta de frequência do IR' });
   const refresh = () => { processIr(ir); wave.hidden = resp.hidden = !ir.samples; drawWave(wave, ir.samples); drawResp(resp, ir.samples); };
-  const slots = [dropdown('IR (gabinete)', [[null, state.slotNames.map((n, k) => [k + 1, `${k + 1}. ${n}`, k + 1, n])]], p.cabinet || parked[pidx()].cabinet || i + 1, (v) => { const n = Number(v); state.irSel = n - 1; if (isPedal()) setP('cabinet', n); }),
+  const cabAtual = (usaCb2Ui() ? curCb2().cabSlot : p.cabinet) || parked[pidx()].cabinet || i + 1;
+  const slots = [dropdown('IR (gabinete)', [[null, state.slotNames.map((n, k) => [k + 1, `${k + 1}. ${n}`, k + 1, n])]], cabAtual, (v) => {
+    const n = Number(v); state.irSel = n - 1;
+    if (usaCb2Ui()) { const c = curCb2(); c.ativos |= 2; setCb2Param('cabSlot', n, { redrawEditor: true }); if (isPedal() && conectado()) enviarVivo(9, n); }
+    else if (isPedal()) setP('cabinet', n);
+  }),
     el('label', { class: 'dd' }, el('span', {}, `Nome do slot ${i + 1} (só no editor)`), el('input', { value: state.slotNames[i], maxlength: 40, onchange: (ev) => { state.slotNames[i] = ev.target.value; persist(); render(); } }))];
   /* importar = gravar direto no slot (pedido de Gabriel, 2026-12-01). Continua: lê 2x, baixa a cópia do IR anterior, apaga+grava, relê 2x. */
   const load = async (f) => { if (!f) return; try {
@@ -1065,41 +1411,111 @@ function setMode(m) { if (state.mode === m) return; toast(conectado() ? `Para ir
 function drawTop() {
   $('#modeSel').replaceChildren(...[['preset', 'PRESET'], ['pedal', 'LIVE']].map(([m, t]) => el('button', { role: 'radio', 'data-k': 'm' + m, 'aria-checked': String(state.mode === m), onclick: () => setMode(m) }, t)));
   const fora = conectado() && state.pedal && state.pedal.modo !== 0 && state.pedal.modo !== 1;
-  $('#modeNote').textContent = fora ? 'O pedal está no afinador ou em outro modo.' : isPedal() ? 'LIVE: gire os knobs aqui (ou no pedal) e o som muda na hora. "Salvar no preset…" guarda este som em A, B ou C.'
-    : conectado() ? `PRESET ${'ABC'[state.slot]}: o Studio mostra os parâmetros de cada preset. Para editar, ponha o pedal em LIVE.` : '';
+  $('#modeNote').textContent = fora ? 'O pedal está no afinador ou em outro modo.' : isPedal()
+    ? (state.cb2Ativo ? 'LIVE (Plus 2.0): edite cadeia livre, estéreo/mono e parâmetros na hora. "Salvar no preset…" grava no banco e na flash 0x5F000.' : 'LIVE: gire os knobs aqui (ou no pedal) e o som muda na hora. "Salvar no preset…" guarda este som em A, B ou C.')
+    : conectado()
+      ? (state.cb2Ativo ? `PRESET ${'ABC'[state.slot]} (Plus 2.0): cadeia livre e parâmetros editáveis na RAM; "Salvar no preset…" grava na flash 0x5F000.` : `PRESET ${'ABC'[state.slot]}: o Studio mostra os parâmetros de cada preset. Para editar, ponha o pedal em LIVE.`)
+      : '';
   $('#modeNote').classList.toggle('warn', Boolean(fora));
+  const btnMono = $('#btnSaidaMono');
+  if (btnMono) {
+    const mono = Boolean(state.cb2GlobalFlags & 1);
+    btnMono.textContent = mono ? 'Saída: Mono' : 'Saída: Estéreo';
+    btnMono.setAttribute('aria-pressed', String(mono));
+    btnMono.classList.toggle('mono-on', mono);
+  }
   const ps = $('#presetSel'); ps.hidden = isPedal(); $('#presetName').readOnly = isPedal();
-  ps.replaceChildren(...[0, 1, 2].map((i) => el('button', { role: 'radio', 'aria-checked': String(i === state.slot), title: state.presets[i].name, onclick: () => { state.slot = i; if (cur().cabinet) state.irSel = cur().cabinet - 1; render(); } }, 'ABC'[i])));
-  $('#presetName').value = isPedal() ? 'LIVE' : cur().name;
-  $('#presetKnob').replaceChildren(knob({ label: 'Vol. preset', max: 127, value: cur().volume, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127), onChange: (v) => setP('volume', v) }));
+  ps.replaceChildren(...[0, 1, 2].map((i) => el('button', { role: 'radio', 'aria-checked': String(i === state.slot), title: usaCb2Ui() ? (state.cb2Banco[i]?.nome || state.presets[i].name) : state.presets[i].name,
+    onclick: () => { state.slot = i; const cab = usaCb2Ui() ? curCb2().cabSlot : cur().cabinet; if (cab) state.irSel = cab - 1; render(); } }, 'ABC'[i])));
+  $('#presetName').value = isPedal() ? 'LIVE' : (usaCb2Ui() ? (curCb2().nome || cur().name) : cur().name);
+  const volKnob = usaCb2Ui()
+    ? knob({ label: 'Vol. preset', max: 127, value: curCb2().presetVol, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127),
+      onChange: (v) => { setCb2Param('presetVol', v); if (isPedal() && conectado()) enviarVivo(5, v); } })
+    : knob({ label: 'Vol. preset', max: 127, value: cur().volume, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127), onChange: (v) => setP('volume', v) });
+  $('#presetKnob').replaceChildren(volKnob);
   desenharMaster();
 }
 function render() { drawTop(); drawChain(); drawEditor(); }
-$('#presetName').oninput = (e) => { if (!isPedal()) { cur().name = e.target.value; persist(); } };
+$('#presetName').oninput = (e) => {
+  if (!isPedal()) {
+    cur().name = e.target.value;
+    if (usaCb2Ui()) {
+      curCb2().nome = e.target.value.slice(0, 15);
+      if (state.cb2Ativo && conectado()) enviarVivo('cb2Banco', { slot: state.slot, bytes: Array.from(P.encodeCb2Preset(curCb2())) });
+    }
+    persist();
+  }
+};
 $('#btnConnect').onclick = () => { if (conectado()) { desconectar(); return; } busy(() => conectar()).then(() => { if (conectado()) lerAmpsIrs(); }); };
+
+async function lerCb2BancoRaw(slot) {
+  const addr = P.CB2_CTRL.banco + slot * P.CB2_CTRL.presetTam, off = (addr - P.ESTADO.base) >>> 0;
+  const m = await xfer(P.cb2ReadBancoRequest(slot), (r) => r.type === 0x23 && r.content[0] === 4 && ((r.content[1] | (r.content[2] << 8) | (r.content[3] << 16) | (r.content[4] << 24)) >>> 0) === off, 1500);
+  return m.content.slice(8, 8 + P.CB2_CTRL.presetTam);
+}
+async function salvarBancoCb2(dest) {
+  const rGlob = await xfer(P.cb2WriteGlobalRequest(state.cb2GlobalFlags), P.isAck, 1500);
+  if (!P.ackOk(rGlob)) throw new Error('Escrita do modo global mono/estéreo recusada.');
+  for (let s = 0; s < 3; s++) {
+    const bytes = Array.from(P.encodeCb2Preset(state.cb2Banco[s]));
+    const rb = await xfer(P.cb2WriteBancoRequest(s, bytes), P.isAck, 1500);
+    if (!P.ackOk(rb)) throw new Error(`Escrita do preset CB2 ${'ABC'[s]} recusada.`);
+  }
+  const rc = await xfer(P.cb2SendCmdRequest(1, 0xff), P.isAck, 1500);
+  if (!P.ackOk(rc)) throw new Error('Comando de gravação flash CB2 recusado.');
+  let hdr = await lerCb2Header();
+  for (let t = 0; t < 30 && hdr.cmdStatus === 1; t++) {
+    await new Promise((s) => setTimeout(s, 100));
+    hdr = await lerCb2Header();
+  }
+  if (!hdr.suportado || hdr.cmdStatus !== 0 || !hdr.flashOk) {
+    throw new Error(`Gravação na flash 0x5F000 falhou (status=${hdr.cmdStatus}, flashOk=${hdr.flashOk}).`);
+  }
+  for (let s = 0; s < 3; s++) {
+    const esp = Array.from(P.encodeCb2Preset(state.cb2Banco[s]));
+    const b1 = await lerCb2BancoRaw(s), b2 = await lerCb2BancoRaw(s);
+    if (!(igual(b1, esp) && igual(b2, esp))) throw new Error(`A releitura 2x do slot CB2 ${'ABC'[s]} divergiu.`);
+  }
+  state.cb2Header = hdr;
+  mon('info', null, `CB2 gravado na flash 0x5F000 (slot dest ${'ABC'[dest]}, idx ${hdr.flashIdx}, seq ${hdr.flashSeq}) e conferido 2x`);
+  return hdr;
+}
+
 $('#btnSave').onclick = () => {
   if (working) return toast('Aguarde a operação atual terminar.', true);
   if (!conectado()) return toast('Conecte o pedal para salvar.', true);
   const d = $('#saveDlg'), nm = $('#saveName'); let destino = isPedal() ? 0 : state.slot;
-  const montar = () => $('#saveDestBox').replaceChildren(dropdown('Preset de destino', [[null, state.presets.map((q, k) => [k, `Preset ${'ABC'[k]} (${q.name})`])]], destino, (v) => { destino = Number(v); montar(); sync(); $('[data-k=destino]')?.focus(); }, { key: 'destino', redesenhar: false }));
-  const sync = () => { const k = destino; nm.value = state.presets[k].name; $('#saveYes').textContent = `Salvar no preset ${'ABC'[k]}`;
-    const cb = cur().cabinet, extra = cb && irsSujos().includes(cb - 1) ? [`do IR ${cb}`] : [];
+  const montar = () => $('#saveDestBox').replaceChildren(dropdown('Preset de destino', [[null, state.presets.map((q, k) => [k, `Preset ${'ABC'[k]} (${state.cb2Ativo ? (state.cb2Banco[k]?.nome || q.name) : q.name})`])]], destino, (v) => { destino = Number(v); montar(); sync(); $('[data-k=destino]')?.focus(); }, { key: 'destino', redesenhar: false }));
+  const sync = () => { const k = destino; nm.value = state.cb2Ativo ? (state.cb2Banco[k]?.nome || state.presets[k].name) : state.presets[k].name; $('#saveYes').textContent = `Salvar no preset ${'ABC'[k]}`;
+    const cb = usaCb2Ui() ? (cb2On('cab', curCb2()) ? curCb2().cabSlot : 0) : cur().cabinet, extra = cb && irsSujos().includes(cb - 1) ? [`do IR ${cb}`] : [];
     $('#saveInfo').textContent = `Grava ${isPedal() ? 'o som atual do LIVE' : 'o preset mostrado'} no preset ${'ABC'[k]} do pedal (os outros dois ficam como estão).` + (extra.length ? ` Também grava os ajustes ${extra[0]}, que valem para todos os presets que o usam.` : '') + ' Você confirma digitando na próxima tela.'; };
   montar(); sync(); $('#saveNo').onclick = () => d.close();
   $('#saveYes').onclick = () => { d.close(); const dest = destino, data = { ...cur() }, nome = nm.value.trim() || state.presets[dest].name;
     let ok = false;
+    const cb2Copy = state.cb2Ativo ? P.decodeCb2Preset(P.encodeCb2Preset({ ...curCb2(), ordem: P.cb2SanitizeOrder(curCb2().ordem), nome: nome.slice(0, 15) })) : null;
+    if (cb2Copy) sincronizarLegadoCb2(cb2Copy, data);
     /* IR que também vai para a flash: entra na MESMA confirmação digitada (1/12) */
     const extra = data.cabinet && irsSujos().includes(data.cabinet - 1) ? [`IR ${data.cabinet} (vale para todos os presets que usam este slot)`] : [];
     const extraHtml = extra.length ? `<p><b>Também grava na flash:</b></p><ul>${extra.map((x) => `<li>${x}</li>`).join('')}</ul>` : '', frase = `GRAVAR preset ${'ABC'[dest]}`;
     busy(async () => { const atual = await ler2x(5, 0, 48, 'presets'); const img = atual.slice();
       const bytes = toBytes(data);
-      if (data.type === 0) {
+      if (!state.cb2Ativo && data.type === 0) {
         const tw = P.decodeTwinBytes(data.livres);
         if (!tw.ativo) { const b = P.encodeTwinBytes({ ...tw, treble4: data.tone, ativo: true }); bytes[13] = b[0]; bytes[14] = b[1]; bytes[15] = b[2]; }
         const gain10 = isPedal() ? data.gain * (10 / 7) : P.twinGainFromPresetBytes(data.gain, data.tone, tw.ativo);
         const [g1, g2] = P.twinGainToPresetBytes(gain10); bytes[1] = g1; bytes[2] = g2;
       }
       bytes.slice(0, 16).forEach((v, k) => img[dest * 16 + k] = v);
+      if (state.cb2Ativo) {
+        const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, extraHtml + 'Mudanças nos presets salvos:', frase, { avisarIgual: false });
+        if (r === false) return;
+        if (r === null && !await ask(`Gravar preset ${'ABC'[dest]} (Plus 2.0) no pedal`, `<p>Os 16 bytes principais já estão salvos assim, mas os parâmetros estendidos (cadeia livre, estéreo/mono, EQ e efeitos) serão gravados na flash <code>0x5F000</code>.</p>` + extraHtml, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return; }
+        state.cb2Banco[dest] = cb2Copy;
+        await salvarBancoCb2(dest);
+        state.presets[dest] = fromBytes(img.slice(dest * 16, dest * 16 + 16), nome);
+        persist(); marcarNaoSalvo(false); render(); ok = true; toast(`Preset ${'ABC'[dest]} (Plus 2.0) gravado na flash e conferido 2x.`);
+        return;
+      }
       const r = await gravarBanco(img, `Gravar preset ${'ABC'[dest]} no pedal`, extraHtml + 'Mudanças nos presets salvos:', frase, { avisarIgual: !extra.length });
       if (r === null) { if (extra.length && !await ask(`Gravar no pedal`, `<p>O preset ${'ABC'[dest]} já está salvo assim.</p>` + extraHtml, 'Gravar', frase)) { toast('Cancelado. Nada foi enviado.'); return; } ok = true; marcarNaoSalvo(false); return; } if (!r) return;
       state.presets[dest].name = nome; persist(); marcarNaoSalvo(false); render(); ok = true; toast(`Preset ${'ABC'[dest]} gravado no pedal e conferido (memória 2x + registro na flash).`); })
@@ -1166,6 +1582,123 @@ $('#btnRestore').onclick = () => { if (!precisaPedal() || !bankBackup) return; b
 $('#btnFactory').onclick = () => { if (!precisaPedal()) return; if (fundo) return toast('Aguarde o fim da leitura dos amps e IRs (veja ao lado de "Conectado").', true); busy(restaurarFabrica); };
 $('#btnTecnico').onclick = () => { location.href = 'index.html'; };
 
+function exportarBancoJson() {
+  const obj = {
+    format: 'cubebaby-plus-200-bank',
+    version: 2,
+    globalFlags: state.cb2GlobalFlags & 1,
+    live: { ...state.cb2Live, ordem: P.cb2SanitizeOrder(state.cb2Live.ordem) },
+    banco: state.cb2Banco.map((p) => ({ ...p, ordem: P.cb2SanitizeOrder(p.ordem) })),
+    slotNames: state.slotNames.slice(),
+  };
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    baixar(`banco_cb2_${carimbo()}.json`, JSON.stringify(obj, null, 2), 'application/json');
+  }
+  return obj;
+}
+function importarBancoJson(data) {
+  const obj = typeof data === 'string' ? JSON.parse(data) : data;
+  if (!obj || obj.format !== 'cubebaby-plus-200-bank' || !Array.isArray(obj.banco) || obj.banco.length !== 3) {
+    throw new Error('Arquivo JSON inválido (esperado formato cubebaby-plus-200-bank com 3 presets).');
+  }
+  state.cb2GlobalFlags = Number(obj.globalFlags || 0) & 1;
+  state.cb2Banco = obj.banco.map((p, s) => {
+    const d = P.decodeCb2Preset(P.encodeCb2Preset(p));
+    if (!d.nome) d.nome = 'Preset ' + 'ABC'[s];
+    return d;
+  });
+  if (obj.live) state.cb2Live = P.decodeCb2Preset(P.encodeCb2Preset(obj.live));
+  if (Array.isArray(obj.slotNames)) obj.slotNames.slice(0, 8).forEach((n, i) => { state.slotNames[i] = String(n).slice(0, 40); });
+  for (let s = 0; s < 3; s++) {
+    sincronizarLegadoCb2(state.cb2Banco[s], state.presets[s]);
+    state.presets[s].name = state.cb2Banco[s].nome || state.presets[s].name;
+  }
+  if (state.pedalLive) sincronizarLegadoCb2(state.cb2Live, state.pedalLive);
+  if (state.cb2Ativo && conectado()) {
+    const gf = state.cb2GlobalFlags, bCopy = state.cb2Banco.map((p) => Array.from(P.encodeCb2Preset(p))), lCopy = Array.from(P.encodeCb2Preset(state.cb2Live));
+    run(async () => {
+      await xferVivo(P.cb2WriteGlobalRequest(gf));
+      for (let s = 0; s < 3; s++) await xferVivo(P.cb2WriteBancoRequest(s, bCopy[s]));
+      if (isPedal()) await xferVivo(P.cb2WriteLiveRequest(lCopy));
+    }).catch(fail);
+  }
+  marcarNaoSalvo(true); persist(); render();
+  return obj;
+}
+
+const btnSaidaMono = $('#btnSaidaMono');
+if (btnSaidaMono) btnSaidaMono.onclick = () => toggleSaidaMono();
+const btnExportJson = $('#btnExportJson');
+if (btnExportJson) btnExportJson.onclick = () => { exportarBancoJson(); toast('Banco CB2 exportado (.json).'); };
+const btnImportJson = $('#btnImportJson');
+if (btnImportJson) btnImportJson.onclick = async () => {
+  try {
+    const arq = await escolherArquivo('.json,application/json'); if (!arq) return;
+    importarBancoJson(new TextDecoder().decode(Uint8Array.from(arq.bytes)));
+    toast('Banco CB2 importado. Use "Salvar no preset…" para gravar no pedal.');
+  } catch (e) { fail(e); }
+};
+
+/* ---------- Audição estéreo offline (Web Audio 48 kHz + simulador-v2.js) ---------- */
+const btnPreview = $('#btnPreview'), previewDlg = $('#previewDlg');
+if (btnPreview && previewDlg) {
+  const prev = { ctx: null, src: null, wav: null, nome: 'Riff interno', dry: false };
+  const prevStop = () => { try { prev.src?.stop(); } catch (e) {} prev.src = null; };
+  const updPrevInfo = (res) => {
+    const pL = res ? Math.min(100, Math.round(res.peakL * 100)) : 0;
+    const pR = res ? Math.min(100, Math.round(res.peakR * 100)) : 0;
+    if ($('#prevBarL')) $('#prevBarL').style.width = pL + '%';
+    if ($('#prevBarR')) $('#prevBarR').style.width = pR + '%';
+    if ($('#prevValL')) $('#prevValL').textContent = pL + '%';
+    if ($('#prevValR')) $('#prevValR').textContent = pR + '%';
+    if ($('#prevInfo')) $('#prevInfo').textContent = !res ? 'Pronto para simular a cadeia livre em 48 kHz.'
+      : (prev.dry ? 'Bypass seco (sinal mono idêntico em L e R).'
+        : `Renderizado em ${res.isStereo ? 'Estéreo (L/R)' : 'Mono'}${res.stereoAntesMono ? ' · bloco estéreo antes de Amp/IR foi somado em (L+R)/2.' : '.'}`);
+  };
+  btnPreview.onclick = () => { updPrevInfo(null); previewDlg.showModal(); };
+  if ($('#prevFechar')) $('#prevFechar').onclick = () => { prevStop(); previewDlg.close(); };
+  previewDlg.oncancel = () => prevStop();
+  if ($('#prevDry')) $('#prevDry').onclick = () => { prev.dry = !prev.dry; $('#prevDry').setAttribute('aria-pressed', String(prev.dry)); };
+  if ($('#prevWavInput')) $('#prevWavInput').onchange = async (ev) => {
+    const f = ev.target.files?.[0]; if (!f) return;
+    try {
+      const w = readWav(await f.arrayBuffer());
+      const x = await to48k(w.samples, w.rate);
+      prev.wav = x.subarray(0, Math.min(x.length, 48000 * 6));
+      prev.nome = f.name;
+      if ($('#prevSrcTxt')) $('#prevSrcTxt').textContent = `${f.name} (${(prev.wav.length / 48000).toFixed(1)} s)`;
+    } catch (e) { fail(e); }
+  };
+  if ($('#prevPlay')) $('#prevPlay').onclick = async () => {
+    try {
+      if (!SimV2) throw new Error('Simulador v2 não carregado.');
+      prevStop();
+      const entrada = prev.wav || SimV2.gerarRiffTeste(2.4, 48000);
+      let res;
+      if (prev.dry) {
+        const pkDry = entrada.reduce((m, s) => Math.max(m, Math.abs(s)), 0);
+        res = { L: entrada, R: entrada, peakL: pkDry, peakR: pkDry, stereoAntesMono: false, isStereo: false };
+      } else {
+        res = SimV2.processar(entrada, curCb2(), { amps: state.amps, irs: state.irs, up: state.up }, {
+          saidaMono: Boolean(state.cb2GlobalFlags & 1),
+          master: state.masterCtrl?.suportado ? state.masterCtrl.valor : 127,
+        });
+      }
+      updPrevInfo(res);
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return toast('Simulação calculada; Web Audio API indisponível neste ambiente.', true);
+      if (!prev.ctx) prev.ctx = new Ctx({ sampleRate: 48000 });
+      if (prev.ctx.state === 'suspended') await prev.ctx.resume();
+      const buf = prev.ctx.createBuffer(2, res.L.length, 48000);
+      buf.copyToChannel(res.L, 0);
+      buf.copyToChannel(res.R, 1);
+      const src = prev.ctx.createBufferSource();
+      src.buffer = buf; src.connect(prev.ctx.destination); src.start();
+      prev.src = src;
+    } catch (e) { fail(e); }
+  };
+}
+
 /* ---------- Firmware do pedal (modo C) — pela ponte do servidor local, que roda o cube-rom.ps1 validado ---------- */
 const fw = { token: null, patches: [], rodando: false };
 async function fwApi(nome, corpo) {
@@ -1217,7 +1750,7 @@ $('#fwVoltar').onclick = async () => { const p = fwPatchSel(); if (!p || fw.roda
 render(); showConn();
 window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
   /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
-  get ocupado() { return working || !!fundo; }, cur, setP, enviarVivo, desconectar, desenharMaster };
+  get ocupado() { return working || !!fundo; }, cur, curCb2, setP, setCb2Param, moverBloco, reordenarBloco, toggleCb2Bloco, toggleSaidaMono, tapTempo, exportarBancoJson, importarBancoJson, lerCb2Estado, salvarBancoCb2, enviarVivo, desconectar, desenharMaster };
 })();
 </script>
 </body>

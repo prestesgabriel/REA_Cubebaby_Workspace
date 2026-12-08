@@ -12,8 +12,8 @@ const UP = fs.readFileSync(achar(require('../caminhos.js').FABRICA, 'cubebaby_A_
 const BASE_DIR = 'rom-modo-c-studio-20261129-183939';
 const BASE = fs.readFileSync(path.join(RAIZ, 'backup', BASE_DIR, 'flash_0x00000-0x80000_leitura1.bin'));
 const IMG = path.join(tmp, 'pedal.bin'); fs.writeFileSync(IMG, BASE);
-const PATCHES_DIR = path.join(RAIZ, 'firmware-novo', 'prototipos', 'saidas');
-const PATCH = path.join(PATCHES_DIR, 'teste-contador');
+const PATCHES_DIR = path.join(RAIZ, 'firmware-novo', 'saidas');
+const PATCH = path.join(PATCHES_DIR, 'cubebaby_plus_200');
 const FW = fs.readFileSync(path.join(PATCH, 'firmware.up')); const SHA8 = crypto.createHash('sha256').update(FW).digest('hex').slice(0, 8).toUpperCase();
 const PORTA = 8798, B = 'http://127.0.0.1:' + PORTA;
 const GRAV = path.join(RAIZ, 'backup', 'gravacoes'); const listaBackups = () => fs.readdirSync(GRAV).concat(fs.readdirSync(path.join(RAIZ, 'backup'))).sort().join('|'); const backupsAntes = listaBackups();
@@ -31,10 +31,10 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(Boolean(bk.ok && /BACKUP OK/.test(bk.saida) && pasta && path.resolve(pasta.trim()).toLowerCase().startsWith(path.resolve(tmp).toLowerCase())),'Backup: 2 leituras iguais, salvo na pasta temporária (não em backup\\)');
   if (pasta) ok(fs.readFileSync(path.join(pasta, 'flash_0x00000-0x80000_leitura1.bin')).equals(BASE), 'Backup: conteúdo = imagem do pedal');
   // gravar e voltar com as frases certas
-  const g = await post('gravar', { patch: 'teste-contador', frase: 'GRAVAR PATCH ' + SHA8 });
+  const g = await post('gravar', { patch: 'cubebaby_plus_200', frase: 'GRAVAR PATCH ' + SHA8 });
   ok(g.ok && /PATCH GRAVADO/.test(g.saida) && img().subarray(0, 0x60000).equals(FW.subarray(0x100, 0x60100)), 'Gravar patch pelo Studio: área de código = firmware.up');
   ok(img().subarray(0x60000).equals(BASE.subarray(0x60000)), 'Gravar patch: área de dados intacta');
-  const v = await post('voltar', { patch: 'teste-contador', frase: 'VOLTAR FABRICA ' + SHA8 });
+  const v = await post('voltar', { patch: 'cubebaby_plus_200', frase: 'VOLTAR FABRICA ' + SHA8 });
   ok(v.ok && /DE VOLTA AO CONTE/.test(v.saida) && img().equals(BASE), 'Voltar ao de fábrica pelo Studio: imagem = original');
   // restauração de fábrica
   const buf = img(); buf[0x33333] ^= 0xFF; buf[0x20] ^= 0x01; fs.writeFileSync(IMG, buf);

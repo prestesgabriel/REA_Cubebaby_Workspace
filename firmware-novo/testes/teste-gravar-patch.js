@@ -42,6 +42,7 @@ recusa('firmware.up igual ao .up A', derivado((b) => A.copy(b)));
 recusa('byte mudado fora do permitido (0x30000)', derivado((b) => { b[0x30000] ^= 0xFF; }));
 recusa('byte mudado no cabeçalho HLKJ (0x120)', derivado((b) => { b[0x120] ^= 0x01; }));
 recusa('gancho apontando fora do código novo', derivado((b) => { b.writeUInt32LE(0x00C40001, 0x49A60); }));
+recusa('gancho saida apontando fora do código novo', derivado((b) => { b.writeUInt32LE(0x00C40001, 0x46480); }));
 recusa('gancho sem o bit Thumb', derivado((b) => { b.writeUInt32LE(0x00C50000, 0x49A60); }));
 recusa('gancho apontando para área vazia', derivado((b) => { b.writeUInt32LE(0x00C58001, 0x49A60); }));
 recusa('CRC do CONFIG errado', derivado((b) => { b[0x50110] ^= 0x01; }, false));

@@ -309,11 +309,306 @@
     return readRequest(4, off, n);
   }
 
+  // ---------- Cube Baby Plus 2.0 (RAM 0x80BE00..0x80BF2F + flash 0x5F000) ----------
+  const CB2_CTRL = {
+    base: 0x80be00, headerLen: 32, tam: 304, fim: 0x80bf30,
+    magic: 0x32504243, versao: 0x00020000,
+    globalFlags: 0x80be08, corte: 0x80be09, cmdOp: 0x80be0a, cmdArg: 0x80be0b,
+    live: 0x80be20, banco: 0x80be60, presetTam: 64,
+  };
+  const CB2_BLK = {
+    AMP: 0, IR: 1, MOD: 2, DLY: 3, REV: 4, N: 5,
+    NOMES: ['Amp + EQ', 'Gabinete (IR)', 'Modulação', 'Delay', 'Reverb'],
+    SIGLAS: ['AMP', 'IR', 'MOD', 'DLY', 'REV'],
+  };
+  const CB2_MOD_TIPOS = ['Flanger', 'Tremolo / Auto-Pan', 'Phaser', 'Auto-Wah', 'Filtro Varrido', 'Chorus'];
+  const CB2_LFO_FORMAS = ['Seno', 'Triângulo', 'Serra'];
+  const CB2_DLY_TIPOS = ['Digital', 'Analog', 'Tape'];
+  const CB2_DLY_FIGS = [
+    { id: 0, nome: '1/4 (Semínima)', curto: '1/4', num: 60000 },
+    { id: 1, nome: '1/8. (Pontuada)', curto: '1/8.', num: 45000 },
+    { id: 2, nome: '1/8 (Colcheia)', curto: '1/8', num: 30000 },
+    { id: 3, nome: '1/8T (Tercina)', curto: '1/8T', num: 20000 },
+    { id: 4, nome: '1/16 (Semicolcheia)', curto: '1/16', num: 15000 },
+  ];
+  const CB2_REV_TIPOS = ['Room', 'Hall', 'Plate', 'Spring', 'Cloud'];
+  const CB2_KNOB_MAPS = {
+    tone: ['Bass', 'Middle', 'Treble', 'Master'],
+    mod: ['Rate', 'Depth', 'Mix', 'Feedback'],
+    reverb: ['Mix', 'Decay', 'Tone', 'Modulação'],
+  };
+  const clampInt = (v, mn, mx) => Math.max(mn, Math.min(mx, Math.round(Number.isFinite(Number(v)) ? Number(v) : mn)));
+
+  function cb2SanitizeOrder(ordem) {
+    if (!Array.isArray(ordem) || ordem.length !== 5) return [0, 1, 2, 3, 4];
+    const visto = new Set();
+    const out = [];
+    for (let i = 0; i < 5; i++) {
+      const b = ordem[i];
+      if (!Number.isInteger(b) || b < 0 || b >= 5 || visto.has(b)) return [0, 1, 2, 3, 4];
+      visto.add(b);
+      out.push(b);
+    }
+    return out;
+  }
+
+  function cb2DefaultPreset(slot) {
+    const AMP_PAD = [7, 4, 1], CAB_PAD = [4, 5, 2], VOL_PAD = [0x41, 0x46, 0x6f];
+    const s = Number.isInteger(slot) && slot >= 0 && slot <= 2 ? slot : 0;
+    return {
+      ordem: [0, 1, 2, 3, 4],
+      ativos: 0x1f,
+      ampType: AMP_PAD[s],
+      ampGain: s === 1 ? 30 : 75,
+      ampBass: 50, ampMid: 50, ampTreble: 50, ampMaster: 50,
+      ampFlags: 1,
+      ampToneFab: 7,
+      ampKnobMap: 2,
+      cabSlot: CAB_PAD[s],
+      modTipo: 5, modFlags: 1,
+      modRate: 35, modDepth: 50, modMix: 60, modFb: 15, modFmin: 25, modFmax: 75,
+      modKnobMap: 0, revKnobMap: 0,
+      presetVol: VOL_PAD[s],
+      dlyTimeMs: 320, dlyBpm: 120, dlyTipo: 0, dlyFlags: 1, dlyFigura: 1, dlyFb: 40, dlyMix: 25,
+      revTipo: 2, revFlags: 1, revDecay: 55, revMix: 30, revTone: 65, revMod: 35,
+      nome: 'Preset ' + 'ABC'[s],
+    };
+  }
+
+  function encodeCb2Preset(p) {
+    const b = new Uint8Array(64);
+    const ord = cb2SanitizeOrder(p.ordem);
+    for (let i = 0; i < 5; i++) b[i] = ord[i];
+    b[5] = clampInt(p.ativos, 0, 31);
+    b[6] = clampInt(p.ampType, 0, 8);
+    b[7] = clampInt(p.ampGain, 0, 100);
+    b[8] = clampInt(p.ampBass, 0, 100);
+    b[9] = clampInt(p.ampMid, 0, 100);
+    b[10] = clampInt(p.ampTreble, 0, 100);
+    b[11] = clampInt(p.ampMaster, 0, 100);
+    b[12] = (p.ampFlags ? 1 : 0) & 0xff;
+    b[13] = clampInt(p.ampToneFab, 0, 15);
+    b[14] = clampInt(p.ampKnobMap, 0, 3);
+    b[15] = clampInt(p.cabSlot, 0, 8);
+    b[16] = clampInt(p.modTipo, 0, 5);
+    b[17] = clampInt(p.modFlags, 0, 0x3f);
+    b[18] = clampInt(p.modRate, 0, 100);
+    b[19] = clampInt(p.modDepth, 0, 100);
+    b[20] = clampInt(p.modMix, 0, 100);
+    b[21] = clampInt(p.modFb, 0, 100);
+    b[22] = clampInt(p.modFmin, 0, 100);
+    b[23] = clampInt(p.modFmax, 0, 100);
+    b[24] = clampInt(p.modKnobMap, 0, 3);
+    b[25] = clampInt(p.revKnobMap, 0, 3);
+    b[26] = clampInt(p.presetVol, 0, 127);
+    b[27] = 0;
+    const ms = clampInt(p.dlyTimeMs, 20, 682);
+    const bpm = clampInt(p.dlyBpm, 40, 240);
+    b[28] = ms & 0xff; b[29] = (ms >> 8) & 0xff;
+    b[30] = bpm & 0xff; b[31] = (bpm >> 8) & 0xff;
+    b[32] = clampInt(p.dlyTipo, 0, 2);
+    b[33] = clampInt(p.dlyFlags, 0, 3);
+    b[34] = clampInt(p.dlyFigura, 0, 4);
+    b[35] = clampInt(p.dlyFb, 0, 100);
+    b[36] = clampInt(p.dlyMix, 0, 100);
+    b[40] = clampInt(p.revTipo, 0, 4);
+    b[41] = (p.revFlags ? 1 : 0);
+    b[42] = clampInt(p.revDecay, 0, 100);
+    b[43] = clampInt(p.revMix, 0, 100);
+    b[44] = clampInt(p.revTone, 0, 100);
+    b[45] = clampInt(p.revMod, 0, 100);
+    const nome = String(p.nome || '').slice(0, 15);
+    for (let i = 0; i < nome.length && i < 15; i++) b[48 + i] = nome.charCodeAt(i) & 0x7f;
+    return b;
+  }
+
+  function decodeCb2Preset(bytes) {
+    if (!bytes || bytes.length < 64) throw new Error('preset CB2 deve ter 64 B');
+    const b = bytes;
+    let nome = '';
+    for (let i = 48; i < 64 && b[i] !== 0; i++) nome += String.fromCharCode(b[i]);
+    return {
+      ordem: cb2SanitizeOrder([b[0], b[1], b[2], b[3], b[4]]),
+      ativos: b[5] & 0x1f,
+      ampType: Math.min(8, b[6]),
+      ampGain: Math.min(100, b[7]),
+      ampBass: Math.min(100, b[8]),
+      ampMid: Math.min(100, b[9]),
+      ampTreble: Math.min(100, b[10]),
+      ampMaster: Math.min(100, b[11]),
+      ampFlags: b[12] & 1,
+      ampToneFab: Math.min(15, b[13]),
+      ampKnobMap: Math.min(3, b[14]),
+      cabSlot: Math.min(8, b[15]),
+      modTipo: Math.min(5, b[16]),
+      modFlags: b[17] & 0x3f,
+      modRate: Math.min(100, b[18]),
+      modDepth: Math.min(100, b[19]),
+      modMix: Math.min(100, b[20]),
+      modFb: Math.min(100, b[21]),
+      modFmin: Math.min(100, b[22]),
+      modFmax: Math.min(100, b[23]),
+      modKnobMap: Math.min(3, b[24]),
+      revKnobMap: Math.min(3, b[25]),
+      presetVol: Math.min(127, b[26]),
+      dlyTimeMs: clampInt(b[28] | (b[29] << 8), 20, 682),
+      dlyBpm: clampInt(b[30] | (b[31] << 8), 40, 240),
+      dlyTipo: Math.min(2, b[32]),
+      dlyFlags: b[33] & 3,
+      dlyFigura: Math.min(4, b[34]),
+      dlyFb: Math.min(100, b[35]),
+      dlyMix: Math.min(100, b[36]),
+      revTipo: Math.min(4, b[40]),
+      revFlags: b[41] & 1,
+      revDecay: Math.min(100, b[42]),
+      revMix: Math.min(100, b[43]),
+      revTone: Math.min(100, b[44]),
+      revMod: Math.min(100, b[45]),
+      nome,
+    };
+  }
+
+  function cb2DelayEffectiveMs(p) {
+    let brutoMs = clampInt(p.dlyTimeMs, 20, 682);
+    if (p.dlyFlags & 2) {
+      const bpm = clampInt(p.dlyBpm, 40, 240);
+      const fig = CB2_DLY_FIGS[clampInt(p.dlyFigura, 0, 4)];
+      brutoMs = Math.floor((fig.num + (bpm >> 1)) / bpm);
+    }
+    const pingPong = !!(p.dlyFlags & 1);
+    const tetoSamp = pingPong ? 8191 : 16383;
+    const tetoMs = pingPong ? 341 : 682;
+    const sampBruto = brutoMs * 24;
+    const amostras = Math.max(24, Math.min(tetoSamp, sampBruto));
+    return {
+      amostras,
+      ms: Math.round((amostras / 24) * 10) / 10,
+      brutoMs,
+      tetoSamp,
+      tetoMs,
+      capado: sampBruto > tetoSamp,
+    };
+  }
+
+  function cb2MinimaxSplit(p) {
+    const PESO = [57, 42, 10, 14, 18];
+    const ord = cb2SanitizeOrder(p.ordem);
+    const ativos = p.ativos != null ? p.ativos : 0x1f;
+    let posAmp = -1, posIr = -1;
+    const w = ord.map((b, i) => {
+      if (b === 0) posAmp = i;
+      if (b === 1) posIr = i;
+      return (ativos & (1 << b)) ? PESO[b] : 0;
+    });
+    let lo = 1, hi = 4;
+    if (posAmp >= 0 && posIr >= 0) {
+      if (posAmp < posIr) { lo = posAmp + 1; hi = posIr; }
+      else { lo = posIr + 1; hi = posAmp; }
+    }
+    let melhorPico = 0xffff, corte = lo, n0Peso = 0, n1Peso = 0;
+    for (let c = lo; c <= hi; c++) {
+      let s0 = 0, s1 = 0;
+      for (let i = 0; i < 5; i++) { if (i < c) s0 += w[i]; else s1 += w[i]; }
+      const pico = Math.max(s0, s1);
+      if (pico < melhorPico) { melhorPico = pico; corte = c; n0Peso = s0; n1Peso = s1; }
+    }
+    return { corte, n0Peso, n1Peso, blocksN0: ord.slice(0, corte), blocksN1: ord.slice(corte) };
+  }
+
+  function cb2HasStereoBeforeMono(p) {
+    const ord = cb2SanitizeOrder(p.ordem);
+    const ativos = p.ativos != null ? p.ativos : 0x1f;
+    const ampAtivo = !!(ativos & 1);
+    const irAtivo = !!(ativos & 2) && (p.cabSlot > 0);
+    let ultMonoIdx = -1, ultMonoNome = '';
+    for (let i = 0; i < 5; i++) {
+      if (ord[i] === 0 && ampAtivo) { ultMonoIdx = i; ultMonoNome = 'Amp'; }
+      if (ord[i] === 1 && irAtivo) { ultMonoIdx = i; ultMonoNome = ultMonoNome ? 'Amp/IR' : 'IR'; }
+    }
+    if (ultMonoIdx < 0) return { aviso: false, blocos: [], destinoMono: '' };
+    const blocos = [];
+    for (let i = 0; i < ultMonoIdx; i++) {
+      const b = ord[i];
+      if (!(ativos & (1 << b))) continue;
+      if (b === 2 && (p.modFlags & 1)) blocos.push('Modulação');
+      if (b === 3 && (p.dlyFlags & 1)) blocos.push('Delay');
+      if (b === 4 && (p.revFlags & 1)) blocos.push('Reverb');
+    }
+    return { aviso: blocos.length > 0, blocos, destinoMono: ultMonoNome };
+  }
+
+  function decodeCb2Header(bytes) {
+    if (!bytes || bytes.length < CB2_CTRL.headerLen) return { suportado: false };
+    const u32 = (o) => ((bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16) | (bytes[o + 3] << 24)) >>> 0);
+    const u16 = (o) => (bytes[o] | (bytes[o + 1] << 8)) >>> 0;
+    const magic = u32(0), versao = u32(4);
+    const suportado = magic === CB2_CTRL.magic;
+    return {
+      suportado, magic, versao,
+      globalFlags: bytes[8] & 0xff,
+      saidaMono: !!(bytes[8] & 1),
+      corte: bytes[9] & 0xff,
+      cmdOp: bytes[10] & 0xff,
+      cmdArg: bytes[11] & 0xff,
+      cmdStatus: bytes[12] & 0xff,
+      flashOk: !!bytes[13],
+      flashIdx: bytes[14] & 0xff,
+      liveDirty: bytes[15] & 0xff,
+      seq: u32(16),
+      cpuN0Us: u16(20),
+      cpuN1Us: u16(22),
+      origSaveCnt: u32(24),
+      flashSeq: u32(28),
+    };
+  }
+
+  function cb2RamReadLocked(addr, len) {
+    if (!(Number.isInteger(addr) && Number.isInteger(len) && len >= 1 && len <= 112 && addr >= CB2_CTRL.base && addr + len <= CB2_CTRL.fim)) {
+      throw new Error('leitura CB2 fora da faixa permitida');
+    }
+    return readRequest(4, (addr - ESTADO.base) >>> 0, len);
+  }
+  function cb2RamWriteLocked(addr, bytes) {
+    const n = bytes && bytes.length;
+    if (!(Number.isInteger(addr) && n >= 1 && n <= 64 && addr >= CB2_CTRL.base && addr + n <= CB2_CTRL.fim)) {
+      throw new Error('escrita CB2 fora da faixa permitida');
+    }
+    return frame(0x22, [4, ...le32((addr - ESTADO.base) >>> 0), n & 0xff, 0, 0, ...bytes]);
+  }
+  function cb2ReadHeaderRequest() { return cb2RamReadLocked(CB2_CTRL.base, CB2_CTRL.headerLen); }
+  function cb2ReadLiveRequest() { return cb2RamReadLocked(CB2_CTRL.live, CB2_CTRL.presetTam); }
+  function cb2ReadBancoRequest(slot) {
+    if (!(Number.isInteger(slot) && slot >= 0 && slot <= 2)) throw new Error('slot CB2 invalido');
+    return cb2RamReadLocked(CB2_CTRL.banco + slot * CB2_CTRL.presetTam, CB2_CTRL.presetTam);
+  }
+  function cb2WriteLiveRequest(bytes64) {
+    if (!bytes64 || bytes64.length !== 64) throw new Error('live CB2 exige 64 B');
+    return cb2RamWriteLocked(CB2_CTRL.live, Array.from(bytes64));
+  }
+  function cb2WriteBancoRequest(slot, bytes64) {
+    if (!(Number.isInteger(slot) && slot >= 0 && slot <= 2)) throw new Error('slot CB2 invalido');
+    if (!bytes64 || bytes64.length !== 64) throw new Error('banco CB2 exige 64 B');
+    return cb2RamWriteLocked(CB2_CTRL.banco + slot * CB2_CTRL.presetTam, Array.from(bytes64));
+  }
+  function cb2WriteGlobalRequest(globalFlags) {
+    if (!(Number.isInteger(globalFlags) && globalFlags >= 0 && globalFlags <= 255)) throw new Error('globalFlags invalido');
+    return cb2RamWriteLocked(CB2_CTRL.globalFlags, [globalFlags & 0xff]);
+  }
+  function cb2SendCmdRequest(op, arg) {
+    if (!(Number.isInteger(op) && op >= 1 && op <= 3)) throw new Error('comando CB2 invalido');
+    const a = Number.isInteger(arg) ? (arg & 0xff) : 0xff;
+    return cb2RamWriteLocked(CB2_CTRL.cmdOp, [op, a]);
+  }
+
   const api = { enc7, dec7, sum8inv, frame, parse, identityRequest, readRequest, MAP, decodePreset, decodeAmp, cascadeDb, decodeIr, f32, ampRamWriteRequest,
     SETOR, setorAlvo, eraseRequest, writeRequest, quadrosSetor, isAck, ackOk, LIMITES, conferirBanco, saveBankRequest, liveParamRequest, ESTADO, ramReadRequest, liveRamWriteRequest,
     MASTER_CTRL, masterRamReadRequest, decodeMasterCtrl, masterRamWriteRequest,
     TWIN_BANDAS, encodeTwinBytes, decodeTwinBytes, twinGainToPresetBytes, twinGainFromPresetBytes, liveExtraWriteRequest,
     EQ4_BANDAS, encodeEq4Bytes, decodeEq4Bytes, eq4NibbleToDb, eq4MasterDb,
-    IR_RAM, irRamWriteRequest, irRamReadRequest, FX, fxRamWriteRequest, fxRamReadRequest, fxPara };
+    IR_RAM, irRamWriteRequest, irRamReadRequest, FX, fxRamWriteRequest, fxRamReadRequest, fxPara,
+    CB2_CTRL, CB2_BLK, CB2_MOD_TIPOS, CB2_LFO_FORMAS, CB2_DLY_TIPOS, CB2_DLY_FIGS, CB2_REV_TIPOS, CB2_KNOB_MAPS,
+    cb2SanitizeOrder, cb2DefaultPreset, encodeCb2Preset, decodeCb2Preset, cb2DelayEffectiveMs, cb2MinimaxSplit, cb2HasStereoBeforeMono,
+    decodeCb2Header, cb2ReadHeaderRequest, cb2ReadLiveRequest, cb2ReadBancoRequest, cb2WriteLiveRequest, cb2WriteBancoRequest,
+    cb2WriteGlobalRequest, cb2SendCmdRequest };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CubeProto = api;
 })(typeof self !== 'undefined' ? self : this);

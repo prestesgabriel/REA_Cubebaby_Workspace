@@ -1,7 +1,0 @@
-{
-  "nome": "motor Twin (amp 0) só no setor 0x50000, SEM gancho na flash: fica inerte até ligar pelo ponteiro da RAM (cube-twin-ram.ps1); desligar o pedal volta ao de fábrica",
-  "fontes": ["gancho_motor.c", "../dsp/amp/motor.c", "../dsp/amp/perfil_twin.c"],
-  "base": "0xC50000",
-  "fpu": true,
-  "ram": { "inicio": "0x805DA8", "tamanho": 600 }
-}

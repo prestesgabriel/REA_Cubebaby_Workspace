@@ -1,0 +1,110 @@
+#include "saida_estereo.h"
+#include "cb2_proto.h"
+
+typedef uint32_t (*fn_orig_9ce0_t)(int, int32_t *, int, uint32_t);
+typedef void (*fn_scale_t)(int, int32_t *, int, int);
+typedef void (*fn_mix_pc_t)(uint32_t, int32_t *, int, int);
+typedef int  (*fn_pc_ready_t)(int);
+typedef int  (*fn_usb_mode_t)(void);
+typedef void (*fn_usb_send_t)(uint32_t, int32_t *, int, int);
+typedef void (*fn_conv32_16_t)(uint32_t, int32_t *, int);
+typedef void (*fn_conv_mono_t)(uint32_t, int32_t *, int);
+typedef void (*fn_void_t)(void);
+typedef void (*fn_sem_give_t)(uint32_t);
+typedef int  (*fn_sem_take_t)(uint32_t, uint32_t);
+typedef void (*fn_usb_misc_t)(uint32_t, int);
+typedef void (*fn_memcpy_t)(void *, const void *, uint32_t);
+typedef void (*fn_dac_write_t)(void *, void *, int);
+
+#define ORIG_9CE0     ((fn_orig_9ce0_t)0x00809CE1u)
+#define ORIG_SCALE    ((fn_scale_t)0x00809B89u)
+#define ORIG_MIX_PC   ((fn_mix_pc_t)0x00809BFDu)
+#define ORIG_PC_READY ((fn_pc_ready_t)0x00809C6Bu)
+#define ORIG_USB_MODE ((fn_usb_mode_t)0x0080BAF3u)
+#define ORIG_USB_SEND ((fn_usb_send_t)0x0080BB01u)
+#define ORIG_CONV_LR  ((fn_conv32_16_t)0x00804AD5u)
+#define ORIG_CONV_MN  ((fn_conv_mono_t)0x00804B65u)
+#define ORIG_USB_MISC ((fn_usb_misc_t)0x00830C17u)
+#define ORIG_BB58     ((fn_void_t)0x0080BB59u)
+#define ORIG_SEM_GIVE ((fn_sem_give_t)0x00009A55u)
+#define ORIG_SEM_TAKE ((fn_sem_take_t)0x00009A95u)
+#define ORIG_MEMCPY   ((fn_memcpy_t)0x00068BC1u)
+
+uint32_t cb2_saida(int karaoke_ctx, int32_t *buf, int n, uint32_t p4)
+{
+    uint8_t modo = *(volatile uint8_t *)0x00834660u;
+    uint8_t k640 = *(volatile uint8_t *)(karaoke_ctx + 0x640);
+    uint8_t *dac = *(uint8_t **)(karaoke_ctx + 0x618);
+    uint8_t dac_ch = dac ? *(uint8_t *)(*(uint32_t *)(dac + 0x58) + 8u) : 0u;
+
+    /* Fora do modo normal (afinador, boot, bypass) ou caso raro de DAC mono, delega ao original */
+    if (modo != 2u || k640 != 0u || n != 128 || dac_ch != 2u) {
+        return ORIG_9CE0(karaoke_ctx, buf, n, p4);
+    }
+
+    uint8_t k608 = *(volatile uint8_t *)(karaoke_ctx + 0x608);
+    if (k608 == 0u) {
+        if (ORIG_SEM_TAKE(*(uint32_t *)(karaoke_ctx + 0x634), 0u) != 1) return 0u;
+        ORIG_SEM_GIVE(*(uint32_t *)(karaoke_ctx + 0x634));
+    }
+
+    int slot = ((uint32_t)buf == 0x00834420u) ? 0 : 1;
+    int32_t (*r_buf)[128] = (int32_t (*)[128])CB2_DSP_RBUF_ADDR;
+    int32_t *R = r_buf[slot];
+    int32_t *stereo = (int32_t *)karaoke_ctx; /* karaoke+0x000: 1024 B reservados para L/R intercalado */
+
+    for (int i = 0; i < 128; i++) {
+        stereo[2 * i]     = buf[i];
+        stereo[2 * i + 1] = R[i];
+    }
+
+    int usb_mode = ORIG_USB_MODE();
+    int pc_ok = ORIG_PC_READY(karaoke_ctx);
+    uint32_t pc_buf = *(uint32_t *)(karaoke_ctx + 0x600);
+    uint32_t usb_obj = *(uint32_t *)(karaoke_ctx + 0x604);
+    uint8_t k609 = *(volatile uint8_t *)(karaoke_ctx + 0x609);
+    fn_dac_write_t dac_write = *(fn_dac_write_t *)(dac + 4u);
+
+    if (pc_ok && k608 == 0u) {
+        *(volatile uint8_t *)0x0083465Du = 4u;
+        if (usb_mode == 3) {
+            int32_t *tmp = (int32_t *)(karaoke_ctx + 0x400);
+            ORIG_CONV_MN((uint32_t)tmp, buf, 128);
+            ORIG_USB_SEND(usb_obj, tmp, 128, 3);
+        } else if (usb_mode == 1) {
+            ORIG_USB_SEND(usb_obj, (int32_t *)pc_buf, 128, 1);
+        }
+        if (k609 != 0u) {
+            ORIG_USB_MISC(usb_obj, 128);
+        }
+        ORIG_SCALE(karaoke_ctx, stereo, 2, 128);
+        ORIG_MIX_PC(pc_buf, stereo, 2, 128);
+        if (k609 != 0u) {
+            ORIG_MEMCPY(buf, (const void *)usb_obj, 0x200u);
+            if (usb_mode == 4) {
+                ORIG_CONV_LR(pc_buf, stereo, 128);
+                ORIG_USB_SEND(usb_obj, (int32_t *)pc_buf, 128, 4);
+            }
+            ORIG_MIX_PC((uint32_t)buf, stereo, 2, 128);
+        } else if (usb_mode == 4) {
+            ORIG_CONV_LR(pc_buf, stereo, 128);
+            ORIG_USB_SEND(usb_obj, (int32_t *)pc_buf, 128, 4);
+        }
+        if (usb_mode == 5) {
+            ORIG_CONV_LR(pc_buf, stereo, 128);
+            ORIG_USB_SEND(usb_obj, (int32_t *)pc_buf, 128, 5);
+        }
+        dac_write(dac, stereo, 128);
+        *(volatile uint16_t *)(karaoke_ctx + 0x60A) = 0u;
+        ORIG_SEM_GIVE(*(uint32_t *)(karaoke_ctx + 0x62C));
+    } else {
+        int8_t cnt = (int8_t)(*(volatile int8_t *)0x0083465Du - 1);
+        if (cnt < 0) cnt = 0;
+        *(volatile uint8_t *)0x0083465Du = (uint8_t)cnt;
+        ORIG_SCALE(karaoke_ctx, stereo, 2, 128);
+        dac_write(dac, stereo, 128);
+    }
+
+    ORIG_BB58();
+    return 0u;
+}

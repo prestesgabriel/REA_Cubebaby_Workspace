@@ -94,8 +94,9 @@ const ACOES = {
     const p = pastaPatch(c.patch), frase = 'VOLTAR FABRICA ' + sha8(path.join(p, 'firmware.up'));
     if (String(c.frase || '').trim().replace(/\s+/g, ' ').toUpperCase() !== frase) return { ok: false, saida: 'Frase não confere. Nada foi enviado.' };
     const g = path.join(p, 'gravacao'); if (!fs.existsSync(g)) return { ok: false, saida: 'Veja o plano do patch antes (ele prepara as cópias de fábrica). Nada foi enviado.' };
+    const ehGancho = (s) => s === 0x46000 || s === 0x49000;
     const setores = fs.readdirSync(g).map((f) => f.match(/^fabrica_0x([0-9a-f]{5})\.bin$/)).filter(Boolean).map((m) => parseInt(m[1], 16))
-      .sort((a, b) => (a === 0x49000 ? -1 : b === 0x49000 ? 1 : b - a));
+      .sort((a, b) => (ehGancho(a) && !ehGancho(b)) ? -1 : (!ehGancho(a) && ehGancho(b)) ? 1 : b - a);
     if (!setores.length) return { ok: false, saida: 'Nenhuma cópia de fábrica no patch. Nada foi enviado.' };
     const saidas = [];
     for (const s of setores) { const hx = '0x' + s.toString(16);

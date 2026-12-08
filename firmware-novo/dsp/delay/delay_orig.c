@@ -1,0 +1,185 @@
+#include "delay_orig.h"
+
+#ifdef HOST_TEST
+#define DLY_LINHA(e) ((e)->linha)
+#else
+#define DLY_LINHA(e) ((int16_t *)0x0080F28Au)
+#endif
+
+static void config_filtros_tipo(cb2_dly_est_t *e, uint8_t tipo)
+{
+    if (tipo == 0u) {
+        cb2_rbj_lowpass(&e->filtro_l[0], 10000.0f, 0.7071f, 24000.0f);
+        cb2_biquad_identidade(&e->filtro_l[1]);
+    } else if (tipo == 1u) {
+        cb2_rbj_highpass(&e->filtro_l[0], 110.0f, 0.7071f, 24000.0f);
+        cb2_rbj_lowpass(&e->filtro_l[1], 2400.0f, 0.7071f, 24000.0f);
+    } else {
+        cb2_rbj_highpass(&e->filtro_l[0], 170.0f, 0.8f, 24000.0f);
+        cb2_rbj_lowpass(&e->filtro_l[1], 3600.0f, 0.9f, 24000.0f);
+    }
+    cb2_copiar_biquad(&e->filtro_r[0], &e->filtro_l[0]);
+    cb2_copiar_biquad(&e->filtro_r[1], &e->filtro_l[1]);
+    cb2_biquad_zera(&e->filtro_l[0]); cb2_biquad_zera(&e->filtro_l[1]);
+    cb2_biquad_zera(&e->filtro_r[0]); cb2_biquad_zera(&e->filtro_r[1]);
+}
+
+static float ler_anel_i16(const int16_t *lin, int pos, int tam, float atraso)
+{
+    float d = (float)pos - atraso;
+    while (d < 0.0f) d += (float)tam;
+    int i = (int)d;
+    if (i >= tam) i %= tam;
+    int j = i + 1;
+    if (j >= tam) j = 0;
+    float fr = d - (float)i;
+    float a = (float)lin[i] * 3.0517578e-05f;
+    float b = (float)lin[j] * 3.0517578e-05f;
+    return (1.0f - fr) * a + fr * b;
+}
+
+void cb2_delay_iniciar(cb2_dly_est_t *e)
+{
+    int16_t *lin = DLY_LINHA(e);
+    for (unsigned i = 0; i < CB2_DELAY_LINHA; i++) lin[i] = 0;
+    for (int i = 0; i < 3; i++) { e->dec_est_l[i] = 0.0f; e->dec_est_r[i] = 0.0f; }
+    e->pos_l = 0; e->pos_r = 0;
+    e->ant_l = 0.0f; e->ant_r = 0.0f;
+    e->fase_wob = 0.0f;
+    e->tam_atual = 7680u;
+    e->tipo_atual = 0xFFu;
+    e->est_atual = 0xFFu;
+    e->init = 1u;
+}
+
+void cb2_delay_processar(
+    cb2_dly_est_t *e,
+    float *bufL,
+    float *bufR,
+    int *is_stereo,
+    int n,
+    int ativo,
+    uint8_t tipo,
+    uint8_t stereo_on,
+    uint16_t tam_alvo,
+    uint8_t fb_100,
+    uint8_t mix_100)
+{
+    if (!e->init) cb2_delay_iniciar(e);
+    if (!ativo) return;
+    if (tipo > 2u) tipo = 0u;
+    stereo_on = stereo_on ? 1u : 0u;
+
+    uint16_t max_t = stereo_on ? 8191u : 16383u;
+    if (tam_alvo < 24u) tam_alvo = 24u;
+    if (tam_alvo > max_t) tam_alvo = max_t;
+
+    if (e->tipo_atual != tipo || e->est_atual != stereo_on) {
+        int16_t *lin = DLY_LINHA(e);
+        for (unsigned i = 0; i < CB2_DELAY_LINHA; i++) lin[i] = 0;
+        e->pos_l = 0; e->pos_r = 0;
+        e->ant_l = 0.0f; e->ant_r = 0.0f;
+        e->tam_atual = tam_alvo;
+        config_filtros_tipo(e, tipo);
+        e->tipo_atual = tipo;
+        e->est_atual = stereo_on;
+    }
+
+    int st_in = *is_stereo;
+    if (stereo_on && !st_in) {
+        for (int i = 0; i < n; i++) bufR[i] = bufL[i];
+        *is_stereo = 1;
+        st_in = 1;
+    }
+
+    float fb = cb2_clampf((float)fb_100 * 0.0095f, 0.0f, 0.95f);
+    float mix = cb2_clampf((float)mix_100 * 0.01f, 0.0f, 1.0f);
+    float molhado, seco;
+    if (mix >= 0.5f) { seco = -mix * 2.0f + 2.0f; molhado = 1.0f; }
+    else             { molhado = mix + mix; seco = 1.0f; }
+
+    float wob_prof = (tipo == 2u) ? 0.012f : ((tipo == 1u) ? 0.003f : 0.0f);
+    float wob_vel  = (tipo == 2u) ? 1.8e-4f : 8.0e-5f;
+
+    int16_t *lin = DLY_LINHA(e);
+    int half = n >> 1;
+
+    if (!stereo_on) {
+        for (int k = 0; k < half; k++) {
+            float v0 = st_in ? (bufL[2 * k] + bufR[2 * k]) * 0.5f : bufL[2 * k];
+            float v1 = st_in ? (bufL[2 * k + 1] + bufR[2 * k + 1]) * 0.5f : bufL[2 * k + 1];
+            float x_dec = cb2_decimar_par(v0, v1, e->dec_est_l);
+
+            if (e->tam_atual > tam_alvo) e->tam_atual--;
+            else if (e->tam_atual < tam_alvo) e->tam_atual++;
+
+            float L = (float)e->tam_atual;
+            float atraso = L;
+            if (wob_prof > 0.0f) {
+                e->fase_wob += wob_vel;
+                if (e->fase_wob >= 1.0f) e->fase_wob -= 1.0f;
+                float m = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
+                atraso = L * (1.0f - wob_prof) + L * wob_prof * m;
+            }
+            float eco = ler_anel_i16(lin, e->pos_l, 16384, atraso);
+            float y = cb2_biquad_step(&e->filtro_l[0], eco);
+            y = cb2_biquad_step(&e->filtro_l[1], y);
+            if (tipo == 1u) y = cb2_tanh_suave(y * 1.15f) * 0.87f;
+            else if (tipo == 2u) y = cb2_tanh_suave(y * 1.30f) * 0.78f;
+
+            lin[e->pos_l] = cb2_cvt_q15(fb * y + x_dec);
+            if (++e->pos_l >= 16384) e->pos_l = 0;
+
+            float ant = e->ant_l;
+            e->ant_l = y;
+            bufL[2 * k]     = ((ant + y) * 0.5f) * molhado + seco * bufL[2 * k];
+            bufL[2 * k + 1] = y * molhado + seco * bufL[2 * k + 1];
+            if (st_in) {
+                bufR[2 * k]     = ((ant + y) * 0.5f) * molhado + seco * bufR[2 * k];
+                bufR[2 * k + 1] = y * molhado + seco * bufR[2 * k + 1];
+            }
+        }
+    } else {
+        int16_t *linL = lin;
+        int16_t *linR = lin + 8192;
+        for (int k = 0; k < half; k++) {
+            float v0 = st_in ? (bufL[2 * k] + bufR[2 * k]) * 0.5f : bufL[2 * k];
+            float v1 = st_in ? (bufL[2 * k + 1] + bufR[2 * k + 1]) * 0.5f : bufL[2 * k + 1];
+            float x_dec = cb2_decimar_par(v0, v1, e->dec_est_l);
+
+            if (e->tam_atual > tam_alvo) e->tam_atual--;
+            else if (e->tam_atual < tam_alvo) e->tam_atual++;
+
+            float L = (float)e->tam_atual;
+            float atraso = L;
+            if (wob_prof > 0.0f) {
+                e->fase_wob += wob_vel;
+                if (e->fase_wob >= 1.0f) e->fase_wob -= 1.0f;
+                float m = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
+                atraso = L * (1.0f - wob_prof) + L * wob_prof * m;
+            }
+            float ecoL = ler_anel_i16(linL, e->pos_l, 8192, atraso);
+            float yL = cb2_biquad_step(&e->filtro_l[0], ecoL);
+            yL = cb2_biquad_step(&e->filtro_l[1], yL);
+
+            float ecoR = ler_anel_i16(linR, e->pos_r, 8192, atraso);
+            float yR = cb2_biquad_step(&e->filtro_r[0], ecoR);
+            yR = cb2_biquad_step(&e->filtro_r[1], yR);
+
+            if (tipo == 1u) { yL = cb2_tanh_suave(yL * 1.15f) * 0.87f; yR = cb2_tanh_suave(yR * 1.15f) * 0.87f; }
+            else if (tipo == 2u) { yL = cb2_tanh_suave(yL * 1.30f) * 0.78f; yR = cb2_tanh_suave(yR * 1.30f) * 0.78f; }
+
+            linL[e->pos_l] = cb2_cvt_q15(fb * yR + x_dec);
+            linR[e->pos_r] = cb2_cvt_q15(yL * fb);
+            if (++e->pos_l >= 8192) e->pos_l = 0;
+            if (++e->pos_r >= 8192) e->pos_r = 0;
+
+            float al = e->ant_l, ar = e->ant_r;
+            e->ant_l = yL; e->ant_r = yR;
+            bufL[2 * k]     = ((al + yL) * 0.5f) * molhado + seco * bufL[2 * k];
+            bufL[2 * k + 1] = yL * molhado + seco * bufL[2 * k + 1];
+            bufR[2 * k]     = ((ar + yR) * 0.5f) * molhado + seco * bufR[2 * k];
+            bufR[2 * k + 1] = yR * molhado + seco * bufR[2 * k + 1];
+        }
+    }
+}

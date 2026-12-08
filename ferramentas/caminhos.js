@@ -19,13 +19,17 @@ const C = {
   GRAVACAO_TESTE: path.join(RAIZ, 'referencia', 'gravacao-teste'),      // amp3_original.bin e amp3_teste_menos12dB.bin (teste-gravacao.js)
   RELATORIOS: path.join(RAIZ, 'referencia', 'dsp', 'amp', 'relatorios'), // amps-dados.json (testes do Studio)
   FIRMWARE_NOVO: path.join(RAIZ, 'firmware-novo'),                     // firmware novo
-  DSP: path.join(RAIZ, 'firmware-novo', 'dsp'),                       // áudio, 1 pasta por bloco da cadeia (04/12)
-  DSP_AMP: path.join(RAIZ, 'firmware-novo', 'dsp', 'amp'),             // antes firmware-novo/motor/
-  DSP_SAIDA: path.join(RAIZ, 'firmware-novo', 'dsp', 'saida'),         // volume master no nó 0x13
+  DSP: path.join(RAIZ, 'firmware-novo', 'dsp'),                       // áudio, 1 pasta por bloco da cadeia
+  DSP_COMUM: path.join(RAIZ, 'firmware-novo', 'dsp', 'comum'),        // utilitários matemáticos e filtros
+  DSP_AMP: path.join(RAIZ, 'firmware-novo', 'dsp', 'amp'),            // amplificador original + EQ3 + Master
+  DSP_IR: path.join(RAIZ, 'firmware-novo', 'dsp', 'ir'),              // gabinete / IR 512 taps
+  DSP_MOD: path.join(RAIZ, 'firmware-novo', 'dsp', 'modulacao'),      // 6 modulações mono/estéreo
+  DSP_DELAY: path.join(RAIZ, 'firmware-novo', 'dsp', 'delay'),        // delay Digital/Analog/Tape + Ping-Pong
+  DSP_REVERB: path.join(RAIZ, 'firmware-novo', 'dsp', 'reverb'),      // reverb Room/Hall/Plate/Spring/Cloud
+  DSP_SAIDA: path.join(RAIZ, 'firmware-novo', 'dsp', 'saida'),        // saída / volume / master
   SISTEMA: path.join(RAIZ, 'firmware-novo', 'sistema'),                // controle do pedal fora do DSP
-  SISTEMA_BASE: path.join(RAIZ, 'firmware-novo', 'sistema', 'base'),   // ganchos nos nós do firmware original
+  SISTEMA_BASE: path.join(RAIZ, 'firmware-novo', 'sistema', 'base'),   // ganchos, cadeia livre, presets 0x5F000 e saída estéreo
   VERSOES: path.join(RAIZ, 'firmware-novo', 'versoes'),                // só receitas (projeto.json, construir.js)
-  PROTOTIPOS: path.join(RAIZ, 'firmware-novo', 'prototipos'),          // histórico/regressão (nada de produção usa)
   TESTES_FN: path.join(RAIZ, 'firmware-novo', 'testes'),
   STUDIO: path.join(RAIZ, 'studio'),                                   // Cube Baby Studio
 };

@@ -146,8 +146,8 @@ if ($Acao -eq 'gravar-setor') {
   if ($Confirmar -ne $frase) { "Modo só mostrar: nada foi enviado. Para gravar: -Confirmar '$frase'"; return }
 }
 # 0b) gravar-patch: firmware modificado gerado pelo firmware-novo\patch.js. Tudo e conferido de novo aqui,
-#     sem confiar no relatorio: so o .up A como base; so mudancas no campo CRC (0x14), nos 2 literais dos ganchos
-#     (arquivo 0x49A5C/0x49A60, apontando para o codigo novo) e na area livre (arquivo 0x50100-0x600FF = flash 0x50000-0x5FFFF).
+#     sem confiar no relatorio: so o .up A como base; so mudancas no campo CRC (0x14), nos 3 literais dos ganchos
+#     (arquivo 0x46480, 0x49A5C, 0x49A60, apontando para o codigo novo) e na area livre (arquivo 0x50100-0x600FF = flash 0x50000-0x5FFFF).
 if ($Acao -eq 'gravar-patch') {
   if (-not $Pasta) { throw "informe -Pasta <saida do patch.js>. Nada foi enviado." }
   $fw = Join-Path $Pasta 'firmware.up'; if (-not (Test-Path $fw)) { throw "nao achei $fw. Nada foi enviado." }
@@ -156,19 +156,19 @@ if ($Acao -eq 'gravar-patch') {
   $upB = [IO.File]::ReadAllBytes($Up); $nv = [IO.File]::ReadAllBytes($fw); $shaFw = (Get-FileHash $fw -Algorithm SHA256).Hash
   if ($nv.Length -ne $upB.Length) { throw "firmware.up com tamanho diferente do .up A. Nada foi enviado." }
   if ([RomMode]::Crc16($nv, 0x100, $nv.Length - 0x100) -ne [BitConverter]::ToUInt16($nv, 0x14)) { throw "CRC do cabecalho CONFIG do firmware.up nao confere. Nada foi enviado." }
-  $LIVRE_INI = 0x50100; $LIVRE_FIM = 0x60100; $GANCHOS = @{ 0x49A5C = 0x00809E71; 0x49A60 = 0x00809E81 }
+  $LIVRE_INI = 0x50100; $LIVRE_FIM = 0x60100; $GANCHOS = @{ 0x46480 = 0x00809CE1; 0x49A5C = 0x00809E71; 0x49A60 = 0x00809E81 }
   $dif = [RomMode]::Diferencas($upB, $nv); if ($dif.Count -eq 0) { throw "firmware.up igual ao .up A: nada a gravar. Nada foi enviado." }
   foreach ($i in $dif) {
-    $okI = ($i -ge 0x14 -and $i -lt 0x18) -or ($i -ge $LIVRE_INI -and $i -lt $LIVRE_FIM) -or ($i -ge 0x49A5C -and $i -lt 0x49A64)
+    $okI = ($i -ge 0x14 -and $i -lt 0x18) -or ($i -ge $LIVRE_INI -and $i -lt $LIVRE_FIM) -or ($i -ge 0x46480 -and $i -lt 0x46484) -or ($i -ge 0x49A5C -and $i -lt 0x49A64)
     if (-not $okI) { throw ("byte mudado fora do permitido: arquivo 0x{0:x}. Nada foi enviado." -f $i) } }
-  foreach ($g in $GANCHOS.Keys) { $v = [BitConverter]::ToUInt32($nv, $g)
+  foreach ($g in ($GANCHOS.Keys | Sort-Object)) { $v = [BitConverter]::ToUInt32($nv, $g)
     if ($v -ne $GANCHOS[$g]) { $alvo = $v - 1; if (($v -band 1) -ne 1 -or $alvo -lt 0xC50000 -or $alvo -ge 0xC60000) { throw ("gancho em 0x{0:x} aponta para 0x{1:x8}, fora do codigo novo (0xC50000-0xC5FFFF, Thumb). Nada foi enviado." -f $g, $v) }
       $ga = $alvo - 0xBFFF00; if ([BitConverter]::ToUInt32($nv, $ga) -eq 0) { throw ("gancho em 0x{0:x} aponta para area vazia (0x{1:x8}). Nada foi enviado." -f $g, $v) }
       "Gancho arquivo 0x{0:x}: 0x{1:x8} -> 0x{2:x8}" -f $g, $GANCHOS[$g], $v } }
   $setores = @($dif | Where-Object { $_ -ge 0x100 } | ForEach-Object { ($_ - 0x100) -band 0xFFFFF000 } | Sort-Object -Unique)
-  foreach ($s in $setores) { if (-not ($s -eq 0x49000 -or ($s -ge 0x50000 -and $s -lt 0x60000))) { throw ("setor 0x{0:x} fora do permitido para patch. Nada foi enviado." -f $s) } }
-  # ordem: codigo novo primeiro (ainda nao e chamado), setor do gancho por ultimo
-  $ordem = @($setores | Where-Object { $_ -ne 0x49000 }) + @($setores | Where-Object { $_ -eq 0x49000 })
+  foreach ($s in $setores) { if (-not ($s -eq 0x46000 -or $s -eq 0x49000 -or ($s -ge 0x50000 -and $s -lt 0x60000))) { throw ("setor 0x{0:x} fora do permitido para patch. Nada foi enviado." -f $s) } }
+  # ordem: codigo novo primeiro (ainda nao e chamado), setores dos ganchos por ultimo
+  $ordem = @($setores | Where-Object { $_ -ne 0x46000 -and $_ -ne 0x49000 }) + @($setores | Where-Object { $_ -eq 0x46000 -or $_ -eq 0x49000 })
   $gdir = Join-Path $Pasta 'gravacao'; New-Item -ItemType Directory -Force $gdir | Out-Null
   $sha8 = $shaFw.Substring(0, 8)
   "Patch: $fw (SHA256 $shaFw); base .up A conferido; {0} bytes mudados, todos permitidos." -f $dif.Count
@@ -177,7 +177,7 @@ if ($Acao -eq 'gravar-patch') {
     [IO.File]::WriteAllBytes((Join-Path $gdir ('novo_0x{0:x5}.bin' -f $s)), $n); [IO.File]::WriteAllBytes((Join-Path $gdir ('fabrica_0x{0:x5}.bin' -f $s)), $f)
     "  flash 0x{0:x5}: CRC novo 0x{1:x4}, CRC fabrica 0x{2:x4}" -f $s, [RomMode]::Crc16($n, 0, 4096), [RomMode]::Crc16($f, 0, 4096) }
   "Cada setor: ler 2x (iguais) -> salvar antes.bin -> apagar (C0 03) e conferir FF -> gravar (C0 01) -> CRC (C0 82) e ler 2x. No fim: ler a area de codigo 0x0-0x60000 2x e comparar com o firmware.up."
-  "Para voltar ao de fabrica (em ordem inversa, setor do gancho primeiro):"
+  "Para voltar ao de fabrica (em ordem inversa, setores de gancho primeiro):"
   foreach ($s in ($ordem[($ordem.Count - 1)..0])) { "  cube-rom.ps1 -Acao gravar-setor -Codigo -Setor 0x{0:x} -Arquivo '{1}' -Confirmar 'GRAVAR CODIGO 0x{0:x}'" -f $s, (Join-Path $gdir ('fabrica_0x{0:x5}.bin' -f $s)) }
   $frasePatch = "GRAVAR PATCH $sha8"
   if ($Confirmar -ne $frasePatch) { "Modo so mostrar: nada foi enviado. Para gravar: -Confirmar '$frasePatch'"; return }

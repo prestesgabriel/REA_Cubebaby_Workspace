@@ -23,9 +23,10 @@ const UP_PADRAO = require('../ferramentas/caminhos.js').UPS; // referencia/fabri
 const SHA_A = 'd99a9bc4ba063611';               // início do SHA256 do cubebaby_A_20220706.up
 const CPU_DESL = 0xBFFF00;                      // endereço de CPU = deslocamento no arquivo + 0xBFFF00
 const AREA_LIVRE = [0xC50000, 0xC60000];        // flash 0x50000-0x5FFFF: zerada no .up (dentro do vazio 0xC4EEBC-0xC5FFFF)
-const GANCHOS = {                               // literais lidos por FUN_00c49934 (VERIFICADO 29/11)
-  no13: { arquivo: 0x49A5C, original: 0x00809E71 },
-  no17: { arquivo: 0x49A60, original: 0x00809E81 },
+const GANCHOS = {                               // literais lidos por FUN_00c49934 e FUN_00c4623e (VERIFICADO)
+  no13:  { arquivo: 0x49A5C, original: 0x00809E71 },
+  no17:  { arquivo: 0x49A60, original: 0x00809E81 },
+  saida: { arquivo: 0x46480, original: 0x00809CE1 },
 };
 const INTOCAVEIS = [                            // trechos conferidos pelo boot ou cifrados: não podem mudar
   ['cabeçalho HLKJ', 0x100, 0x160], ['seção de boot (RAM3)', 0x410, 0x2100], ['tabela TB20', 0x2200, 0x2230],

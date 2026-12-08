@@ -8,21 +8,20 @@ Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação atual
 
-Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Teste do Twin leve (concluído em 01/12): [roteiro do Twin leve](firmware-novo/docs/roteiro-twin-leve.md).
+Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Especificação técnica do firmware 2.0 (pronto offline): [Cube Baby Plus 2.0](firmware-novo/docs/cubebaby-plus-200.md).
 
 ## Cube Baby Studio
 
-Editor do pedal no navegador, feito neste projeto. Ele se comunica com o Cube Baby pelo cabo USB (Web MIDI com SysEx, no Chrome ou Edge) e mostra a cadeia completa: **amp → modulação → delay → reverb → IR**.
+Editor do pedal no navegador, feito neste projeto. Ele se comunica com o Cube Baby pelo cabo USB (Web MIDI com SysEx, no Chrome ou Edge) e permite editar a cadeia livre dos 5 blocos (**AMP**, **IR CAB**, **MOD**, **DELAY**, **REVERB** em qualquer ordem) além da audição estéreo offline em 48 kHz (`simulador-v2.js`).
 O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido no pedal, sem usar código de terceiros.
 
 ![Visão geral: cadeia de efeitos e painel do amp](studio/imagens/studio-visao-geral.png)
 
 **O que ele faz:**
-- **PRESET e LIVE:** no modo PRESET o Studio só mostra o preset tocando no pedal (A, B ou C) e acompanha os footswitches. No LIVE, cada knob muda o som na hora, só na memória (RAM). Nada vai para a flash sem clicar em salvar.
-- **Salvar no preset:** grava o som atual em A, B ou C, com uma frase de confirmação digitada; depois relê o pedal duas vezes e confere.
-- **Amp, curva e ganho, ajuste fino de efeitos, IR:** painéis feitos para o firmware original. Os testes deles no firmware original foram cancelados pela decisão de 29/11; serão revistos no firmware novo.
-- **Firmware do pedal:** backup da flash inteira pelo modo C, gravação de patch do firmware novo e volta ao de fábrica.
-- **Segurança:** toda gravação lê antes duas vezes, guarda uma cópia, grava e relê duas vezes; há botão para voltar ao de fábrica.
+- **Cube Baby Plus 2.0 (cadeia livre + estéreo/mono):** autodetectado ao conectar; reorganiza blocos (`◀`/`▶` ou arrastar) com divisão minimax entre os 2 núcleos (`N0`/`N1`) e alerta `#stereoWarn` antes de blocos mono; alterna **Estéreo / Mono** em Mod, Delay (Ping-Pong) e Reverb + chave global `Saída: Estéreo/Mono`.
+- **Controles completos de timbre e efeitos:** Amp com **Gain**, **EQ 3 Bandas (±12 dB)** ou **Tone de fábrica (16 pos.)** e **Master**; 6 modulações (Flanger, Tremolo/Auto-Pan, Phaser, Auto-Wah, Filtro Varrido, Chorus); 3 delays (Digital, Analog, Tape) em ms ou **BPM + Figura + Tap Tempo**; 5 reverbs (**Room, Hall, Plate, Spring, Cloud**) com Decay, Mix, Tone e Modulação.
+- **Audição estéreo offline e banco JSON:** modal *Ouvir Estéreo…* (Web Audio 48 kHz com riff interno ou WAV) e exportar/importar banco `.json`.
+- **Firmware do pedal e recuperação:** backup completo da flash (512 KB pelo modo C), gravação de patch do firmware novo e restauração de fábrica (toda gravação lê 2x antes, guarda cópia e relê 2x depois).
 
 ![Curva de distorção (tracejado = fábrica, laranja = nova)](studio/imagens/studio-amp-curva-ganho.png)
 
@@ -30,18 +29,16 @@ O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido
 
 ![Painel do IR: importar WAV, cortes, Distance, forma e resposta em frequência](studio/imagens/studio-ir.png)
 
-As fotos foram tiradas **sem o pedal conectado** (o Studio mostra os presets de fábrica; por isso o ajuste fino aparece como "Conecte o pedal").
-
 **Como abrir:** com o Node.js instalado, rode `node studio/servidor.js "referencia/fabrica/10. Firmwares 7.6.22 (A, B and C)/cubebaby_A_20220706.up"` e acesse http://localhost:8765/studio.html no Chrome (o servidor só atende este computador; o `.up` é usado pelos botões "de fábrica").
 
 ## O que há aqui
 
 Duas áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
 
-- `referencia/`: cópia mínima e só leitura do que vem do firmware original (`.up` A/B/C da fabricante, referência Java do simulador, analisador de pilha e os documentos de estado). **O estudo do firmware original (decompilação e reescrita) mora no repositório privado `REA_Cubebaby_Original`**; este repositório é independente dele (como consultar: `AGENTS.md`, seção "Consultar o Original").
-- `firmware-novo/`: `patch.js`, `dsp/` (áudio por bloco: `amp/` com o motor, o núcleo leve, o EQ4 e `demos-audio/`; `saida/` com o volume master), `sistema/` (`base/`: ganchos nos nós do original), `versoes/` (só receitas: `cubebaby_plus_101`, `cubebaby_plus_102`, `cubebaby_plus_103`), `prototipos/` (histórico e regressão), `saidas/` (firmwares prontos para o Studio) e `testes/`. Mapa em `firmware-novo/LEIA-ME.md`.
-- `studio/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo, simulador e testes offline; versões antigas do Studio em `antigos/` (só registro, não abrem funcionando de lá).
-- Comum: `AGENTS.md` (manual central para todas as ferramentas de IA), `CLAUDE.md` (só importa o `AGENTS.md` para o Claude Code), um `AGENTS.md` com as regras de cada pasta (e um `CLAUDE.md` ao lado que só o importa), `.githooks/` (pre-commit que roda o checador da documentação; ativar uma vez com `git config core.hooksPath .githooks`) e `.claude/` (hook do Claude Code; o hook roda o checador da documentação a cada edição); `docs/` (`FINDINGS.md`, registro das descobertas em `docs/descobertas/`, histórico congelado em `docs/historico/` e `LEIA-ME.md`); `ferramentas/` (scripts atuais `cube-*.ps1`, `caminhos.js`, `externas.js`, `testes/`, sondas/antigos em `legado/` e `LEIA-ME.md`); `backup/` (dumps e backups lidos do pedal, **só leitura**: nunca alterar, mover nem apagar).
+- `referencia/`: cópia mínima e só leitura do que vem do firmware original (`.up` A/B/C da fabricante, referência Java do simulador, analisador de pilha e os documentos de estado). **O estudo do firmware original (decompilação e reescrita) mora no repositório público `REA_Cubebaby_Original`**; este repositório é independente dele (como consultar: `AGENTS.md`, seção "Consultar o Original").
+- `firmware-novo/`: `patch.js`, `dsp/` (1 pasta por bloco: `comum/`, `amp/`, `ir/`, `modulacao/`, `delay/`, `reverb/`, `saida/`), `sistema/` (`base/`: ganchos, saída estéreo, cadeia minimax e log flash `0x5F000`), `versoes/cubebaby_plus_200/`, `saidas/cubebaby_plus_200/` e `testes/`. Mapa em [firmware-novo/LEIA-ME.md](firmware-novo/LEIA-ME.md).
+- `studio/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo (`protocolo.js`), simuladores (`simulador.js` e `simulador-v2.js`) e testes offline; versões antigas em `antigos/`.
+- Comum: `AGENTS.md` (manual central para todas as ferramentas de IA), `CLAUDE.md` (só importa o `AGENTS.md`), um `AGENTS.md` por pasta, `.githooks/` (pre-commit com `checar-docs.js`), `.claude/`, `docs/` (`FINDINGS.md`, `docs/descobertas/`, `docs/historico/`), `ferramentas/` (`cube-*.ps1`, `caminhos.js`, `externas.js`, `testes/`) e `backup/` (**só leitura**).
 
 ## Trabalho online (Codespaces, outras ferramentas e LLMs)
 

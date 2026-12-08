@@ -79,3 +79,6 @@ Mantidas para registro; **não usar**. A coluna "Substituída por" diz o que val
 - **30/11** · `SUPERADO 02/12` · (era seção 09) "O firmware reinicia sozinho em falha: 0x8063F0 = reset do sistema (AIRCR)"
   - *Fonte:* `.up` A (arquivo 0x4448/0x460C), saídas do `cube-twin-ram.ps1`
   - *Substituída por:* 0x8063F0 é código morto (nenhuma chamada nem ponteiro); as falhas caem em laço infinito (`b .` em 0xC485CA) e quem reinicia o pedal é o hardware (seção 08, 02/12). A observação no pedal (reinício na hora após a escrita em 0x805DA8) continua válida
+- **07/12** · `SUPERADO 07/12` · Linha experimental `cubebaby_plus_101..105`, motor Twin/motor v2 no slot 1, EQ 4 bandas nos bytes 13–15 originais e perfis sintéticos (`prototipos/`, `perfis-de-amp.md`, `eq-4-bandas.md`)
+  - *Fonte:* decisão de Gabriel (07/12) de reconstruir o firmware exclusivamente sobre os blocos DSP originais do `.up` A
+  - *Substituída por:* **Cube Baby Plus 2.0 (`cubebaby_plus_200`)** — 9 amps originais com Gain/EQ3/Tone/Master, cadeia livre 5 blocos minimax (`N0`/`N1`), DAC estéreo `0x46480`, 6 modulações + 3 delays + 5 reverbs mono/estéreo e log flash `0x5F000` (`firmware-novo/docs/cubebaby-plus-200.md`)

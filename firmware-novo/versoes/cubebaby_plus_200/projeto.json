@@ -1,0 +1,25 @@
+{
+  "nome": "Cube Baby Plus 2.0 (base 100% DSP original, cadeia livre, stereo/mono)",
+  "base": "0xC50000",
+  "fpu": true,
+  "ram": { "inicio": "0x8358A4", "tamanho": 1884 },
+  "incluir": ["."],
+  "fontes": [
+    "../../dsp/comum/math_cb2.c",
+    "../../dsp/amp/amp_orig.c",
+    "../../dsp/ir/ir_orig.c",
+    "../../dsp/modulacao/mod_orig.c",
+    "../../dsp/delay/delay_orig.c",
+    "../../dsp/reverb/reverb_orig.c",
+    "../../dsp/saida/saida_cb2.c",
+    "../../sistema/base/cadeia.c",
+    "../../sistema/base/presets_ext.c",
+    "../../sistema/base/saida_estereo.c",
+    "../../sistema/base/ganchos_200.c"
+  ],
+  "ganchos": {
+    "no17": "cb2_no17",
+    "no13": "cb2_no13",
+    "saida": "cb2_saida"
+  }
+}

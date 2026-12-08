@@ -27,19 +27,9 @@ const suites = [
   ['ponte do Studio: acesso, nomes e frases (servidor real, sem pedal)', 'ponte'],
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
-  ['motor de amp: patch (gancho, setores, RAM, FPU, pilha <= 256 B)', [path.join(FNT, 'teste-patch-motor.js'), path.join(TMP, 'patch-motor')]],
-  ['Twin leve pela RAM: partes fria/quente, gravar-patch e cube-twin-ram.ps1 (travas, quadros)', [path.join(FNT, 'teste-twin-leve.js'), path.join(TMP, 'twin-leve')]],
-  ['Cube Baby Plus 1.0.1 permanente: RAM auto-carregada, pilha <= 256 B, gravar-patch e simulador', [path.join(FNT, 'teste-cubebaby_plus_101.js'), path.join(TMP, 'cubebaby_plus_101')]],
-  ['Cube Baby Plus 1.0.2 permanente (Twin + EQ 4 bandas): pilha, DSP float32 e simulador', [path.join(FNT, 'teste-cubebaby_plus_102.js'), path.join(TMP, 'cubebaby_plus_102')]],
+  ['Cube Baby Plus 2.0 (ARM build, DSP C, 120 cadeias, 0x5F000, hooks)', [path.join(FNT, 'teste-cubebaby_plus_200.js')]],
   ['Studio: master (protocolo, simulador, UI)', [path.join(STT, 'teste-master.js')]],
-  ['Cube Baby Plus 1.0.3 (DSP/C)', [path.join(FNT, 'teste-cubebaby_plus_103.js'), '--so-dsp']],
-  ['Cube Baby Plus 1.0.3 permanente (Twin + EQ4 + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_103.js'), path.join(TMP, 'cubebaby_plus_103')]],
-  ['Cube Baby Plus 1.0.4 permanente (Twin + EQ4/Master por preset + Master global): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_104.js'), path.join(TMP, 'cubebaby_plus_104')]],
-  ['Cube Baby Plus 1.0.4 (Master por preset nos slots 2-9): DSP C no host e codificação', [path.join(FNT, 'teste-eq4-master.js')]],
-  ['Cube Baby Plus 1.0.5 (DSP/C: HPF, LPF anti-fizz, joelho e nivelamento)', [path.join(FNT, 'teste-cubebaby_plus_105.js'), '--so-dsp']],
-  ['Cube Baby Plus 1.0.5 permanente (Twin + EQ4 + Polish + Master): pilha, objdump e simulador', [path.join(FNT, 'teste-cubebaby_plus_105.js'), path.join(TMP, 'cubebaby_plus_105')]],
-  ['motor de amp: cópia em JS x motor em C (pula se o Windows bloquear o teste em C)', [path.join(FNT, 'teste-motor-js.js')]],
-  ['motor v2 (ADAA, falante, Twin v2): regressão com o leve, estabilidade, aliasing e JS = C (gcc do host)', [path.join(FNT, 'teste-motor2.js'), t('motor2')]],
+  ['Studio CB2 (protocolo 64B, simulador estéreo v2, UI/banco)', [path.join(STT, 'teste-cb2-studio.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],
   ['hook dos limites de documentação', [path.join(__dirname, 'teste-hook-docs.js')]],
   ['MUTAÇÃO: defeitos plantados no cube-rom.ps1 são pegos pelos testes', process.argv.includes('--rapido') ? null : [path.join(__dirname, 'teste-mutacao.js'), t('mutacao')]],
@@ -47,14 +37,14 @@ const suites = [
 
 // o que cada suíte precisa além do Node; sem isso ela é PULADA (com o motivo), não FALHOU. No PC de Gabriel nada falta.
 function faltando(nome) {
-  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|Twin leve|Cube Baby Plus 1\.0\.1|Cube Baby Plus 1\.0\.2|Cube Baby Plus 1\.0\.[345] permanente|MUTAÇÃO/.test(nome);
-  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|motor de amp: patch|Twin leve|Cube Baby Plus 1\.0\.1|Cube Baby Plus 1\.0\.2|Cube Baby Plus 1\.0\.[345] permanente|MUTAÇÃO/.test(nome);
+  const ps = /gravação de setores|gravar-patch|restaurar-fabrica|ponte do Studio|INTEGRAÇÃO|PONTA A PONTA|MUTAÇÃO/.test(nome);
+  const arm = /patch\.js|gerar o patch|gravar-patch|INTEGRAÇÃO|Cube Baby Plus 2\.0|MUTAÇÃO/.test(nome);
   const f = []; if (arm && !externas.armBin()) f.push('sem o compilador ARM 15.3.rel2: CUBE_ARM_BIN'); if (ps && !externas.powershell()) f.push('sem PowerShell: CUBE_POWERSHELL');
   return f.join('; ');
 }
 function contar(saida) { const okN = (saida.match(/^OK\b/gm) || []).length; const m = saida.match(/(\d+) OK, (\d+) falhas/); return m ? +m[1] : okN; }
 async function ponte() {
-  const srv = spawn(NODE, [path.join(ST, 'servidor.js'), '', '8799'], { env: { ...process.env, CUBE_PATCHES_DIR: path.join(CAM.PROTOTIPOS, 'saidas') }, stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
+  const srv = spawn(NODE, [path.join(ST, 'servidor.js'), '', '8799'], { env: { ...process.env }, stdio: ['ignore', 'pipe', 'pipe'] }); let s = ''; srv.stdout.on('data', (d) => s += d);
   for (let i = 0; i < 50 && !/localhost/.test(s); i++) await new Promise((r) => setTimeout(r, 100));
   const r = spawnSync(NODE, [path.join(STT, 'teste-ponte-firmware.js'), '8799'], { encoding: 'utf8' }); srv.kill(); return r;
 }

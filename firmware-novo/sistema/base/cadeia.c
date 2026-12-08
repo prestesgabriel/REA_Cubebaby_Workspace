@@ -1,0 +1,93 @@
+#include "cadeia.h"
+
+void cb2_cadeia_iniciar(cb2_dsp_est_t *est)
+{
+    est->magic = CB2_MAGIC;
+    est->ordem_hash = 0u;
+    est->corte_atual = 2u;
+    est->fade_blocos = 2u;
+    est->was_tuner = 0u;
+    est->is_stereo_slot[0] = 0u;
+    est->is_stereo_slot[1] = 0u;
+    cb2_amp_iniciar(&est->amp);
+    cb2_ir_iniciar(&est->ir);
+    cb2_mod_iniciar(&est->mod);
+    cb2_delay_iniciar(&est->dly);
+    cb2_reverb_iniciar(&est->rev);
+    cb2_saida_iniciar(&est->saida);
+    est->init = 1u;
+}
+
+static inline void colapsar_mono(float *bufL, float *bufR, int *is_stereo, int n)
+{
+    if (*is_stereo) {
+        for (int i = 0; i < n; i++) bufL[i] = (bufL[i] + bufR[i]) * 0.5f;
+        *is_stereo = 0;
+    }
+}
+
+void cb2_cadeia_rodar_fatia(
+    cb2_dsp_est_t *est,
+    const cb2_preset_t *p,
+    const cb2_amp_bloco_t *amp_bloco,
+    const float *tabela_tone_fab,
+    const cb2_ir_bloco_t *ir_bloco,
+    int ini,
+    int fim,
+    float *bufL,
+    float *bufR,
+    int *is_stereo,
+    int n)
+{
+    uint8_t ord[5];
+    for (int i = 0; i < 5; i++) ord[i] = p->ordem[i];
+    cb2_sanitizar_ordem(ord);
+
+    uint16_t dly_tam = cb2_delay_amostras(p);
+
+    for (int pos = ini; pos < fim; pos++) {
+        uint8_t blk = ord[pos];
+        int on = (p->ativos & (1u << blk)) ? 1 : 0;
+
+        switch (blk) {
+        case CB2_BLK_AMP:
+            /* Amp sempre roda em mono: soma L+R na entrada se houver estereo antes */
+            colapsar_mono(bufL, bufR, is_stereo, n);
+            cb2_amp_processar(
+                amp_bloco, tabela_tone_fab, &est->amp, bufL, n, on,
+                p->amp_type, p->amp_gain, p->amp_bass, p->amp_mid, p->amp_treble,
+                p->amp_master, (p->amp_flags & 1u) ? 1u : 0u, p->amp_tone_fab);
+            break;
+
+        case CB2_BLK_IR:
+            /* IR 512 pontos sempre roda em mono: soma L+R na entrada se houver estereo antes */
+            colapsar_mono(bufL, bufR, is_stereo, n);
+            cb2_ir_processar(ir_bloco, &est->ir, bufL, n, on, p->cab_slot);
+            break;
+
+        case CB2_BLK_MOD:
+            cb2_mod_processar(
+                &est->mod, bufL, bufR, is_stereo, n, on,
+                p->mod_tipo, p->mod_flags, p->mod_rate, p->mod_depth,
+                p->mod_mix, p->mod_fb, p->mod_fmin, p->mod_fmax);
+            break;
+
+        case CB2_BLK_DLY:
+            cb2_delay_processar(
+                &est->dly, bufL, bufR, is_stereo, n, on,
+                p->dly_tipo, (p->dly_flags & 1u) ? 1u : 0u, dly_tam,
+                p->dly_fb, p->dly_mix);
+            break;
+
+        case CB2_BLK_REV:
+            cb2_reverb_processar(
+                &est->rev, bufL, bufR, is_stereo, n, on,
+                p->rev_tipo, (p->rev_flags & 1u) ? 1u : 0u, p->rev_decay,
+                p->rev_mix, p->rev_tone, p->rev_mod);
+            break;
+
+        default:
+            break;
+        }
+    }
+}
