@@ -365,11 +365,11 @@
       ampToneFab: 7,
       ampKnobMap: 2,
       cabSlot: CAB_PAD[s],
-      modTipo: 5, modFlags: 1,
+      modTipo: 5, modFlags: 1, modLfoForma: 0,
       modRate: 35, modDepth: 50, modMix: 60, modFb: 15, modFmin: 25, modFmax: 75,
       modKnobMap: 0, revKnobMap: 0,
       presetVol: VOL_PAD[s],
-      dlyTimeMs: 320, dlyBpm: 120, dlyTipo: 0, dlyFlags: 1, dlyFigura: 1, dlyFb: 40, dlyMix: 25,
+      dlyTimeMs: 320, dlyBpm: 120, dlyTipo: 0, dlyFlags: 1, dlyFigura: 1, dlyFb: 40, dlyMix: 25, dlyModRate: 30, dlyModDepth: 0,
       revTipo: 2, revFlags: 1, revDecay: 55, revMix: 30, revTone: 65, revMod: 35,
       nome: 'Preset ' + 'ABC'[s],
     };
@@ -401,7 +401,7 @@
     b[24] = clampInt(p.modKnobMap, 0, 3);
     b[25] = clampInt(p.revKnobMap, 0, 3);
     b[26] = clampInt(p.presetVol, 0, 127);
-    b[27] = 0;
+    b[27] = clampInt(p.modLfoForma != null ? p.modLfoForma : (((p.modFlags >> 1) & 3) * 50), 0, 100);
     const ms = clampInt(p.dlyTimeMs, 20, 682);
     const bpm = clampInt(p.dlyBpm, 40, 240);
     b[28] = ms & 0xff; b[29] = (ms >> 8) & 0xff;
@@ -411,6 +411,9 @@
     b[34] = clampInt(p.dlyFigura, 0, 4);
     b[35] = clampInt(p.dlyFb, 0, 100);
     b[36] = clampInt(p.dlyMix, 0, 100);
+    b[37] = clampInt(p.dlyModRate != null ? p.dlyModRate : 30, 0, 100);
+    b[38] = clampInt(p.dlyModDepth != null ? p.dlyModDepth : 0, 0, 100);
+    b[39] = 0;
     b[40] = clampInt(p.revTipo, 0, 4);
     b[41] = (p.revFlags ? 1 : 0);
     b[42] = clampInt(p.revDecay, 0, 100);
@@ -451,6 +454,7 @@
       modKnobMap: Math.min(3, b[24]),
       revKnobMap: Math.min(3, b[25]),
       presetVol: Math.min(127, b[26]),
+      modLfoForma: Math.min(100, b[27]),
       dlyTimeMs: clampInt(b[28] | (b[29] << 8), 20, 682),
       dlyBpm: clampInt(b[30] | (b[31] << 8), 40, 240),
       dlyTipo: Math.min(2, b[32]),
@@ -458,6 +462,8 @@
       dlyFigura: Math.min(4, b[34]),
       dlyFb: Math.min(100, b[35]),
       dlyMix: Math.min(100, b[36]),
+      dlyModRate: Math.min(100, b[37]),
+      dlyModDepth: Math.min(100, b[38]),
       revTipo: Math.min(4, b[40]),
       revFlags: b[41] & 1,
       revDecay: Math.min(100, b[42]),

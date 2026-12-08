@@ -39,6 +39,8 @@ void cb2_delay_processar(
     uint8_t stereo_on,
     uint16_t tam_alvo,
     uint8_t fb_100,
-    uint8_t mix_100);
+    uint8_t mix_100,
+    uint8_t mod_rate_100,
+    uint8_t mod_depth_100);
 
 #endif

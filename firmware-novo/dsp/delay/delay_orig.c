@@ -63,7 +63,9 @@ void cb2_delay_processar(
     uint8_t stereo_on,
     uint16_t tam_alvo,
     uint8_t fb_100,
-    uint8_t mix_100)
+    uint8_t mix_100,
+    uint8_t mod_rate_100,
+    uint8_t mod_depth_100)
 {
     if (!e->init) cb2_delay_iniciar(e);
     if (!ativo) return;
@@ -98,8 +100,8 @@ void cb2_delay_processar(
     if (mix >= 0.5f) { seco = -mix * 2.0f + 2.0f; molhado = 1.0f; }
     else             { molhado = mix + mix; seco = 1.0f; }
 
-    float wob_prof = (tipo == 2u) ? 0.012f : ((tipo == 1u) ? 0.003f : 0.0f);
-    float wob_vel  = (tipo == 2u) ? 1.8e-4f : 8.0e-5f;
+    float wob_vel = (0.2f + cb2_clampf((float)mod_rate_100, 0.0f, 100.0f) * 0.058f) * (1.0f / 24000.0f);
+    float wob_amp = cb2_clampf((float)mod_depth_100 * 0.01f, 0.0f, 1.0f) * 84.0f;
 
     int16_t *lin = DLY_LINHA(e);
     int half = n >> 1;
@@ -115,11 +117,13 @@ void cb2_delay_processar(
 
             float L = (float)e->tam_atual;
             float atraso = L;
-            if (wob_prof > 0.0f) {
+            if (wob_amp > 0.0f) {
                 e->fase_wob += wob_vel;
                 if (e->fase_wob >= 1.0f) e->fase_wob -= 1.0f;
+                float max_ex = L * 0.35f;
+                float ex = (wob_amp < max_ex) ? wob_amp : max_ex;
                 float m = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
-                atraso = L * (1.0f - wob_prof) + L * wob_prof * m;
+                atraso = cb2_clampf(L - ex + 2.0f * ex * m, 2.0f, 16382.0f);
             }
             float eco = ler_anel_i16(lin, e->pos_l, 16384, atraso);
             float y = cb2_biquad_step(&e->filtro_l[0], eco);
@@ -151,18 +155,22 @@ void cb2_delay_processar(
             else if (e->tam_atual < tam_alvo) e->tam_atual++;
 
             float L = (float)e->tam_atual;
-            float atraso = L;
-            if (wob_prof > 0.0f) {
+            float atrasoL = L, atrasoR = L;
+            if (wob_amp > 0.0f) {
                 e->fase_wob += wob_vel;
                 if (e->fase_wob >= 1.0f) e->fase_wob -= 1.0f;
-                float m = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
-                atraso = L * (1.0f - wob_prof) + L * wob_prof * m;
+                float max_ex = L * 0.35f;
+                float ex = (wob_amp < max_ex) ? wob_amp : max_ex;
+                float mL = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
+                float mR = (cb2_sin_ciclo(e->fase_wob + 0.25f) + 1.0f) * 0.5f;
+                atrasoL = cb2_clampf(L - ex + 2.0f * ex * mL, 2.0f, 8190.0f);
+                atrasoR = cb2_clampf(L - ex + 2.0f * ex * mR, 2.0f, 8190.0f);
             }
-            float ecoL = ler_anel_i16(linL, e->pos_l, 8192, atraso);
+            float ecoL = ler_anel_i16(linL, e->pos_l, 8192, atrasoL);
             float yL = cb2_biquad_step(&e->filtro_l[0], ecoL);
             yL = cb2_biquad_step(&e->filtro_l[1], yL);
 
-            float ecoR = ler_anel_i16(linR, e->pos_r, 8192, atraso);
+            float ecoR = ler_anel_i16(linR, e->pos_r, 8192, atrasoR);
             float yR = cb2_biquad_step(&e->filtro_r[0], ecoR);
             yR = cb2_biquad_step(&e->filtro_r[1], yR);
 

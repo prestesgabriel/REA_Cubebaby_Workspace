@@ -10,13 +10,20 @@
 #define MOD_POS(e)       (*(volatile int16_t *)0x00819304u)
 #endif
 
-static float lfo_forma(uint8_t forma, float fase)
+static float lfo_forma(uint8_t forma_100, float fase)
 {
     if (fase >= 1.0f) fase -= (float)(int)fase;
     if (fase < 0.0f)  fase += 1.0f;
-    if (forma == 0u) return (cb2_sin_ciclo(fase + 0.75f) + 1.0f) * 0.5f;
-    if (forma == 1u) return (fase < 0.5f) ? (fase * 2.0f) : (2.0f - fase * 2.0f);
-    return fase;
+    float seno = (cb2_sin_ciclo(fase + 0.75f) + 1.0f) * 0.5f;
+    if (forma_100 == 0u) return seno;
+    float tri = (fase < 0.5f) ? (fase * 2.0f) : (2.0f - fase * 2.0f);
+    uint8_t f = (forma_100 > 100u) ? 100u : forma_100;
+    if (f <= 50u) {
+        float t = (float)f * 0.02f;
+        return seno + (tri - seno) * t;
+    }
+    float t = (float)(f - 50u) * 0.02f;
+    return tri + (fase - tri) * t;
 }
 
 static float bq_step_4(float x, const float co[5], float *st)
@@ -64,6 +71,7 @@ void cb2_mod_processar(
     int ativo,
     uint8_t tipo,
     uint8_t flags,
+    uint8_t lfo_forma_100,
     uint8_t rate_100,
     uint8_t depth_100,
     uint8_t mix_100,
@@ -93,8 +101,7 @@ void cb2_mod_processar(
         st_in = 1;
     }
 
-    uint8_t lfo_f = (flags >> 1) & 3u;
-    if (lfo_f > 2u) lfo_f = 0u;
+    uint8_t lfo_f = lfo_forma_100;
     uint8_t stages = (uint8_t)(((flags >> 4) & 3u) + 1u);
     if (stages > 3u) stages = 3u;
 

@@ -32,11 +32,11 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
 
 | Bloco | Arquivo | Tipos | Controles e mapeamento de knob físico |
 |---|---|---|---|
-| **Amp** | `dsp/amp/amp_orig.c` | 9 modelos do `.up` | `Gain (0..100)`, modo `EQ 3 bandas` (120/750/3k Hz ±12 dB) ou `Tone fábrica` (16 pos `0xC488C0`), `Master (-24..+12 dB)`, mapa knob `TONE` (`Bass/Middle/Treble/Master`) |
-| **IR Cab** | `dsp/ir/ir_orig.c` | Slots `1..8` | Convolução 512 taps mono da flash/RAM |
-| **Mod** | `dsp/modulacao/mod_orig.c` | 6 (`Flanger`, `Tremolo/Pan`, `Phaser`, `Auto-Wah`, `Filtro Varrido`, `Chorus`) | `Mono/Estéreo` (Chorus L/R em 180°), `Rate`, `Depth`, `Mix`, `Feedback`, `LFO (Seno/Tri/Serra)`, `Freq Mín/Máx`, `Estágios (2/4/6)`, mapa knob `MOD` |
-| **Delay** | `dsp/delay/delay_orig.c` | 3 (`Digital`, `Analog`, `Tape`) | `Mono (~682 ms)` / `Ping-Pong (~341 ms/canal)`, `Livre (ms)` ou `BPM (40..240) + Figura (1/4..1/16)` + `Tap`, `Feedback`, `Mix` |
-| **Reverb** | `dsp/reverb/reverb_orig.c` | 5 (`Room`, `Hall`, `Plate`, `Spring`, `Cloud`) | `Mono/Estéreo`, `Decay`, `Mix`, `Tone`, `Modulação` na cauda, mapa knob `REVERB` |
+| **Amp** | `dsp/amp/amp_orig.c` | 9 modelos do `.up` | `Gain (0..100)`, `EQ 3 bandas` padrão (120/750/3k Hz ±12 dB), `Master (-24..+12 dB)`, mapa knob `TONE` (`Bass/Middle/Treble/Master`) |
+| **IR Cab** | `dsp/ir/ir_orig.c` | Slots `1..8` | Convolução 512 taps mono da flash/RAM (padrão após Amp) |
+| **Mod** | `dsp/modulacao/mod_orig.c` | 6 (`Flanger`, `Tremolo/Pan`, `Phaser`, `Auto-Wah`, `Filtro Varrido`, `Chorus`) | `Mono/Estéreo` (Chorus L/R 180°), `Rate`, `Depth`, `Mix`, `Feedback`, knob LFO contínuo (`Seno` 0 → `Tri` 50 → `Serra` 100), `Freq Mín/Máx`, `Estágios`, mapa knob `MOD` |
+| **Delay** | `dsp/delay/delay_orig.c` | 3 (`Digital`, `Analog`, `Tape`) | `Normal (~682 ms)` / `Ping-Pong (~341 ms/canal)`, `Normal (ms)` / `Tap Tempo` (`BPM 40..240` + botões `1/4..1/16`), `Feedback`, `Mix`, modulação `Rate`/`Depth` |
+| **Reverb** | `dsp/reverb/reverb_orig.c` | 5 (`Room`, `Hall`, `Plate`, `Spring`, `Cloud`) | `Mono/Estéreo`, `Decay`, `Mix` (0–75% sobe cauda mantendo seco; 75–100% crossfade), `Tone`, `Modulação` na cauda, mapa knob `REVERB` |
 
 ## Persistência em flash `0x5F000` (`sistema/base/presets_ext.c`)
 

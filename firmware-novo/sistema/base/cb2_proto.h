@@ -110,7 +110,7 @@ typedef struct {
     uint8_t  mod_knob_map; /* 0=Rate, 1=Depth, 2=Mix, 3=Feedback */
     uint8_t  rev_knob_map; /* 0=Mix, 1=Decay, 2=Tone, 3=Mod */
     uint8_t  preset_vol;   /* 0..127 */
-    uint8_t  res0;
+    uint8_t  mod_lfo_forma; /* 0..100: 0=Seno, 50=Triangulo, 100=Serra (morph continuo) */
     /* 28..39 */
     uint16_t dly_time_ms;  /* 20..682 ms */
     uint16_t dly_bpm;      /* 40..240 BPM */
@@ -119,7 +119,9 @@ typedef struct {
     uint8_t  dly_figura;   /* 0..4 */
     uint8_t  dly_fb;       /* 0..100 */
     uint8_t  dly_mix;      /* 0..100 */
-    uint8_t  res1[3];
+    uint8_t  dly_mod_rate; /* 0..100 (0.2..6.0 Hz) */
+    uint8_t  dly_mod_depth;/* 0..100 (0..3.5 ms) */
+    uint8_t  res1;
     /* 40..47 */
     uint8_t  rev_tipo;     /* 0..4 (Room, Hall, Plate, Spring, Cloud) */
     uint8_t  rev_flags;    /* bit0=Estereo */
@@ -258,6 +260,7 @@ static inline void cb2_preset_padrao(cb2_preset_t *p, int slot)
     p->mod_knob_map = CB2_KNOB_MOD_RATE;
     p->rev_knob_map = CB2_KNOB_REV_MIX;
     p->preset_vol = VOL_PAD[s];
+    p->mod_lfo_forma = 0u;
 
     p->dly_time_ms = 320u;
     p->dly_bpm = 120u;
@@ -266,6 +269,8 @@ static inline void cb2_preset_padrao(cb2_preset_t *p, int slot)
     p->dly_figura = CB2_FIG_1_8D;
     p->dly_fb = 40u;
     p->dly_mix = 25u;
+    p->dly_mod_rate = 30u;
+    p->dly_mod_depth = 0u;
 
     p->rev_tipo = CB2_REV_PLATE;
     p->rev_flags = 1u;                                       /* Estereo ON */

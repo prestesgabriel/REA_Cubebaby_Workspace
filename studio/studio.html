@@ -254,6 +254,19 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .cb2-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;margin-top:10px}
 .cb2-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:18px;background:var(--well);border:1px solid var(--edge);cursor:pointer;font-size:13px;font-weight:600}
 .cb2-pill[aria-pressed=true]{background:color-mix(in oklch,var(--c,var(--amp)) 28%,transparent);border-color:var(--c,var(--amp));color:var(--ink)}
+.cb2-switch{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 10px;border-radius:18px;background:var(--well);border:1px solid var(--edge);cursor:pointer;font-size:12px;font-weight:600;color:var(--mute)}
+.cb2-switch .sw-lbl.on{color:var(--ink)}
+.cb2-switch .sw-track{position:relative;width:34px;height:18px;border-radius:9px;background:var(--rail);border:1px solid var(--edge);flex:0 0 auto;transition:background .15s}
+.cb2-switch .sw-thumb{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--amp));transition:transform .15s}
+.cb2-switch[aria-checked=true] .sw-thumb{transform:translateX(16px)}
+.cb2-fig-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cb2-fig-btn{min-width:44px;height:36px;padding:0 10px;border-radius:8px;background:var(--well);border:1px solid var(--edge);color:var(--mute);font-size:13px;font-weight:700;cursor:pointer}
+.cb2-fig-btn:hover{color:var(--ink);border-color:var(--c,var(--dly))}
+.cb2-fig-btn[aria-pressed=true]{background:color-mix(in oklch,var(--c,var(--dly)) 28%,transparent);border-color:var(--c,var(--dly));color:var(--ink)}
+.lfo-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:16px 20px 0}
+.lfo-sym{position:absolute;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);pointer-events:none}
+.lfo-sym svg{width:18px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lfo-sym.s-sin{left:2px;bottom:52px}.lfo-sym.s-tri{top:0;left:50%;transform:translateX(-50%)}.lfo-sym.s-saw{right:2px;bottom:52px}
 #stereoWarn{margin:0 auto 10px}
 #previewDlg{width:min(500px,94vw)}#previewDlg h2{font:700 22px var(--display);margin-bottom:8px}
 .prev-box{display:grid;gap:12px;margin:10px 0 14px}.prev-meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -849,6 +862,9 @@ const BLOCKS = [
   { id: 'amp', name: 'AMP / Drive', c: 'var(--amp)',
     sub: (p, cb2) => usaCb2Ui() ? (cb2On('amp', cb2) ? `${cb2.ampType + 1}. ${AMPS[cb2.ampType][0]}` : 'Desligado') : (p.toneSection ? `${p.type + 1}. ${AMPS[p.type][0]}` : 'Desligado'),
     on: (p, cb2) => usaCb2Ui() ? cb2On('amp', cb2) : p.toneSection === 1 },
+  { id: 'cab', name: 'IR CAB', c: 'var(--cab)',
+    sub: (p, cb2) => usaCb2Ui() ? (cb2On('cab', cb2) ? `${cb2.cabSlot}. ${state.slotNames[cb2.cabSlot - 1]}` : 'Desligado') : (p.cabinet ? `${p.cabinet}. ${state.slotNames[p.cabinet - 1]}` : 'Desligado'),
+    on: (p, cb2) => usaCb2Ui() ? cb2On('cab', cb2) : p.cabinet > 0 },
   { id: 'mod', name: 'MOD', c: 'var(--mod)',
     sub: (p, cb2) => usaCb2Ui() ? (cb2On('mod', cb2) ? `${P.CB2_MOD_TIPOS[cb2.modTipo]} · ${cb2.modFlags & 1 ? 'Estéreo' : 'Mono'}` : 'Desligado') : modText(p.modulation),
     on: (p, cb2) => usaCb2Ui() ? cb2On('mod', cb2) : (p.modulation < 7 || p.modulation > 8) },
@@ -857,10 +873,7 @@ const BLOCKS = [
     on: (p, cb2) => usaCb2Ui() ? cb2On('delay', cb2) : p.mix > 0 },
   { id: 'reverb', name: 'REVERB', c: 'var(--rev)',
     sub: (p, cb2) => usaCb2Ui() ? (cb2On('reverb', cb2) ? `${P.CB2_REV_TIPOS[cb2.revTipo]} · ${cb2.revFlags & 1 ? 'Estéreo' : 'Mono'}` : 'Desligado') : (p.reverb ? `Nível ${pct(p.reverb, MAX.reverb)}` : 'Desligado'),
-    on: (p, cb2) => usaCb2Ui() ? cb2On('reverb', cb2) : p.reverb > 0 },
-  { id: 'cab', name: 'IR CAB', c: 'var(--cab)',
-    sub: (p, cb2) => usaCb2Ui() ? (cb2On('cab', cb2) ? `${cb2.cabSlot}. ${state.slotNames[cb2.cabSlot - 1]}` : 'Desligado') : (p.cabinet ? `${p.cabinet}. ${state.slotNames[p.cabinet - 1]}` : 'Desligado'),
-    on: (p, cb2) => usaCb2Ui() ? cb2On('cab', cb2) : p.cabinet > 0 }];
+    on: (p, cb2) => usaCb2Ui() ? cb2On('reverb', cb2) : p.reverb > 0 }];
 const blockById = (id) => BLOCKS.find((b) => b.id === id);
 
 function toggleCb2Bloco(id) {
@@ -907,7 +920,7 @@ let dragSrcPos = -1;
 function drawChain() {
   const p = cur(), cb2 = curCb2(), c = $('#chain'), f = document.activeElement?.dataset?.k;
   if (!c) return;
-  const ord = usaCb2Ui() ? P.cb2SanitizeOrder(cb2.ordem) : [0, 2, 3, 4, 1];
+  const ord = usaCb2Ui() ? P.cb2SanitizeOrder(cb2.ordem) : [0, 1, 2, 3, 4];
   const split = P.cb2MinimaxSplit(cb2);
   c.replaceChildren(el('div', { class: 'jack' }, 'IN'), el('div', { class: 'cable' }));
   ord.forEach((blkIdx, pos) => {
@@ -1006,50 +1019,62 @@ const panel = (title, side, main) => { const row = main.find((n) => n && n.class
 const btn = (t, fn, cls = '') => el('button', { class: 'btn ' + cls, onclick: fn }, t);
 const pillBtn = (id, label, ativo, txtOn, txtOff, onClick) => el('div', { class: 'dd' }, el('span', {}, label),
   el('button', { type: 'button', class: 'cb2-pill', id, 'aria-pressed': String(Boolean(ativo)), onclick: onClick }, ativo ? txtOn : txtOff));
+const switchBtn = (id, label, ativo, txtOff, txtOn, onClick) => el('div', { class: 'dd' }, el('span', {}, label),
+  el('button', { type: 'button', class: 'cb2-switch', id, role: 'switch', 'aria-checked': String(Boolean(ativo)), onclick: onClick },
+    el('span', { class: 'sw-lbl' + (ativo ? '' : ' on') }, txtOff),
+    el('span', { class: 'sw-track', 'aria-hidden': 'true' }, el('span', { class: 'sw-thumb' })),
+    el('span', { class: 'sw-lbl' + (ativo ? ' on' : '') }, txtOn)));
 const sdb = (d) => (Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)) + ' dB';
 const hzFmt = (x) => (x >= 1000 ? (x / 1000).toFixed(1) + ' kHz' : Math.round(x) + ' Hz');
 
 function painelAmpCb2(cb2) {
   const titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${cb2.ampType + 1}: ${AMPS[cb2.ampType][0]}`);
   const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
-  const eqAtivo = Boolean(cb2.ampFlags & 1);
-  const eqKnobs = eqAtivo
-    ? [
-      knob({ label: 'Bass', min: 0, max: 100, value: cb2.ampBass, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setCb2Param('ampBass', v) }),
-      knob({ label: 'Middle', min: 0, max: 100, value: cb2.ampMid, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setCb2Param('ampMid', v) }),
-      knob({ label: 'Treble', min: 0, max: 100, value: cb2.ampTreble, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setCb2Param('ampTreble', v) }),
-    ]
-    : [knob({ label: 'Tone (fábrica)', min: 0, max: 15, value: cb2.ampToneFab, def: 7, fmt: (v) => (v + 1) + ' / 16', onChange: (v) => setCb2Param('ampToneFab', v) })];
+  const setEq = (k, v) => { cb2.ampFlags |= 1; setCb2Param(k, v); };
+  const eqKnobs = [
+    knob({ label: 'Bass', min: 0, max: 100, value: cb2.ampBass, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setEq('ampBass', v) }),
+    knob({ label: 'Middle', min: 0, max: 100, value: cb2.ampMid, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setEq('ampMid', v) }),
+    knob({ label: 'Treble', min: 0, max: 100, value: cb2.ampTreble, def: 50, fmt: (v) => sdb((v - 50) * 0.24), onChange: (v) => setEq('ampTreble', v) }),
+  ];
   const selKnob = dropdown('Knob TONE no pedal', [[null, P.CB2_KNOB_MAPS.tone.map((t, k) => [k, t, k + 1])]], cb2.ampKnobMap, (v) => setCb2Param('ampKnobMap', Number(v)), { key: 'cb2-amp-knob', redesenhar: false });
   return [
     titulo,
     el('div', { class: 'knobs' },
       grupo('Pré', knob({ label: 'Gain', min: 0, max: 100, value: cb2.ampGain, def: 50, fmt: (v) => v + '%', onChange: (v) => setCb2Param('ampGain', v) })),
-      grupo(eqAtivo ? 'EQ 3 Bandas (120 / 750 / 3k Hz)' : 'Tone original (16 posições)', ...eqKnobs),
+      grupo('EQ 3 Bandas (120 / 750 / 3k Hz)', ...eqKnobs),
       grupo('Power', knob({ label: 'Master', min: 0, max: 100, value: cb2.ampMaster, def: 50, fmt: (v) => sdb(v <= 50 ? (v - 50) * 0.48 : (v - 50) * 0.24), onChange: (v) => setCb2Param('ampMaster', v) }))),
-    el('div', { class: 'cb2-row' },
-      pillBtn('btnEqMode', 'Controle de timbre', eqAtivo, 'EQ 3 Bandas', 'Tone de Fábrica (16 pos)', () => setCb2Param('ampFlags', cb2.ampFlags ^ 1, { redrawEditor: true })),
-      selKnob),
-    el('p', { class: 'cap' }, 'Plus 2.0 (base 100% original): sempre processado em mono; EQ de 3 bandas (±12 dB) ou Tone original (0xC488C0).')
+    el('div', { class: 'cb2-row' }, selKnob),
+    el('p', { class: 'cap' }, 'Plus 2.0 (base 100% original): sempre processado em mono com EQ de 3 bandas (±12 dB) e Master.')
   ];
 }
+const LFO_SVG = {
+  sin: '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6 Q5 1 9 6 T17 6"/></svg>',
+  tri: '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 10 L9 2 L17 10"/></svg>',
+  saw: '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 10 L13 2 L13 10 L17 7"/></svg>',
+};
+const fmtLfoForma = (v) => v <= 3 ? 'Seno' : (v >= 47 && v <= 53) ? 'Triângulo' : v >= 97 ? 'Serra' : (v < 50 ? `Seno→Tri ${v * 2}%` : `Tri→Serra ${(v - 50) * 2}%`);
 function painelModCb2(cb2) {
   const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
   const kRate = knob({ label: 'Rate', min: 0, max: 100, value: cb2.modRate, def: 35, fmt: (v) => (0.05 + v * 0.08).toFixed(2) + ' Hz', onChange: (v) => setCb2Param('modRate', v) });
   const kDepth = knob({ label: 'Depth', min: 0, max: 100, value: cb2.modDepth, def: 50, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modDepth', v) });
   const kMix = knob({ label: 'Mix', min: 0, max: 100, value: cb2.modMix, def: 60, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modMix', v) });
   const kFb = knob({ label: 'Feedback', min: 0, max: 100, value: cb2.modFb, def: 15, fmt: (v) => v + '%', onChange: (v) => setCb2Param('modFb', v) });
-  const grupos = [grupo('Controles principais', kRate, kDepth, kMix, kFb)];
+  const lfoWrap = el('div', { class: 'lfo-wrap' },
+    el('span', { class: 'lfo-sym s-sin', title: 'Seno' }),
+    el('span', { class: 'lfo-sym s-tri', title: 'Triângulo' }),
+    el('span', { class: 'lfo-sym s-saw', title: 'Serra' }),
+    knob({ label: 'Forma LFO', min: 0, max: 100, value: cb2.modLfoForma ?? 0, def: 0, fmt: fmtLfoForma, onChange: (v) => setCb2Param('modLfoForma', v) }));
+  lfoWrap.querySelector('.s-sin').innerHTML = LFO_SVG.sin;
+  lfoWrap.querySelector('.s-tri').innerHTML = LFO_SVG.tri;
+  lfoWrap.querySelector('.s-saw').innerHTML = LFO_SVG.saw;
+  const grupos = [grupo('Controles principais', kRate, kDepth, kMix, kFb), grupo('Onda LFO', lfoWrap)];
   if (cb2.modTipo >= 2 && cb2.modTipo <= 4) {
     grupos.push(grupo('Varredura',
       knob({ label: 'Freq Mín', min: 0, max: 100, value: cb2.modFmin, def: 25, fmt: (v) => hzFmt(40 + v * 39.6), onChange: (v) => setCb2Param('modFmin', v) }),
       knob({ label: 'Freq Máx', min: 0, max: 100, value: cb2.modFmax, def: 75, fmt: (v) => hzFmt(200 + v * 118), onChange: (v) => setCb2Param('modFmax', v) })));
   }
-  const lfoVal = (cb2.modFlags >> 1) & 3;
   const estVal = Math.min(2, (cb2.modFlags >> 4) & 3);
   const extras = [
-    dropdown('Forma do LFO', [[null, P.CB2_LFO_FORMAS.map((t, k) => [k, t, k + 1])]], lfoVal,
-      (v) => setCb2Param('modFlags', (cb2.modFlags & ~6) | ((Number(v) & 3) << 1)), { key: 'cb2-mod-lfo', redesenhar: false }),
     cb2.modTipo === 2
       ? dropdown('Estágios', [[null, [[0, '2 estágios', 1], [1, '4 estágios', 2], [2, '6 estágios', 3]]]], estVal,
         (v) => setCb2Param('modFlags', (cb2.modFlags & ~0x30) | ((Number(v) & 3) << 4)), { key: 'cb2-mod-stages', redesenhar: false })
@@ -1060,24 +1085,31 @@ function painelModCb2(cb2) {
   return [
     el('div', { class: 'knobs' }, ...grupos),
     el('div', { class: 'cb2-row' }, ...extras),
-    el('p', { class: 'cap' }, `Tipo ${P.CB2_MOD_TIPOS[cb2.modTipo]} (${cb2.modFlags & 1 ? 'Estéreo L/R' : 'Mono'}). Em Chorus estéreo os canais operam em oposição de fase (180°).`)
+    el('p', { class: 'cap' }, `Tipo ${P.CB2_MOD_TIPOS[cb2.modTipo]} (${cb2.modFlags & 1 ? 'Estéreo L/R' : 'Mono'}). LFO contínuo: Seno (esq) → Triângulo (meio) → Serra (dir).`)
   ];
 }
 function painelDelayCb2(cb2) {
+  const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
   const eff = P.cb2DelayEffectiveMs(cb2), bpmMode = Boolean(cb2.dlyFlags & 2);
   const kTempo = bpmMode
     ? knob({ label: 'BPM', min: 40, max: 240, value: cb2.dlyBpm, def: 120, fmt: (v) => v + ' BPM', onChange: (v) => setCb2Param('dlyBpm', v) })
     : knob({ label: 'Time', min: 20, max: eff.tetoMs, value: Math.min(eff.tetoMs, cb2.dlyTimeMs), def: Math.min(eff.tetoMs, 320), fmt: (v) => v + ' ms', onChange: (v) => setCb2Param('dlyTimeMs', v) });
   const kFb = knob({ label: 'Feedback', min: 0, max: 100, value: cb2.dlyFb, def: 40, fmt: (v) => v + '%', onChange: (v) => setCb2Param('dlyFb', v) });
   const kMix = knob({ label: 'Mix', min: 0, max: 100, value: cb2.dlyMix, def: 25, fmt: (v) => v + '%', onChange: (v) => setCb2Param('dlyMix', v) });
+  const kModRate = knob({ label: 'Rate', min: 0, max: 100, value: cb2.dlyModRate ?? 30, def: 30, fmt: (v) => (0.2 + v * 0.058).toFixed(1) + ' Hz', onChange: (v) => setCb2Param('dlyModRate', v) });
+  const kModDepth = knob({ label: 'Depth', min: 0, max: 100, value: cb2.dlyModDepth ?? 0, def: 0, fmt: (v) => v + '%', onChange: (v) => setCb2Param('dlyModDepth', v) });
+  const figBtns = P.CB2_DLY_FIGS.map((f) => el('button', {
+    type: 'button', class: 'cb2-fig-btn', 'data-fig': f.id, title: f.nome,
+    'aria-pressed': String(cb2.dlyFigura === f.id),
+    onclick: () => setCb2Param('dlyFigura', f.id, { redrawEditor: true })
+  }, f.curto));
   const rowBpm = bpmMode ? el('div', { class: 'cb2-row' },
-    dropdown('Figura rítmica', [[null, P.CB2_DLY_FIGS.map((f) => [f.id, f.nome, f.id + 1, f.curto])]], cb2.dlyFigura,
-      (v) => setCb2Param('dlyFigura', Number(v), { redrawEditor: true }), { key: 'cb2-dly-fig' }),
+    el('div', { class: 'dd' }, el('span', {}, 'Figura rítmica'), el('div', { class: 'cb2-fig-bar', role: 'group', 'aria-label': 'Figura rítmica' }, ...figBtns)),
     el('button', { type: 'button', class: 'btn', id: 'btnTapTempo', onclick: tapTempo }, 'Tap Tempo')) : null;
   return [
-    el('div', { class: 'knobs' }, kTempo, kFb, kMix),
+    el('div', { class: 'knobs' }, grupo('Delay', kTempo, kFb, kMix), grupo('Modulação', kModRate, kModDepth)),
     rowBpm,
-    el('p', { class: 'cap' }, `Tempo efetivo: ${eff.ms} ms (máx. ${eff.tetoMs} ms em ${cb2.dlyFlags & 1 ? 'Ping-Pong' : 'Mono'}${eff.capado ? ` · limitado de ${eff.brutoMs} ms` : ''}).`)
+    el('p', { class: 'cap' }, `Tempo efetivo: ${eff.ms} ms (máx. ${eff.tetoMs} ms em ${cb2.dlyFlags & 1 ? 'Ping-Pong' : 'Normal'}${eff.capado ? ` · limitado de ${eff.brutoMs} ms` : ''}).`)
   ].filter(Boolean);
 }
 function painelReverbCb2(cb2) {
@@ -1110,8 +1142,8 @@ function drawEditor() {
       painelModCb2(cb2)));
     if (b.id === 'delay') e.append(...panel('Delay', [
       dropdown('Tipo de delay', [[null, P.CB2_DLY_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.dlyTipo, (v) => setCb2Param('dlyTipo', Number(v), { redrawEditor: true })),
-      pillBtn('btnDlyStereo', 'Modo de atraso', Boolean(cb2.dlyFlags & 1), 'Ping-Pong', 'Mono', () => setCb2Param('dlyFlags', cb2.dlyFlags ^ 1, { redrawEditor: true })),
-      pillBtn('btnDlySync', 'Sincronismo', Boolean(cb2.dlyFlags & 2), 'BPM + Figura', 'Livre (ms)', () => setCb2Param('dlyFlags', cb2.dlyFlags ^ 2, { redrawEditor: true }))],
+      switchBtn('btnDlyStereo', 'Modo de atraso', Boolean(cb2.dlyFlags & 1), 'Normal', 'Ping-Pong', () => setCb2Param('dlyFlags', cb2.dlyFlags ^ 1, { redrawEditor: true })),
+      switchBtn('btnDlySync', 'Sincronismo', Boolean(cb2.dlyFlags & 2), 'Normal (ms)', 'Tap Tempo', () => setCb2Param('dlyFlags', cb2.dlyFlags ^ 2, { redrawEditor: true }))],
       painelDelayCb2(cb2)));
     if (b.id === 'reverb') e.append(...panel('Reverb', [
       dropdown('Tipo de reverb', [[null, P.CB2_REV_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.revTipo, (v) => setCb2Param('revTipo', Number(v), { redrawEditor: true })),
@@ -1408,6 +1440,8 @@ function drawCab(e) {
 }
 /* ---------- barra superior ---------- */
 function setMode(m) { if (state.mode === m) return; toast(conectado() ? `Para ir para ${m === 'pedal' ? 'LIVE' : 'PRESET'}, mude o modo no pedal: o Studio acompanha sozinho.` : 'Conecte o pedal: o Studio segue o modo do pedal.', true); }
+let presetVolDragging = false;
+let presetVolModo = null;
 function drawTop() {
   $('#modeSel').replaceChildren(...[['preset', 'PRESET'], ['pedal', 'LIVE']].map(([m, t]) => el('button', { role: 'radio', 'data-k': 'm' + m, 'aria-checked': String(state.mode === m), onclick: () => setMode(m) }, t)));
   const fora = conectado() && state.pedal && state.pedal.modo !== 0 && state.pedal.modo !== 1;
@@ -1428,11 +1462,22 @@ function drawTop() {
   ps.replaceChildren(...[0, 1, 2].map((i) => el('button', { role: 'radio', 'aria-checked': String(i === state.slot), title: usaCb2Ui() ? (state.cb2Banco[i]?.nome || state.presets[i].name) : state.presets[i].name,
     onclick: () => { state.slot = i; const cab = usaCb2Ui() ? curCb2().cabSlot : cur().cabinet; if (cab) state.irSel = cab - 1; render(); } }, 'ABC'[i])));
   $('#presetName').value = isPedal() ? 'LIVE' : (usaCb2Ui() ? (curCb2().nome || cur().name) : cur().name);
-  const volKnob = usaCb2Ui()
-    ? knob({ label: 'Vol. preset', max: 127, value: curCb2().presetVol, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127),
-      onChange: (v) => { setCb2Param('presetVol', v); if (isPedal() && conectado()) enviarVivo(5, v); } })
-    : knob({ label: 'Vol. preset', max: 127, value: cur().volume, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127), onChange: (v) => setP('volume', v) });
-  $('#presetKnob').replaceChildren(volKnob);
+  const modoVol = usaCb2Ui() ? 'cb2' : 'leg';
+  const valVol = usaCb2Ui() ? curCb2().presetVol : cur().volume;
+  const prevDial = $('#presetKnob .dial');
+  if (prevDial && presetVolModo === modoVol) {
+    if (!presetVolDragging) prevDial._syncValue(valVol);
+  } else {
+    const volKnob = usaCb2Ui()
+      ? knob({ label: 'Vol. preset', max: 127, value: valVol, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127),
+        onDrag: (d) => { presetVolDragging = d; },
+        onChange: (v) => { setCb2Param('presetVol', v); if (isPedal() && conectado()) enviarVivo(5, v); } })
+      : knob({ label: 'Vol. preset', max: 127, value: valVol, def: 100, color: 'var(--ink)', fmt: (v) => pct(v, 127),
+        onDrag: (d) => { presetVolDragging = d; },
+        onChange: (v) => setP('volume', v) });
+    $('#presetKnob').replaceChildren(volKnob);
+    presetVolModo = modoVol;
+  }
   desenharMaster();
 }
 function render() { drawTop(); drawChain(); drawEditor(); }

@@ -53,6 +53,7 @@ function testarProtocolo() {
     modKnobMap: 2,
     revKnobMap: 1,
     presetVol: 93,
+    modLfoForma: 35,
     dlyTimeMs: 410,
     dlyBpm: 132,
     dlyTipo: 2,
@@ -60,6 +61,8 @@ function testarProtocolo() {
     dlyFigura: 1,
     dlyFb: 44,
     dlyMix: 38,
+    dlyModRate: 45,
+    dlyModDepth: 65,
     revTipo: 4,
     revFlags: 1,
     revDecay: 79,
@@ -168,7 +171,21 @@ function testarSimuladorV2() {
   }
   const rMod0 = SimV2.processar(riff, mk({ ativos: 1 << 4, revTipo: 4, revFlags: 1, revDecay: 80, revMix: 60, revMod: 0 }), resCtx);
   const rMod90 = SimV2.processar(riff, mk({ ativos: 1 << 4, revTipo: 4, revFlags: 1, revDecay: 80, revMix: 60, revMod: 90 }), resCtx);
-  ok(revOk && maxDiff(rMod0.L, rMod90.L) > 1e-3, 'simulador-v2: 5 reverbs (Room..Cloud) Mono/Estéreo e modulação na cauda');
+  const tailRms = (mx) => {
+    const r = SimV2.processar(imp, mk({ ativos: 1 << 4, revTipo: 2, revFlags: 1, revDecay: 75, revMix: mx }), resCtx);
+    return rms(r.L.slice(4096, 16384));
+  };
+  ok(revOk && maxDiff(rMod0.L, rMod90.L) > 1e-3 && tailRms(25) < tailRms(50) && tailRms(50) < tailRms(75),
+    'simulador-v2: 5 reverbs Mono/Estéreo, modulação na cauda e Mix 25->50->75 crescente');
+
+  // LFO morph contínuo e Delay mod Rate/Depth
+  const l0 = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: 1, modLfoForma: 0, modDepth: 90, modMix: 100 }), resCtx);
+  const l25 = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: 1, modLfoForma: 25, modDepth: 90, modMix: 100 }), resCtx);
+  const l100 = SimV2.processar(riff, mk({ ativos: 1 << 2, modTipo: 1, modLfoForma: 100, modDepth: 90, modMix: 100 }), resCtx);
+  const dm0 = SimV2.processar(riff, mk({ ativos: 1 << 3, dlyTimeMs: 120, dlyFb: 60, dlyMix: 60, dlyModDepth: 0 }), resCtx);
+  const dm90 = SimV2.processar(riff, mk({ ativos: 1 << 3, dlyTimeMs: 120, dlyFb: 60, dlyMix: 60, dlyModRate: 70, dlyModDepth: 90 }), resCtx);
+  ok(maxDiff(l0.L, l25.L) > 1e-3 && maxDiff(l25.L, l100.L) > 1e-3 && maxDiff(dm0.L, dm90.L) > 1e-3,
+    'simulador-v2: LFO morph contínuo (0/25/100) e Delay mod Rate/Depth ativos');
 
   // Amp: EQ3 boost/cut + Tone fábrica toggle + Master dB
   const aLow = SimV2.processar(riff, mk({ ativos: 1, ampType: 0, ampFlags: 1, ampBass: 0, ampMaster: 50 }), resCtx);
@@ -438,7 +455,15 @@ async function testarStudioUiEPedalCb2() {
     'UI offline: toggleSaidaMono alterna flag global e atualiza #btnSaidaMono');
   st.toggleSaidaMono();
 
-  // Offline: Tap Tempo
+  // Offline: Tap Tempo + figuras + switches Delay + Vol. preset DOM estável + Amp sem btnEqMode
+  const dialVolAntes = byId.get('presetKnob').querySelector('.dial');
+  st.setCb2Param('presetVol', 80);
+  const dialVolDepois = byId.get('presetKnob').querySelector('.dial');
+  ok(Boolean(dialVolAntes && dialVolAntes === dialVolDepois && st.curCb2().presetVol === 80),
+    'UI offline: knob Vol. preset preserva mesmo nó DOM ao girar');
+
+  ok(!byId.get('btnEqMode'), 'UI offline: Amp sem seletor de timbre (#btnEqMode), EQ 3 bandas direto');
+
   const oldNow = Date.now;
   let fakeT = 10000;
   sandbox.Date.now = () => fakeT;
@@ -446,8 +471,11 @@ async function testarStudioUiEPedalCb2() {
   fakeT += 500; // 120 BPM
   st.tapTempo();
   sandbox.Date.now = oldNow;
-  ok((st.curCb2().dlyFlags & 2) === 2 && st.curCb2().dlyBpm === 120,
-    'UI offline: tapTempo ativa modo BPM e calcula 120 BPM para intervalo de 500 ms');
+  st.state.block = 'delay';
+  st.render();
+  const figBtns = byId.get('editor').querySelectorAll('.cb2-fig-btn');
+  ok((st.curCb2().dlyFlags & 2) === 2 && st.curCb2().dlyBpm === 120 && figBtns.length === 5 && Boolean(byId.get('btnDlyStereo')) && Boolean(byId.get('btnDlySync')),
+    'UI offline: tapTempo 120 BPM, chaves Normal/Ping-Pong e Normal(ms)/Tap Tempo e 5 botões de figura');
 
   // Offline: Export / Import JSON round-trip
   st.setCb2Param('revMix', 88);

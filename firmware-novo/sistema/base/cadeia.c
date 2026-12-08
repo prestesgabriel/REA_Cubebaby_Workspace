@@ -68,7 +68,7 @@ void cb2_cadeia_rodar_fatia(
         case CB2_BLK_MOD:
             cb2_mod_processar(
                 &est->mod, bufL, bufR, is_stereo, n, on,
-                p->mod_tipo, p->mod_flags, p->mod_rate, p->mod_depth,
+                p->mod_tipo, p->mod_flags, p->mod_lfo_forma, p->mod_rate, p->mod_depth,
                 p->mod_mix, p->mod_fb, p->mod_fmin, p->mod_fmax);
             break;
 
@@ -76,7 +76,7 @@ void cb2_cadeia_rodar_fatia(
             cb2_delay_processar(
                 &est->dly, bufL, bufR, is_stereo, n, on,
                 p->dly_tipo, (p->dly_flags & 1u) ? 1u : 0u, dly_tam,
-                p->dly_fb, p->dly_mix);
+                p->dly_fb, p->dly_mix, p->dly_mod_rate, p->dly_mod_depth);
             break;
 
         case CB2_BLK_REV:

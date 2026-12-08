@@ -195,12 +195,19 @@
     }
   }
 
-  function lfoForma(forma, fase) {
+  function lfoForma(forma100, fase) {
     let f = fase - Math.floor(fase);
     if (f < 0) f += 1;
-    if (forma === 0) return (Math.sin(2 * Math.PI * (f + 0.75)) + 1) * 0.5;
-    if (forma === 1) return f < 0.5 ? f * 2 : 2 - f * 2;
-    return f;
+    const seno = (Math.sin(2 * Math.PI * (f + 0.75)) + 1) * 0.5;
+    if (forma100 <= 0) return seno;
+    const tri = f < 0.5 ? f * 2 : 2 - f * 2;
+    const w = clamp(forma100, 0, 100);
+    if (w <= 50) {
+      const t = w * 0.02;
+      return seno + (tri - seno) * t;
+    }
+    const t = (w - 50) * 0.02;
+    return tri + (f - tri) * t;
   }
 
   function lerAnel(lin, pos, tam, atr) {
@@ -213,7 +220,8 @@
   function rodarMod(bufL, bufR, state, n, p) {
     if (!(p.ativos & 4)) return;
     const tipo = clamp(p.modTipo, 0, 5);
-    const stOut = !!(p.modFlags & 1), lfoF = (p.modFlags >> 1) & 3;
+    const stOut = !!(p.modFlags & 1);
+    const lfoF = p.modLfoForma != null ? clamp(p.modLfoForma, 0, 100) : (((p.modFlags >> 1) & 3) * 50);
     const stages = clamp(((p.modFlags >> 4) & 3) + 1, 1, 3);
     const stIn = state.isStereo;
     if (stOut && !stIn) { bufR.set(bufL); state.isStereo = true; }
@@ -312,7 +320,8 @@
     const tamAlvo = eff.amostras;
     const fb = clamp(p.dlyFb * 0.0095, 0, 0.95), mix = clamp(p.dlyMix * 0.01, 0, 1);
     const seco = mix >= 0.5 ? -mix * 2 + 2 : 1, molh = mix >= 0.5 ? 1 : mix * 2;
-    const wobP = tipo === 2 ? 0.012 : (tipo === 1 ? 0.003 : 0), wobV = tipo === 2 ? 1.8e-4 : 8e-5;
+    const wobV = (0.2 + clamp(p.dlyModRate != null ? p.dlyModRate : 30, 0, 100) * 0.058) / 24000;
+    const wobAmp = clamp((p.dlyModDepth != null ? p.dlyModDepth : 0) * 0.01, 0, 1) * 84;
 
     const fL = [bqId(), bqId()], fR = [bqId(), bqId()];
     const cfg = (f) => {
@@ -329,11 +338,19 @@
       const v0 = stIn ? (bufL[k] + bufR[k]) * 0.5 : bufL[k];
       const v1 = stIn ? (bufL[k + 1] + bufR[k + 1]) * 0.5 : bufL[k + 1];
       const xd = decimarPar(v0, v1, dec);
-      let atr = tamAlvo;
-      if (wobP > 0) { wob = (wob + wobV) % 1; atr = tamAlvo * (1 - wobP) + tamAlvo * wobP * lfoForma(0, wob); }
+      let atrL = tamAlvo, atrR = tamAlvo;
+      if (wobAmp > 0) {
+        wob = (wob + wobV) % 1;
+        const ex = Math.min(wobAmp, tamAlvo * 0.35);
+        const mL = lfoForma(0, wob);
+        const mR = lfoForma(0, wob + 0.5);
+        const teto = stOut ? 8190 : 16382;
+        atrL = clamp(tamAlvo - ex + 2 * ex * mL, 2, teto);
+        atrR = clamp(tamAlvo - ex + 2 * ex * mR, 2, teto);
+      }
 
       if (!stOut) {
-        let y = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 16384, atr)));
+        let y = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 16384, atrL)));
         if (tipo === 1) y = tanhSuave(y * 1.15) * 0.87;
         else if (tipo === 2) y = tanhSuave(y * 1.3) * 0.78;
         linL[pL] = clamp(fb * y + xd, -1, 1);
@@ -343,8 +360,8 @@
         bufL[k + 1] = y * molh + seco * bufL[k + 1];
         if (stIn) { bufR[k] = ((ant + y) * 0.5) * molh + seco * bufR[k]; bufR[k + 1] = y * molh + seco * bufR[k + 1]; }
       } else {
-        let yL = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 8192, atr)));
-        let yR = bqStep(fR[1], bqStep(fR[0], lerAnel(linR, pR, 8192, atr)));
+        let yL = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 8192, atrL)));
+        let yR = bqStep(fR[1], bqStep(fR[0], lerAnel(linR, pR, 8192, atrR)));
         if (tipo === 1) { yL = tanhSuave(yL * 1.15) * 0.87; yR = tanhSuave(yR * 1.15) * 0.87; }
         else if (tipo === 2) { yL = tanhSuave(yL * 1.3) * 0.78; yR = tanhSuave(yR * 1.3) * 0.78; }
         linL[pL] = clamp(fb * yR + xd, -1, 1);
@@ -361,11 +378,11 @@
   }
 
   const REV_PERFIS = [
-    { combs: [487, 557, 619, 677, 739, 797], aps: [191, 251], pre: 120, damp: 140, gmin: 0.25, gmax: 0.78, apg: 0.62, wet: 0.85, modm: 0.6 },
-    { combs: [1193, 1277, 1361, 1433, 1487, 1511], aps: [347, 449], pre: 480, damp: 160, gmin: 0.35, gmax: 0.90, apg: 0.70, wet: 0.95, modm: 1.0 },
-    { combs: [751, 829, 911, 997, 1069, 1151], aps: [389, 509], pre: 48, damp: 80, gmin: 0.30, gmax: 0.89, apg: 0.75, wet: 1.00, modm: 1.0 },
-    { combs: [521, 593, 661, 743, 811, 883], aps: [211, 277], pre: 72, damp: 110, gmin: 0.28, gmax: 0.84, apg: 0.68, wet: 0.95, modm: 1.2 },
-    { combs: [1297, 1367, 1427, 1481, 1543, 1597], aps: [419, 521], pre: 580, damp: 210, gmin: 0.50, gmax: 0.95, apg: 0.78, wet: 1.10, modm: 1.6 },
+    { combs: [487, 557, 619, 677, 739, 797], aps: [191, 251], pre: 120, damp: 140, gmin: 0.25, gmax: 0.78, apg: 0.62, wet: 1.65, modm: 0.6 },
+    { combs: [1193, 1277, 1361, 1433, 1487, 1511], aps: [347, 449], pre: 480, damp: 160, gmin: 0.35, gmax: 0.90, apg: 0.70, wet: 1.85, modm: 1.0 },
+    { combs: [751, 829, 911, 997, 1069, 1151], aps: [389, 509], pre: 48, damp: 80, gmin: 0.30, gmax: 0.89, apg: 0.75, wet: 1.90, modm: 1.0 },
+    { combs: [521, 593, 661, 743, 811, 883], aps: [211, 277], pre: 72, damp: 110, gmin: 0.28, gmax: 0.84, apg: 0.68, wet: 1.80, modm: 1.2 },
+    { combs: [1297, 1367, 1427, 1481, 1543, 1597], aps: [419, 521], pre: 580, damp: 210, gmin: 0.50, gmax: 0.95, apg: 0.78, wet: 2.10, modm: 1.6 },
   ];
 
   function rodarReverb(bufL, bufR, state, n, p) {
@@ -376,7 +393,8 @@
 
     const gComb = pf.gmin + (pf.gmax - pf.gmin) * clamp(p.revDecay * 0.01, 0, 1);
     const mix = clamp(p.revMix * 0.01, 0, 1);
-    const seco = mix >= 0.5 ? -mix * 2 + 2 : 1, molh = (mix >= 0.5 ? 1 : mix * 2) * pf.wet;
+    const seco = mix <= 0.75 ? 1 - 0.15 * (mix / 0.75) : 0.85 * (1 - (mix - 0.75) * 4);
+    const molh = (mix <= 0.75 ? (mix / 0.75) : (1 + 0.25 * (mix - 0.75) * 4)) * pf.wet;
     const tn = clamp(p.revTone * 0.01, 0, 1);
     const damp = clamp(Math.round(pf.damp * (1.25 - 0.65 * tn)), 10, 440) / 512;
     const modAmp = Math.min(14, clamp(p.revMod * 0.01, 0, 1) * 10 * pf.modm);

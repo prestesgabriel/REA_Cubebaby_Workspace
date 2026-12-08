@@ -33,7 +33,8 @@ void cb2_mod_processar(
     int n,
     int ativo,
     uint8_t tipo,
-    uint8_t flags,   /* bit0=Estereo, bits1..2=LFO(0..2), bits4..5=Phaser stages-1(0..2) */
+    uint8_t flags,   /* bit0=Estereo, bits4..5=Phaser stages-1(0..2) */
+    uint8_t lfo_forma_100, /* 0=Seno, 50=Triangulo, 100=Serra (morph continuo) */
     uint8_t rate_100,
     uint8_t depth_100,
     uint8_t mix_100,

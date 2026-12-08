@@ -222,7 +222,8 @@ static void testar_modulacoes(void) {
             cb2_preset_padrao(&p, 0);
             p.ativos = (1u << CB2_BLK_MOD);
             p.mod_tipo = tipo;
-            p.mod_flags = (uint8_t)(st_on | ((tipo % 3u) << 1) | (2u << 4));
+            p.mod_flags = (uint8_t)(st_on | (2u << 4));
+            p.mod_lfo_forma = (uint8_t)((tipo % 3u) * 50u);
             p.mod_rate = 60u;
             p.mod_depth = 80u;
             p.mod_mix = 70u;
@@ -263,7 +264,32 @@ static void testar_modulacoes(void) {
         check(sqrt(diff / N) > 0.05, "Auto-Pan tremolo estereo fraco");
     }
 
-    printf("OK: 6 modulacoes Mono e Estereo (L/R separados em Chorus/Flanger/Tremolo/Phaser/Auto-Wah/Sweep)\n");
+    /* Confere morph continuo do LFO (0=Seno, 25=interm, 50=Tri, 100=Serra) */
+    {
+        float o0[12288], o25[12288], o50[12288], o100[12288];
+        float *outs[4] = { o0, o25, o50, o100 };
+        uint8_t formas[4] = { 0u, 25u, 50u, 100u };
+        for (int k = 0; k < 4; k++) {
+            cb2_preset_t p;
+            cb2_preset_padrao(&p, 0);
+            p.ativos = (1u << CB2_BLK_MOD);
+            p.mod_tipo = CB2_MOD_TREMOLO; p.mod_flags = 0u;
+            p.mod_lfo_forma = formas[k];
+            p.mod_rate = 70u; p.mod_depth = 100u; p.mod_mix = 100u;
+            cb2_cadeia_iniciar(&g_est);
+            processar_blocos(&g_est, &p, in, outs[k], outR, N, 0, NULL);
+        }
+        double d025 = 0.0, d2550 = 0.0, d50100 = 0.0;
+        for (int i = 0; i < N; i++) {
+            d025   += (o0[i] - o25[i]) * (o0[i] - o25[i]);
+            d2550  += (o25[i] - o50[i]) * (o25[i] - o50[i]);
+            d50100 += (o50[i] - o100[i]) * (o50[i] - o100[i]);
+        }
+        check(sqrt(d025 / N) > 1e-3 && sqrt(d2550 / N) > 1e-3 && sqrt(d50100 / N) > 1e-3,
+              "LFO morph continuo (0/25/50/100) nao gerou curvas distintas");
+    }
+
+    printf("OK: 6 modulacoes Mono e Estereo (L/R separados em Chorus/Flanger/Tremolo/Phaser/Auto-Wah/Sweep) + LFO morph\n");
 }
 
 static void testar_delays(void) {
@@ -324,15 +350,30 @@ static void testar_delays(void) {
     check(eco_hf[0] > eco_hf[1] * 2.0f, "Analog delay deve filtrar agudos mais que Digital");
     check(eco_hf[0] > eco_hf[2] * 1.4f, "Tape delay deve filtrar agudos mais que Digital");
 
-    /* Verifica teto Mono 682 ms (16383 amostras) sem out-of-bounds */
+    /* Verifica teto Mono 682 ms (16383 amostras) e modulacao Rate/Depth no Delay */
     cb2_preset_padrao(&p, 0);
     p.ativos = (1u << CB2_BLK_DLY);
     p.dly_tipo = CB2_DLY_TAPE; p.dly_flags = 0u; p.dly_time_ms = 682u; p.dly_fb = 85u; p.dly_mix = 50u;
     cb2_cadeia_iniciar(&g_est);
     processar_blocos(&g_est, &p, in, outL, outR, N, 0, NULL);
 
+    float *m0L = (float *)calloc((size_t)N, sizeof(float));
+    cb2_preset_padrao(&p, 0);
+    p.ativos = (1u << CB2_BLK_DLY);
+    p.dly_tipo = CB2_DLY_DIGITAL; p.dly_flags = 0u; p.dly_time_ms = 120u; p.dly_fb = 60u; p.dly_mix = 60u;
+    p.dly_mod_rate = 60u; p.dly_mod_depth = 0u;
+    cb2_cadeia_iniciar(&g_est);
+    processar_blocos(&g_est, &p, in, m0L, outR, N, 0, NULL);
+    p.dly_mod_depth = 90u;
+    cb2_cadeia_iniciar(&g_est);
+    processar_blocos(&g_est, &p, in, outL, outR, N, 0, NULL);
+    double ddly = 0.0;
+    for (int i = 5760; i < N; i++) ddly += (outL[i] - m0L[i]) * (outL[i] - m0L[i]);
+    check(sqrt(ddly / (N - 5760)) > 1e-3, "Delay mod Rate/Depth nao modulou o eco");
+    free(m0L);
+
     free(in); free(outL); free(outR);
-    printf("OK: 3 delays (Digital/Analog/Tape), Ping-Pong L<->R, BPM+figuras e upsampling float\n");
+    printf("OK: 3 delays (Digital/Analog/Tape), Ping-Pong L<->R, BPM+figuras, Rate/Depth mod e upsampling float\n");
 }
 
 static void testar_reverbs(void) {
@@ -385,6 +426,20 @@ static void testar_reverbs(void) {
     double dm = 0.0;
     for (int i = 4096; i < N; i++) { double d = (double)outL[i] - (double)o1L[i]; dm += d * d; }
     check(sqrt(dm / (N - 4096)) > 0.002, "Controle rev_mod nao modulou a cauda");
+
+    /* Confere que Mix 25 -> 50 -> 75 aumenta a cauda wet monotonicamente */
+    float tail_rms[3] = { 0, 0, 0 };
+    uint8_t mixes[3] = { 25u, 50u, 75u };
+    for (int k = 0; k < 3; k++) {
+        cb2_preset_t pm;
+        cb2_preset_padrao(&pm, 0);
+        pm.ativos = (1u << CB2_BLK_REV);
+        pm.rev_tipo = CB2_REV_PLATE; pm.rev_flags = 1u; pm.rev_decay = 75u; pm.rev_mix = mixes[k];
+        cb2_cadeia_iniciar(&g_est);
+        processar_blocos(&g_est, &pm, in, outL, outR, N, 0, NULL);
+        tail_rms[k] = rms_buf(outL + 4096, 16384);
+    }
+    check(tail_rms[0] < tail_rms[1] && tail_rms[1] < tail_rms[2], "Reverb Mix 25->50->75 deve aumentar a cauda");
 
     free(in); free(outL); free(outR); free(o1L);
     printf("OK: 5 reverbs (Room/Hall/Plate/Spring/Cloud) Mono/Estereo, Tone, Mod e estabilidade 1x sem sinal\n");
