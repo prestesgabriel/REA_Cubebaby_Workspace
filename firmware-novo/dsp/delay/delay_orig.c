@@ -162,7 +162,7 @@ void cb2_delay_processar(
                 float max_ex = L * 0.35f;
                 float ex = (wob_amp < max_ex) ? wob_amp : max_ex;
                 float mL = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
-                float mR = (cb2_sin_ciclo(e->fase_wob + 0.25f) + 1.0f) * 0.5f;
+                float mR = 1.0f - mL; /* seno defasado meio ciclo = espelho exato do L */
                 atrasoL = cb2_clampf(L - ex + 2.0f * ex * mL, 2.0f, 8190.0f);
                 atrasoR = cb2_clampf(L - ex + 2.0f * ex * mR, 2.0f, 8190.0f);
             }

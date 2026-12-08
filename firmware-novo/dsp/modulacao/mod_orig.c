@@ -26,6 +26,20 @@ static float lfo_forma(uint8_t forma_100, float fase)
     return tri + (fase - tri) * t;
 }
 
+/* Segunda onda, defasada meio ciclo (180 graus). Nas formas Seno..Triangulo (0..50) ela e o
+ * ESPELHO exato da primeira (1 - l1), entao nao precisa de outra conta de seno por amostra.
+ * So a Serra (>50) nao tem essa simetria e e calculada de novo. */
+static float lfo_oposto(uint8_t forma_100, float l1, float fase)
+{
+    if (forma_100 <= 50u) return 1.0f - l1;
+    return lfo_forma(forma_100, fase + 0.5f);
+}
+
+/* Phaser/Auto-Wah/Filtro Varrido: o LFO e lento (<= 8 Hz), entao a trigonometria e a divisao dos
+ * coeficientes sao calculadas so a cada MOD_GRUPO amostras e interpoladas linearmente entre elas
+ * (antes: 1 vez por amostra). A fase do LFO continua avancando amostra a amostra, como antes. */
+#define MOD_GRUPO 8
+
 static float bq_step_4(float x, const float co[5], float *st)
 {
     float y = x * co[0] + st[0] * co[1] + st[1] * co[2] - st[2] * co[3] - st[3] * co[4];
@@ -43,6 +57,40 @@ static float ler_anel(const float *linha, int pos, int tam, float atraso)
     if (j >= tam) j = 0;
     float fr = d - (float)i;
     return (1.0f - fr) * linha[i] + fr * linha[j];
+}
+
+/* Coeficiente do phaser que muda com o LFO (so o b1; os outros 4 sao fixos). */
+static float phaser_b1(float fmin, float span, float lfo, float um_a)
+{
+    float f = fmin + lfo * span;
+    return -cb2_cos_rad((f * 6.2831855f) * 2.0833333e-05f) * um_a;
+}
+
+/* Os 3 coeficientes do passa-banda (Auto-Wah e Filtro Varrido) que mudam com o LFO:
+ * b0 (e -b0 no 3o termo), c3 (= a1) e c4 (= a2). O 2o termo e sempre 0. */
+typedef struct { float b0, c3, c4; } mod_banda_t;
+
+static mod_banda_t banda_coef(uint8_t tipo, float fmin, float span, float qmul, float lfo)
+{
+    mod_banda_t r;
+    float f = fmin + lfo * span;
+    if (tipo == 3u) {
+        /* AUTO-WAH */
+        float t = cb2_tan_rad(((f * 0.5f) * 3.1415927f) * 2.0833333e-05f);
+        float a = (t - 1.0f) / (t + 1.0f);
+        r.b0 = (a + 1.0f) * 0.5f;
+        r.c3 = -cb2_cos_rad((f * 6.2831855f) * 2.0833333e-05f) * (1.0f - a);
+        r.c4 = -a;
+    } else {
+        /* FILTRO VARRIDO RESSONANTE (corrigido para 48000 Hz) */
+        float w = (f * 6.2831855f) * 2.0833333e-05f;
+        float k = w * qmul; if (k > 0.65f) k = 0.65f;
+        float uk = 1.0f - k;
+        r.b0 = k * uk;
+        r.c3 = -2.0f * cb2_cos_rad(w) * uk;
+        r.c4 = uk * uk;
+    }
+    return r;
 }
 
 void cb2_mod_iniciar(cb2_mod_est_t *e)
@@ -131,7 +179,7 @@ void cb2_mod_processar(
         for (int i = 0; i < n; i++) {
             ph += passo; if (ph >= 1.0f) ph -= 1.0f;
             float l1 = lfo_forma(lfo_f, ph);
-            float l2 = lfo_forma(lfo_f, ph + 0.5f);
+            float l2 = lfo_oposto(lfo_f, l1, ph);
             float xl = bufL[i];
             float xr = st_in ? bufR[i] : xl;
             if (st_out) {
@@ -166,7 +214,7 @@ void cb2_mod_processar(
         for (int i = 0; i < n; i++) {
             ph += passo; if (ph >= 1.0f) ph -= 1.0f;
             float l1 = lfo_forma(lfo_f, ph);
-            float l2 = lfo_forma(lfo_f, ph + 0.5f);
+            float l2 = lfo_oposto(lfo_f, l1, ph);
             float xl = bufL[i];
             float xr = st_in ? bufR[i] : xl;
             float wl = ler_anel(lin, pos, tam, 4.0f + l1 * swing);
@@ -189,94 +237,120 @@ void cb2_mod_processar(
         float eff_d = depth * mix;
         for (int i = 0; i < n; i++) {
             ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float gl = 1.0f - lfo_forma(lfo_f, ph) * eff_d;
+            float l1 = lfo_forma(lfo_f, ph);
+            float gl = 1.0f - l1 * eff_d;
             bufL[i] *= gl;
             if (st_out) {
-                float gr = 1.0f - lfo_forma(lfo_f, ph + 0.5f) * eff_d;
+                float gr = 1.0f - lfo_oposto(lfo_f, l1, ph) * eff_d;
                 bufR[i] *= gr;
             } else if (st_in) {
                 bufR[i] *= gl;
             }
         }
     } else if (tipo == 2u) {
-        /* PHASER: ate 3 all-pass de 2a ordem varridos (equivalente ao original, c/ estereo L/R defasado) */
+        /* PHASER: ate 3 all-pass de 2a ordem varridos (equivalente ao original, c/ estereo L/R defasado).
+         * So o b1 muda com o LFO: calculado a cada MOD_GRUPO amostras e interpolado entre elas. */
         const float largura = 5000.0f;
         float t = cb2_tan_rad((largura * 3.1415927f) * 2.0833333e-05f);
         float a = (t - 1.0f) / (t + 1.0f);
         float um_a = 1.0f - a;
         float span = (fmax - fmin) * depth;
-        for (int i = 0; i < n; i++) {
-            ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float fL = fmin + lfo_forma(lfo_f, ph) * span;
-            float b1L = -cb2_cos_rad((fL * 6.2831855f) * 2.0833333e-05f) * um_a;
-            float coL[5] = { -a, b1L, 1.0f, b1L, -a };
-            float xl = bufL[i], yl = xl + fb * 0.4f * apl[4 * (stages - 1) + 2];
-            for (int k = 0; k < stages; k++) yl = bq_step_4(yl, coL, apl + 4 * k);
-            bufL[i] = mix * yl + (1.0f - mix * 0.45f) * xl;
-            if (st_out) {
-                float fR = fmin + lfo_forma(lfo_f, ph + 0.5f) * span;
-                float b1R = -cb2_cos_rad((fR * 6.2831855f) * 2.0833333e-05f) * um_a;
-                float coR[5] = { -a, b1R, 1.0f, b1R, -a };
-                float xr = bufR[i], yr = xr + fb * 0.4f * apr[4 * (stages - 1) + 2];
-                for (int k = 0; k < stages; k++) yr = bq_step_4(yr, coR, apr + 4 * k);
-                bufR[i] = mix * yr + (1.0f - mix * 0.45f) * xr;
-            } else if (st_in) {
-                float xr = bufR[i], yr = xr + fb * 0.4f * apr[4 * (stages - 1) + 2];
-                for (int k = 0; k < stages; k++) yr = bq_step_4(yr, coL, apr + 4 * k);
-                bufR[i] = mix * yr + (1.0f - mix * 0.45f) * xr;
+        float pg = ph;
+        float l1 = lfo_forma(lfo_f, pg);
+        float b1L0 = phaser_b1(fmin, span, l1, um_a);
+        float b1R0 = st_out ? phaser_b1(fmin, span, lfo_oposto(lfo_f, l1, pg), um_a) : b1L0;
+        for (int i0 = 0; i0 < n; i0 += MOD_GRUPO) {
+            int m = (n - i0 < MOD_GRUPO) ? (n - i0) : MOD_GRUPO;
+            float pf = pg;
+            for (int j = 0; j < m; j++) { pf += passo; if (pf >= 1.0f) pf -= 1.0f; }
+            float l1f = lfo_forma(lfo_f, pf);
+            float b1L1 = phaser_b1(fmin, span, l1f, um_a);
+            float b1R1 = st_out ? phaser_b1(fmin, span, lfo_oposto(lfo_f, l1f, pf), um_a) : b1L1;
+            float inv = 1.0f / (float)m;
+            float dL = (b1L1 - b1L0) * inv, dR = (b1R1 - b1R0) * inv;
+            float b1L = b1L0, b1R = b1R0;
+            /* Grupo que cruza uma quina ou salto do LFO (fase 0 ou 0,5, onde Triangulo/Serra deixam de
+             * ser retas): volta a conta exata amostra a amostra. Acontece 2x por ciclo do LFO. */
+            int exato = ((int)(pg * 2.0f) != (int)(pf * 2.0f));
+            float pj = pg;
+            for (int i = i0; i < i0 + m; i++) {
+                if (exato) {
+                    pj += passo; if (pj >= 1.0f) pj -= 1.0f;
+                    float lj = lfo_forma(lfo_f, pj);
+                    b1L = phaser_b1(fmin, span, lj, um_a);
+                    b1R = st_out ? phaser_b1(fmin, span, lfo_oposto(lfo_f, lj, pj), um_a) : b1L;
+                } else {
+                    b1L += dL; b1R += dR;
+                }
+                float coL[5] = { -a, b1L, 1.0f, b1L, -a };
+                float xl = bufL[i], yl = xl + fb * 0.4f * apl[4 * (stages - 1) + 2];
+                for (int k = 0; k < stages; k++) yl = bq_step_4(yl, coL, apl + 4 * k);
+                bufL[i] = mix * yl + (1.0f - mix * 0.45f) * xl;
+                if (st_out) {
+                    float coR[5] = { -a, b1R, 1.0f, b1R, -a };
+                    float xr = bufR[i], yr = xr + fb * 0.4f * apr[4 * (stages - 1) + 2];
+                    for (int k = 0; k < stages; k++) yr = bq_step_4(yr, coR, apr + 4 * k);
+                    bufR[i] = mix * yr + (1.0f - mix * 0.45f) * xr;
+                } else if (st_in) {
+                    float xr = bufR[i], yr = xr + fb * 0.4f * apr[4 * (stages - 1) + 2];
+                    for (int k = 0; k < stages; k++) yr = bq_step_4(yr, coL, apr + 4 * k);
+                    bufR[i] = mix * yr + (1.0f - mix * 0.45f) * xr;
+                }
             }
+            pg = pf; b1L0 = b1L1; b1R0 = b1R1;
         }
-    } else if (tipo == 3u) {
-        /* AUTO-WAH: passa-banda all-pass varrido pelo LFO */
-        float span = (fmax - fmin) * depth;
-        for (int i = 0; i < n; i++) {
-            ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float fL = fmin + lfo_forma(lfo_f, ph) * span;
-            float tL = cb2_tan_rad(((fL * 0.5f) * 3.1415927f) * 2.0833333e-05f);
-            float aL = (tL - 1.0f) / (tL + 1.0f);
-            float b0L = (aL + 1.0f) * 0.5f;
-            float coL[5] = { b0L, 0.0f, -b0L, -cb2_cos_rad((fL * 6.2831855f) * 2.0833333e-05f) * (1.0f - aL), -aL };
-            float xl = bufL[i], yl = bq_step_4(xl, coL, apl + 8);
-            bufL[i] = mix * yl + (1.0f - mix) * xl;
-            if (st_out) {
-                float fR = fmin + lfo_forma(lfo_f, ph + 0.25f) * span;
-                float tR = cb2_tan_rad(((fR * 0.5f) * 3.1415927f) * 2.0833333e-05f);
-                float aR = (tR - 1.0f) / (tR + 1.0f);
-                float b0R = (aR + 1.0f) * 0.5f;
-                float coR[5] = { b0R, 0.0f, -b0R, -cb2_cos_rad((fR * 6.2831855f) * 2.0833333e-05f) * (1.0f - aR), -aR };
-                float xr = bufR[i], yr = bq_step_4(xr, coR, apr + 8);
-                bufR[i] = mix * yr + (1.0f - mix) * xr;
-            } else if (st_in) {
-                float xr = bufR[i], yr = bq_step_4(xr, coL, apr + 8);
-                bufR[i] = mix * yr + (1.0f - mix) * xr;
-            }
-        }
+        ph = pg;
     } else {
-        /* TIPO 4: FILTRO VARRIDO RESSONANTE (corrigido para 48000 Hz) */
+        /* AUTO-WAH (tipo 3) e FILTRO VARRIDO RESSONANTE (tipo 4): passa-banda varrido pelo LFO.
+         * b0/c3/c4 calculados a cada MOD_GRUPO amostras e interpolados entre elas. */
         float span = (fmax - fmin) * depth;
-        float qmul = 0.08f + (1.0f - fb) * 0.45f; /* mais fb = pico mais estreito/ressonante */
-        for (int i = 0; i < n; i++) {
-            ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float fL = fmin + lfo_forma(lfo_f, ph) * span;
-            float wL = (fL * 6.2831855f) * 2.0833333e-05f;
-            float kL = wL * qmul; if (kL > 0.65f) kL = 0.65f;
-            float ukL = 1.0f - kL, b0L = kL * ukL, cL = cb2_cos_rad(wL);
-            float coL[5] = { b0L, 0.0f, -b0L, -2.0f * cL * ukL, ukL * ukL };
-            float xl = bufL[i], yl = bq_step_4(xl, coL, apl + 8);
-            bufL[i] = mix * yl + (1.0f - mix) * xl;
-            if (st_out) {
-                float fR = fmin + lfo_forma(lfo_f, ph + 0.25f) * span;
-                float wR = (fR * 6.2831855f) * 2.0833333e-05f;
-                float kR = wR * qmul; if (kR > 0.65f) kR = 0.65f;
-                float ukR = 1.0f - kR, b0R = kR * ukR, cR = cb2_cos_rad(wR);
-                float coR[5] = { b0R, 0.0f, -b0R, -2.0f * cR * ukR, ukR * ukR };
-                float xr = bufR[i], yr = bq_step_4(xr, coR, apr + 8);
-                bufR[i] = mix * yr + (1.0f - mix) * xr;
-            } else if (st_in) {
-                float xr = bufR[i], yr = bq_step_4(xr, coL, apr + 8);
-                bufR[i] = mix * yr + (1.0f - mix) * xr;
+        float qmul = 0.08f + (1.0f - fb) * 0.45f; /* so tipo 4: mais fb = pico mais estreito/ressonante */
+        float pg = ph;
+        mod_banda_t cL0 = banda_coef(tipo, fmin, span, qmul, lfo_forma(lfo_f, pg));
+        mod_banda_t cR0 = st_out ? banda_coef(tipo, fmin, span, qmul, lfo_forma(lfo_f, pg + 0.25f)) : cL0;
+        for (int i0 = 0; i0 < n; i0 += MOD_GRUPO) {
+            int m = (n - i0 < MOD_GRUPO) ? (n - i0) : MOD_GRUPO;
+            float pf = pg;
+            for (int j = 0; j < m; j++) { pf += passo; if (pf >= 1.0f) pf -= 1.0f; }
+            mod_banda_t cL1 = banda_coef(tipo, fmin, span, qmul, lfo_forma(lfo_f, pf));
+            mod_banda_t cR1 = st_out ? banda_coef(tipo, fmin, span, qmul, lfo_forma(lfo_f, pf + 0.25f)) : cL1;
+            float inv = 1.0f / (float)m;
+            float dbL = (cL1.b0 - cL0.b0) * inv, d3L = (cL1.c3 - cL0.c3) * inv, d4L = (cL1.c4 - cL0.c4) * inv;
+            float dbR = (cR1.b0 - cR0.b0) * inv, d3R = (cR1.c3 - cR0.c3) * inv, d4R = (cR1.c4 - cR0.c4) * inv;
+            float bL = cL0.b0, c3L = cL0.c3, c4L = cL0.c4;
+            float bR = cR0.b0, c3R = cR0.c3, c4R = cR0.c4;
+            /* Grupo que cruza uma quina ou salto do LFO (L: fase 0 e 0,5; R, defasado 0,25: 0,25 e 0,75):
+             * volta a conta exata amostra a amostra. Acontece 4x por ciclo do LFO. */
+            int exato = ((int)(pg * 4.0f) != (int)(pf * 4.0f));
+            float pj = pg;
+            for (int i = i0; i < i0 + m; i++) {
+                if (exato) {
+                    pj += passo; if (pj >= 1.0f) pj -= 1.0f;
+                    mod_banda_t cj = banda_coef(tipo, fmin, span, qmul, lfo_forma(lfo_f, pj));
+                    bL = cj.b0; c3L = cj.c3; c4L = cj.c4;
+                    if (st_out) {
+                        mod_banda_t ck = banda_coef(tipo, fmin, span, qmul, lfo_forma(lfo_f, pj + 0.25f));
+                        bR = ck.b0; c3R = ck.c3; c4R = ck.c4;
+                    }
+                } else {
+                    bL += dbL; c3L += d3L; c4L += d4L;
+                    if (st_out) { bR += dbR; c3R += d3R; c4R += d4R; }
+                }
+                float coL[5] = { bL, 0.0f, -bL, c3L, c4L };
+                float xl = bufL[i], yl = bq_step_4(xl, coL, apl + 8);
+                bufL[i] = mix * yl + (1.0f - mix) * xl;
+                if (st_out) {
+                    float coR[5] = { bR, 0.0f, -bR, c3R, c4R };
+                    float xr = bufR[i], yr = bq_step_4(xr, coR, apr + 8);
+                    bufR[i] = mix * yr + (1.0f - mix) * xr;
+                } else if (st_in) {
+                    float xr = bufR[i], yr = bq_step_4(xr, coL, apr + 8);
+                    bufR[i] = mix * yr + (1.0f - mix) * xr;
+                }
             }
+            pg = pf; cL0 = cL1; cR0 = cR1;
         }
+        ph = pg;
     }
     e->fase = ph;
 }

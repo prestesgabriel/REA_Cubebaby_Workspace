@@ -209,7 +209,7 @@ void cb2_reverb_processar(
         e->fase_mod += mod_inc;
         if (e->fase_mod >= 1.0f) e->fase_mod -= 1.0f;
         float m_l = cb2_sin_ciclo(e->fase_mod) * mod_amp;
-        float m_r = cb2_sin_ciclo(e->fase_mod + 0.5f) * mod_amp;
+        float m_r = -m_l; /* seno defasado meio ciclo = o L com sinal trocado */
 
         int x;
         if (pf->pre_tam <= 0) {
