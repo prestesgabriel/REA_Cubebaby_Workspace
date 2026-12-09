@@ -398,10 +398,15 @@ function criarShimDom() {
   };
   const esperarFila = () => new Promise((r) => setTimeout(r, 30));
 
+  // 8/12: o Studio conecta sozinho ao abrir; espera essa conexão e desconecta antes de preparar cada caso
+  await esperarConexao();
+  ok(st.conectado() && byId.get('btnConnect').hidden, 'conexão automática ao abrir a página (sem botão)');
+  st.desconectar();
+
   // Caso A: pedal SEM MV01 (firmware original / 1.0.1 / 1.0.2)
   resetPedal(false);
   txWrites.length = 0;
-  byId.get('btnConnect').click();
+  await st.conectarAuto();
   await esperarConexao();
   ok(st.conectado() && st.state.masterCtrl && st.state.masterCtrl.suportado === false,
     'fallback: conecta em pedal sem MV01 com masterCtrl.suportado = false');
@@ -416,7 +421,7 @@ function criarShimDom() {
     'fallback: girar Master exibe toast de firmware novo e nao escreve em 0x80BF44');
 
   // Desconectar limpa estado
-  byId.get('btnConnect').click();
+  st.desconectar();
   await esperarFila();
   ok(!st.conectado() && st.state.masterCtrl === null && byId.get('masterKnob').classList.contains('mestre'),
     'desconectar: limpa state.masterCtrl e restaura .mestre');
@@ -424,7 +429,7 @@ function criarShimDom() {
   // Caso B: pedal COM MV01 (cubebaby_plus_103) em LIVE
   resetPedal(true);
   txWrites.length = 0;
-  byId.get('btnConnect').click();
+  await st.conectarAuto();
   await esperarConexao();
   ok(st.conectado() && st.state.masterCtrl && st.state.masterCtrl.suportado === true && st.state.masterCtrl.valor === 127,
     'cubebaby_plus_103: detecta MV01 automaticamente (valor inicial 127)');
@@ -509,7 +514,7 @@ function criarShimDom() {
   ok(semMasterOk, 'aplicarEstado sem e.masterCtrl nao lanca excecao');
 
   // Desconectar final e limpar timers do shim
-  byId.get('btnConnect').click();
+  st.desconectar();
   await esperarFila();
   for (const id of [...intervals]) clearInterval(id);
   for (const id of [...timers]) clearTimeout(id);

@@ -63,8 +63,9 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
   const esperarLivre = () => pg.waitForFunction(() => !window.__studio.ocupado, null, { timeout: 120000 });
   const digitarEConfirmar = async () => { await pg.fill('#dlgInput', await frase()); await pg.click('#dlgYes'); };
   try {
-    await pg.goto(`http://127.0.0.1:${porta}/studio.html`); await pg.click('#btnConnect'); await esperarLivre();
-    conf(await pg.evaluate(() => window.__studio.conectado()), 'conecta no pedal falso e lê amps e IRs');
+    await pg.goto(`http://127.0.0.1:${porta}/studio.html`); /* 8/12: conecta sozinho ao abrir, sem botão */
+    await pg.waitForFunction(() => window.__studio.conectado(), null, { timeout: 30000 }); await esperarLivre();
+    conf(await pg.evaluate(() => window.__studio.conectado()) && !(await pg.locator('#btnConnect').isVisible()), 'conecta sozinho no pedal falso (sem botão) e lê amps e IRs');
     await pg.click('#btnMenu'); conf(await pg.locator('#btnRestore').isVisible(), '(1) menu tem "Voltar ao estado da conexão" com o pedal conectado'); await pg.keyboard.press('Escape'); if (await pg.locator('#cfgMenu').isVisible()) await pg.click('#btnMenu');
 
     // ---- (2) importar IR: confirmação antes de gravar ----
@@ -187,7 +188,7 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
       '(6) com MV01 em PRESET, #masterKnob continua editavel via mem 4 (=125)');
 
     // ---- (7) Cube Baby Plus 2.0: autodetecção, cadeia livre, #stereoWarn e painéis Amp/Mod/Delay/Reverb ----
-    await pg.click('#btnConnect'); // desconecta legado
+    await pg.evaluate(() => window.__studio.desconectar()); // desconecta legado
     await pg.waitForFunction(() => !window.__studio.conectado(), null, { timeout: 5000 });
     [0x31, 0x30, 0x56, 0x4d, 127, 0, 0, 0, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00].forEach((b, i) => ram.set(ramAddr(0x80bf40 + i), b));
     const hBuf = new Uint8Array(32), hDv = new DataView(hBuf.buffer);
@@ -197,7 +198,7 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     Array.from(P.encodeCb2Preset(P.cb2DefaultPreset(0))).forEach((b, i) => ram.set(ramAddr(P.CB2_CTRL.live + i), b));
     for (let s = 0; s < 3; s++) Array.from(P.encodeCb2Preset(P.cb2DefaultPreset(s))).forEach((b, i) => ram.set(ramAddr(P.CB2_CTRL.banco + s * 64 + i), b));
     ram.set(ramAddr(P.ESTADO.modo), 0);
-    await pg.click('#btnConnect');
+    await pg.evaluate(() => window.__studio.conectarAuto());
     await pg.waitForFunction(() => window.__studio.conectado() && !window.__studio.ocupado && window.__studio.state.cb2Ativo, null, { timeout: 120000 });
     conf(await pg.evaluate(() => window.__studio.state.cb2Ativo && window.__studio.state.cb2Header.suportado), '(7) reconecta e ativa Cube Baby Plus 2.0');
     await pg.evaluate(() => { window.__studio.reordenarBloco(2, 0); });
@@ -205,6 +206,47 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     await pg.getByText('REVERB', { exact: true }).click();
     conf(await pg.locator('#editor .dial[aria-label="Modulação"]').isVisible() && await pg.locator('#btnRevStereo').isVisible(),
       '(7) painel Reverb CB2 exibe controle de Modulação e Mono/Estéreo');
+
+    // ---- (8) conexão automática (8/12): plugar e desplugar com a página já aberta, sem botão ----
+    {
+      let mudo = false, quadros = 0;
+      const pg2 = await navegador.newPage({ viewport: { width: 1280, height: 720 } });
+      pg2.on('pageerror', (e) => erros.push(e.message));
+      await pg2.exposeFunction('pedalFalso2', (bytes) => { quadros++; return mudo ? null : pedal(bytes); });
+      await pg2.addInitScript(() => {
+        const entrada = { id: 'in', name: 'USB-Midi falso', type: 'input', state: 'connected', onmidimessage: null }, saida = { id: 'out', name: 'USB-Midi falso', type: 'output', state: 'connected',
+          send(d) { window.pedalFalso2(Array.from(d)).then((r) => { if (r && entrada.onmidimessage) entrada.onmidimessage({ data: Uint8Array.from(r) }); }); } };
+        const acc = { inputs: new Map(), outputs: new Map(), onstatechange: null };
+        const avisar = (p, st) => { p.state = st; if (acc.onstatechange) acc.onstatechange({ port: p }); };
+        window.__fake = {
+          plugar: async () => { acc.inputs.set('in', entrada); avisar(entrada, 'connected'); await new Promise((r) => setTimeout(r, 100)); acc.outputs.set('out', saida); avisar(saida, 'connected'); },
+          desplugar: () => { acc.inputs.delete('in'); acc.outputs.delete('out'); avisar(entrada, 'disconnected'); avisar(saida, 'disconnected'); } };
+        navigator.requestMIDIAccess = async () => acc;
+      });
+      await pg2.goto(`http://127.0.0.1:${porta}/studio.html`); await pg2.waitForTimeout(1500);
+      conf(quadros === 0 && (await pg2.locator('#status').textContent()) === 'Sem pedal' && !(await pg2.locator('#btnConnect').isVisible()),
+        '(8) sem pedal ao abrir: "Sem pedal", nenhum quadro enviado, sem botão');
+      await pg2.evaluate(() => window.__fake.plugar());
+      await pg2.waitForFunction(() => window.__studio.conectado() && !window.__studio.ocupado, null, { timeout: 60000 });
+      conf(await pg2.evaluate(() => window.__studio.state.origem === 'pedal'), '(8) plugar com a página aberta: conecta sozinho e lê amps/IRs');
+      await pg2.evaluate(() => window.__fake.desplugar()); await pg2.waitForTimeout(300);
+      const q0 = quadros; await pg2.waitForTimeout(1500);
+      conf(!(await pg2.evaluate(() => window.__studio.conectado())) && (await pg2.locator('#status').textContent()) === 'Sem pedal' && quadros === q0,
+        '(8) desplugar: "Sem pedal" e a leitura periódica para');
+      await pg2.evaluate(() => window.__fake.plugar());
+      await pg2.waitForFunction(() => window.__studio.conectado(), null, { timeout: 30000 });
+      conf(true, '(8) plugar de novo: reconecta sozinho');
+      await pg2.waitForFunction(() => !window.__studio.ocupado, null, { timeout: 120000 });
+      await pg2.evaluate(() => window.__fake.desplugar()); await pg2.waitForTimeout(300);
+      mudo = true; const q1 = quadros;
+      await pg2.evaluate(() => window.__fake.plugar()); await pg2.waitForTimeout(6000);
+      conf(quadros - q1 === 1 && (await pg2.locator('#status').textContent()) === 'Pedal não conectou' && await pg2.locator('#btnConnect').isVisible(),
+        `(8) pedal que não responde: 1 só tentativa (${quadros - q1} quadros em 6 s), "Pedal não conectou" e "Tentar de novo" visível`);
+      mudo = false; await pg2.click('#btnConnect');
+      await pg2.waitForFunction(() => window.__studio.conectado() && (document.querySelector('#status').textContent || '').startsWith('Conectado'), null, { timeout: 30000 });
+      conf(!(await pg2.locator('#btnConnect').isVisible()), '(8) "Tentar de novo" conecta e o botão some');
+      await pg2.waitForFunction(() => !window.__studio.ocupado, null, { timeout: 120000 }); await pg2.close();
+    }
 
     conf(igual(flash.slice(0, 0x60000), FLASH0.slice(0, 0x60000)), 'nada foi escrito abaixo de 0x60000 (área de código)');
     conf(!erros.length, 'console do navegador sem erros' + (erros.length ? ': ' + erros.slice(0, 3).join(' | ') : ''));

@@ -317,7 +317,7 @@ function criarShimDom() {
   const root = new FakeEl('body');
   const ensureId = (id, tag = 'div', cls = '') => { const e = new FakeEl(tag, id); if (cls) e.className = cls; root.append(e); return e; };
   for (const [id, tag, cls] of [
-    ['status', 'span', 'status'], ['btnConnect', 'button'], ['btnSaidaMono', 'button'], ['btnPreview', 'button'],
+    ['status', 'span', 'status'], ['btnConnect', 'button'], ['btnSaidaMono', 'button'],
     ['btnSave', 'button'], ['btnMenu', 'button'], ['cfgMenu', 'div'], ['btnBackup', 'button'], ['btnRestore', 'button'],
     ['backupHint', 'small'], ['btnExportJson', 'button'], ['btnImportJson', 'button'], ['btnFactory', 'button'],
     ['btnFirmware', 'button'], ['btnTecnico', 'button'], ['modeSel', 'div'], ['presetSel', 'div'],
@@ -461,6 +461,10 @@ async function testarStudioUiEPedalCb2() {
   vm.runInContext(js, sandbox, { filename: 'studio.html' });
 
   const st = sandbox.__studio;
+  /* 8/12: o Studio conecta sozinho ao abrir; espera essa conexão e desconecta para a parte offline */
+  for (let i = 0; i < 80 && (st.ocupado || !st.conectado()); i++) await new Promise((r) => setTimeout(r, 15));
+  ok(st.conectado(), 'conexão automática ao abrir a página (sem clicar)');
+  st.desconectar();
   ok(Boolean(st && st.curCb2 && st.moverBloco && st.toggleSaidaMono && st.tapTempo && st.exportarBancoJson),
     'studio.html: helpers CB2 expostos em window.__studio');
 
@@ -474,8 +478,8 @@ async function testarStudioUiEPedalCb2() {
 
   // Offline: Saída Mono global toggle
   st.toggleSaidaMono();
-  ok((st.state.cb2GlobalFlags & 1) === 1 && byId.get('btnSaidaMono').textContent === 'Saída: Mono' && byId.get('btnSaidaMono').classList.contains('mono-on'),
-    'UI offline: toggleSaidaMono alterna flag global e atualiza #btnSaidaMono');
+  ok((st.state.cb2GlobalFlags & 1) === 1 && byId.get('btnSaidaMono').getAttribute('aria-checked') === 'true',
+    'UI offline: toggleSaidaMono alterna a flag global e a chavinha ST/MONO (#btnSaidaMono, aria-checked)');
   st.toggleSaidaMono();
 
   // Offline: Tap Tempo + figuras + switches Delay + Vol. preset DOM estável + Amp sem btnEqMode
@@ -509,7 +513,7 @@ async function testarStudioUiEPedalCb2() {
     'UI offline: exportarBancoJson / importarBancoJson preserva presets e revMix=88');
 
   // Conectado em pedal CB2 (MV01 0x00020000 + CB2_CTRL)
-  byId.get('btnConnect').click();
+  await st.conectarAuto();
   for (let i = 0; i < 80 && (!st.conectado() || st.ocupado || !st.state.cb2Ativo); i++) await new Promise((r) => setTimeout(r, 15));
   ok(st.conectado() && st.state.cb2Ativo && st.state.cb2Header.suportado && st.state.cb2Header.cpuN0Us === 410,
     'CB2 conectado: detecta versao >= 0x00020000, ativa state.cb2Ativo e carrega CPU');
@@ -517,7 +521,7 @@ async function testarStudioUiEPedalCb2() {
   // Telemetria VU + DSP
   st.atualizarVu({ inPeak: 1.0, outL: 0.5, outR: 0.0, inClip: true, outLClip: false, outRClip: false });
   st.atualizarDspMeter();
-  ok(byId.get('vuIn').style.width === '0%' && byId.get('clipIn').classList.contains('on') &&
+  ok(byId.get('vuIn').style.transform === 'scaleX(0)' && byId.get('clipIn').classList.contains('on') &&
      !byId.get('clipL').classList.contains('on') && byId.get('dspN0Txt').textContent === '15%',
     'UI telemetria: atualizarVu (clip IN) e atualizarDspMeter (N0 410us = 15%) atualizam barras');
 

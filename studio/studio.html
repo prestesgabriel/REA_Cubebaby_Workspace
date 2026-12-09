@@ -42,7 +42,14 @@ button,input,select,summary{transition:background-color .16s var(--ease),border-
 .status.on{color:var(--ok)}
 .conn .btn,.actions .btn{height:44px}
 .actions{display:flex;align-items:center;gap:8px}.actions .btn{padding-inline:16px}.actions .btn.primary{font-weight:600}
-.cfg{position:relative;flex:none}.actions .btn.gear{display:grid;place-items:center;width:44px;padding:0;background:transparent}.actions .btn.gear:hover{background:var(--raise)}
+.cfg{position:relative;flex:none}.btn.gear{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;background:transparent}.btn.gear:hover{background:var(--raise)}
+/* 8/12: cabeçalho numa faixa só; SAVE fica ao lado do TAP */
+.top .brand-row{flex:none;gap:8px}.top .brand{font-size:22px}
+.top .playbar{background:none;border-top:0}
+.top .conn{flex:none}.top .status{white-space:nowrap;overflow:hidden;max-width:230px}
+.undo-btn{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;flex:none}.undo-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.save-btn{height:32px;padding:0 14px;border-radius:5px;background:var(--ink);color:var(--ink-on);border:0;font:700 13px var(--display);letter-spacing:.05em;cursor:pointer;white-space:nowrap}
+.save-btn:hover{background:oklch(100% .004 90)}.save-btn:active{background:oklch(86% .008 90)}.save-btn:focus-visible,.tap-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.gear[aria-expanded=true]{border-color:var(--ink)}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(290px,calc(100vw - 20px));padding:6px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;box-shadow:0 12px 28px oklch(8% .005 262 / .55)}
 .menu button{display:block;width:100%;min-height:48px;padding:8px 10px;text-align:left;background:none;border:0;border-radius:5px;cursor:pointer}
@@ -104,7 +111,8 @@ main{max-width:1180px;margin:0 auto;padding:12px 16px 16px}
 .foot[aria-pressed=true] i{background:var(--ok);border-color:oklch(93% .07 154);box-shadow:0 0 8px var(--ok)}
 
 /* painel do bloco: um único eixo central */
-.editor{--c:var(--amp);margin-top:12px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:16px 20px 22px}
+.editor{--c:var(--amp);margin-top:12px;background:var(--panel);border:1px solid color-mix(in oklch,var(--c) 55%,var(--line));box-shadow:inset 0 1px 0 color-mix(in oklch,var(--c) 30%,transparent);border-radius:10px;padding:16px 20px 22px}
+.editor>h2{color:color-mix(in oklch,var(--c) 70%,var(--ink))}
 .editor>h2{font:700 26px/1.15 var(--display);text-align:left}
 .module{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;margin-top:14px;align-items:start}
 .side{display:grid;gap:12px;align-content:start;min-width:0}
@@ -113,6 +121,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 16px 16px}
 .dd{display:grid;gap:5px;max-width:360px;width:100%;margin:0 auto;font-size:13px;color:var(--mute);text-align:center}
 .side .dd{max-width:none;text-align:left}.side .dd select,.side .dd input{text-align:left;text-align-last:left}
 .side .drop{margin:0}
+.side .recup{margin-top:0;padding-top:10px}
 .power{display:grid;place-items:center;width:78px;height:78px;margin:0 auto;padding:0;background:none;border:0;cursor:pointer}
 .power:focus-visible{outline:0}.power:focus-visible .track{outline:2px solid var(--ink);outline-offset:3px}
 .track{display:block;position:relative;width:58px;height:30px;border-radius:15px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .18s var(--ease)}
@@ -243,14 +252,18 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .avancado summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 .avancado .row{justify-content:flex-start}.avancado input[type=number]{width:72px;height:34px;padding:0 8px;background:var(--well);border:1px solid var(--edge);border-radius:6px}
 .tecnico{align-self:center;color:var(--mute);font-size:13px;order:3}
-.btn.mono-on{background:oklch(37% .08 70);border-color:var(--amp);color:var(--ink)}
+/* listas e texto explicativo na coluna da esquerda (8/12) */
+.side :is(.cb2-row,.curva-linha){display:grid;gap:12px;margin:0;justify-content:stretch}.side :is(.cb2-row,.curva-linha) .dd{display:grid;grid-template-columns:none;gap:5px;max-width:none;min-width:0;text-align:left}
+.side .cap{text-align:left;font-size:12px;line-height:1.45;text-wrap:pretty}
+/* 8/12: chavinha ST/MONO no cabeçalho (antes: botão "Saída: Estéreo") */
+.saida-sw{display:inline-flex;align-items:center;gap:7px;flex:none;height:32px;padding:0 4px;background:none;border:0;border-radius:6px;cursor:pointer;font:700 11px var(--display);letter-spacing:.06em;color:var(--mute)}
+.saida-sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.saida-sw .sw-track{position:relative;width:30px;height:16px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .18s var(--ease)}
+.saida-sw .sw-thumb{position:absolute;top:3px;left:3px;width:10px;height:10px;border-radius:50%;background:var(--ink);transition:transform .18s var(--ease)}
+.saida-sw[aria-checked=false] .sl:first-child,.saida-sw[aria-checked=true] .sl:last-child{color:var(--ink)}
+.saida-sw[aria-checked=true] .sw-track{background:var(--amp);box-shadow:none}.saida-sw[aria-checked=true] .sw-thumb{transform:translateX(14px);background:var(--ink-on)}
+.saida-sw:hover .sw-track{box-shadow:inset 0 0 0 1px var(--mute)}
 .block[draggable=true]{cursor:grab}.block.drag-over .art{outline:2px dashed var(--amp);outline-offset:4px}
-.cb2-bar{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px}
-.cb2-mv{min-width:24px;height:22px;padding:0 5px;background:var(--well);border:1px solid var(--line);border-radius:4px;color:var(--mute);font-size:11px;cursor:pointer}
-.cb2-mv:hover:not(:disabled){color:var(--ink);border-color:var(--edge)}.cb2-mv:disabled{opacity:.3;cursor:default}
-.cb2-tag{padding:1px 6px;border-radius:4px;font:700 10px/1.4 Barlow,sans-serif;letter-spacing:.04em;background:var(--well);border:1px solid var(--line);color:var(--mute)}
-.cb2-tag.st{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,transparent)}
-.cb2-tag.core{color:var(--read)}
 .cb2-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;margin-top:10px}
 .cb2-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:18px;background:var(--well);border:1px solid var(--edge);cursor:pointer;font-size:13px;font-weight:600}
 .cb2-pill[aria-pressed=true]{background:color-mix(in oklch,var(--c,var(--amp)) 28%,transparent);border-color:var(--c,var(--amp));color:var(--ink)}
@@ -277,11 +290,11 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .vu-row,.dsp-row{display:grid;align-items:center;gap:6px;font:700 10px/1 ui-monospace,Consolas,monospace;color:var(--mute)}
 .vu-row{grid-template-columns:14px 74px 7px}.dsp-row{grid-template-columns:16px 56px 28px}
 .vu-track{position:relative;height:6px;border-radius:3px;overflow:hidden;background:linear-gradient(90deg,oklch(68% .19 145) 0%,oklch(68% .19 145) 70%,oklch(82% .17 88) 70%,oklch(82% .17 88) 92%,oklch(62% .22 25) 92%,oklch(62% .22 25) 100%)}
-.vu-mask{position:absolute;top:0;right:0;bottom:0;width:100%;background:var(--panel);transition:width .06s linear}
+.vu-mask{position:absolute;top:0;right:0;bottom:0;width:100%;background:var(--panel);transform-origin:right center;transition:transform .06s linear}
 .vu-clip{display:block;width:7px;height:7px;border-radius:50%;background:var(--panel);border:1px solid var(--edge)}
 .vu-clip.on{background:oklch(62% .24 25);border-color:oklch(75% .22 25);box-shadow:0 0 6px oklch(62% .24 25)}
 .dsp-track{height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
-.dsp-fill{height:100%;width:0%;background:oklch(68% .19 145);transition:width .18s ease,background .18s ease}
+.dsp-fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:oklch(68% .19 145);transition:transform .18s var(--ease),background-color .18s var(--ease)}
 .dsp-fill.warn{background:oklch(82% .17 88)}.dsp-fill.hot{background:oklch(62% .22 25)}
 .dsp-row em{font-style:normal;text-align:right;color:var(--ink)}
 @media (max-width:720px){.telemetry{width:100%;justify-content:space-between}}
@@ -289,14 +302,39 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .shell-scale{transform-origin:top left}
 @media (min-width:1024px){
   body{padding-bottom:0}
-  .topo{min-height:54px;padding:8px 16px;gap:10px 18px}
-  .playbar{padding:7px var(--side);gap:10px}
-  main{padding:10px 16px 12px;display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 122px)}
-  .chainwrap{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:12px 16px 10px}
-  .chain{margin:auto 0;--art:104px}
-  .editor{height:270px;margin-top:0;flex:none;display:flex;flex-direction:column;padding:12px 20px 14px;overflow:hidden}
-  .editor .module{flex:1;min-height:0;overflow-y:auto;margin-top:8px;align-items:center}
+  .top{--side:16px}
+  .top .playbar{padding:8px var(--side);gap:10px;flex-wrap:nowrap}
+  .top .name-wrap{min-width:110px;max-width:340px}.top .telemetry{margin-left:auto}
+  .top .modes button{min-height:32px;padding:0 11px;font-size:15px}.top .presets button{width:38px;height:40px;min-height:0;font-size:16px}
+  .top .telemetry{gap:10px;padding:3px 8px}.top .master{gap:10px}.top .brand{font-size:20px}
+  /* 8/12: a tela inteira cabe na janela; a cadeia fica compacta e o painel do bloco ocupa o resto (antes: 270 px fixos e rolagem) */
+  body{height:100vh;height:100dvh;display:flex;flex-direction:column}
+  header.top{flex:none}
+  main{width:100%;max-width:1320px;padding:10px 16px 12px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+  .chainwrap{flex:none;display:flex;flex-direction:column;padding:8px 16px 8px}
+  .chain{--art:96px}
+  .board-foot{margin-top:4px;padding-top:6px}.feet{margin-top:4px;padding-top:6px}.feet .foot{min-height:32px;padding-top:3px;padding-bottom:3px}
+  .editor{flex:1;min-height:0;margin-top:0;display:flex;flex-direction:column;padding:10px 20px 12px;overflow:hidden}
+  .editor>h2{font-size:22px}
+  .editor .module{flex:1;min-height:0;overflow-y:auto;margin-top:6px;align-items:start}.editor .module:not(.solo){grid-template-columns:minmax(0,340px) minmax(0,1fr)}
+  .editor .params{justify-content:flex-start;padding-top:2px}
+  .params .knobs,.params .grupo .gk{column-gap:16px}.params .knob output{white-space:nowrap}
+  .tit-modelo{margin-bottom:8px}
+  .lfo-wrap{padding-top:10px}
+  .block{width:auto;min-width:calc(var(--art)*.8)}.block .pick>span:last-child,.block strong{white-space:nowrap}
+  .side .drop{padding:8px}.editor .row{margin-top:4px}.editor .curves{margin-top:6px}
 }
+@media (min-width:1024px) and (max-width:1365px){.top .playbar{gap:8px}.top .brand{font-size:18px}.top .modes button{padding:0 8px}.top .presets button{width:34px}.top .name-wrap{min-width:96px}
+  .top .vu-row{grid-template-columns:14px 52px 7px}.top .dsp-row{grid-template-columns:16px 40px 28px}.top .telemetry{gap:8px;padding:3px 6px}.top .master{gap:6px}}
+@media (min-width:1024px) and (max-width:1239px){.top .playbar{flex-wrap:wrap;row-gap:8px}.top .name-wrap{flex:1 1 160px}.top .master{margin-left:auto}}
+@media (min-width:1024px) and (max-height:820px){.chain{--art:68px}.editor>h2{font-size:19px}
+  .params .knob{width:84px}.params .dial,.params .power{width:64px;height:64px}.editor canvas{height:90px}.tit-modelo{margin-bottom:4px}
+  .cb2-row,.curva-linha{margin-top:6px}:is(.cb2-row,.curva-linha) .dd{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;max-width:440px}:is(.cb2-row,.curva-linha) .dd .gat{height:38px}.side .recup .rl{width:auto;flex:1}.side .dd{gap:3px}}
+@media (min-width:1024px) and (max-height:820px){.side .cap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.side .dd .gat,.side .dd input{height:38px}.side .dd{gap:3px}.side .cap{line-height:1.35}.side{gap:8px}.side .drop{padding:4px}.side .recup{padding-top:6px}.editor canvas{height:80px}}
+@media (min-width:1024px) and (max-height:760px){.editor>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.editor .module{margin-top:0}}
+@media (min-width:1024px) and (max-width:1279px){.editor .module:not(.solo){grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px}.params{padding-left:18px}.params .knobs,.params .grupo .gk{column-gap:10px}}
+@media (min-width:1024px) and (max-height:700px){.chain{--art:54px}main{padding-top:6px;padding-bottom:8px;gap:6px}.chainwrap{padding-top:4px;padding-bottom:4px}.feet .foot{min-height:28px}.editor .module{margin-top:2px}.modenote{margin:0}}
+@media (min-width:1024px) and (max-height:660px){.params .dial,.params .power{width:56px;height:56px}.editor canvas{height:70px}.feet{margin-top:2px;padding-top:2px}}
 .brand-row{display:flex;align-items:center;gap:10px}
 .ver-badge{font:700 11px/1 var(--display);letter-spacing:.05em;padding:3px 7px;border-radius:4px;background:var(--amp);color:var(--ink-on)}
 .name-wrap{flex:1;min-width:130px;display:flex;align-items:center;gap:8px;height:40px;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:0 12px}
@@ -332,52 +370,18 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
 .stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:960px;width:100%;margin:auto}
 .stage-btn{height:180px;border-radius:10px;background:var(--rail);border:2px solid var(--line);padding:20px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
 .stage-btn[aria-checked=true]{border-color:var(--amp);background:color-mix(in oklch,var(--amp) 14%,var(--rail))}
-.stage-btn strong{font:700 28px var(--display)}
+.stage-btn strong{font:700 28px var(--display)}.stage-btn span{font-size:16px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage-btn:disabled{cursor:not-allowed;opacity:.6}.stage-btn:hover:not(:disabled){border-color:var(--edge)}
 @media (max-width:760px){.stage-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="topo">
-  <div class="brand-row"><h1 class="brand">Cube Baby Studio</h1><span class="ver-badge">2.0</span></div>
-  <div class="acoes">
-  <div class="conn"><span id="status" class="status" role="status">Sem pedal</span><button id="btnConnect" class="btn">Conectar pedal</button></div>
-  <span class="sep" aria-hidden="true"></span>
-  <div class="actions">
-    <button class="btn" id="btnSaidaMono" aria-pressed="false" title="Soma L+R na saída para ligar em cubo ou PA mono">Saída: Estéreo</button>
-    <button class="btn primary" id="btnSave">Salvar no preset…</button>
-    <div class="cfg">
-      <button class="btn gear" id="btnMenu" aria-label="Configurações" title="Configurações" aria-expanded="false" aria-controls="cfgMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
-        <div class="menu-sec">Ergonomia e Tela</div>
-        <label class="menu-row"><span>Knobs Grandes (Touch)</span><input id="chkBigKnobs" type="checkbox"></label>
-        <div class="menu-row">
-          <span>Escala da UI</span>
-          <span style="display:flex;gap:5px;align-items:center">
-            <button type="button" id="btnScaleDown" class="btn small" style="min-height:26px;padding:0 8px">-</button>
-            <span id="scaleVal" style="min-width:38px;text-align:center">100%</span>
-            <button type="button" id="btnScaleUp" class="btn small" style="min-height:26px;padding:0 8px">+</button>
-          </span>
-        </div>
-        <div class="menu-hr"></div>
-        <div class="menu-sec">Pedal e Backups</div>
-        <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
-        <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
-        <button id="btnExportJson"><b>Exportar banco CB2 (.json)</b><small>Salva os 3 presets, ordem livre, estéreo/mono e mapas de knobs</small></button>
-        <button id="btnImportJson"><b>Importar banco CB2 (.json)</b><small>Carrega arquivo .json exportado do Studio</small></button>
-        <button id="btnFactory"><b>Restaurar de fábrica</b><small>Presets A/B/C, os 9 amps e os 8 IRs voltam ao firmware de fábrica. Seus IRs são substituídos (a cópia é baixada antes)</small></button>
-        <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
-        <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
-      </div>
-    </div>
-  </div>
-  </div>
-  </div>
   <div class="playbar">
+    <div class="brand-row"><h1 class="brand">Cube Baby Studio</h1><span class="ver-badge">2.0</span></div>
     <div class="modes" id="modeSel" role="radiogroup" aria-label="Modo do pedal"></div>
     <div class="presets" id="presetSel" role="radiogroup" aria-label="Preset"></div>
     <div class="name-wrap"><span id="dirtyDot" class="dirty-dot" hidden title="Alterações não salvas"></span><input id="presetName" aria-label="Nome do preset" maxlength="28"></div>
-    <button class="btn small" id="btnUndo" type="button" disabled title="Desfazer (Ctrl+Z)">Desfazer</button>
+    <button class="btn small undo-btn" id="btnUndo" type="button" disabled title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <div class="telemetry" id="telemetry" aria-label="Níveis de áudio e carga DSP">
       <div class="vu-group" id="vuMeters" title="Níveis ao vivo: entrada (IN) e saída estéreo (L/R). Verde = normal, amarelo = -6 dB, vermelho = clip.">
         <div class="vu-row"><span>IN</span><div class="vu-track"><div class="vu-mask" id="vuIn"></div></div><i class="vu-clip" id="clipIn"></i></div>
@@ -402,6 +406,32 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
       </div>
     </div>
     <div class="master"><div id="presetKnob"></div><div id="masterKnob" class="mestre" title="Volume geral = knob de volume físico do pedal (vale para todos os amps). Multiplica o volume do preset (abaixo de 4% o pedal fica mudo). Acompanha o pedal; só pode ser girado no pedal."></div></div>
+    <button type="button" class="saida-sw" id="btnSaidaMono" role="switch" aria-checked="false" aria-label="Saída mono" title="Estéreo (fone, 2 caixas) ou Mono (L+R num cabo só, para 1 amp ou PA)"><span class="sl">ST</span><span class="sw-track" aria-hidden="true"><span class="sw-thumb"></span></span><span class="sl">MONO</span></button>
+    <div class="conn"><span id="status" class="status" role="status">Sem pedal</span><button id="btnConnect" class="btn" hidden>Tentar de novo</button></div>
+    <div class="cfg">
+      <button class="btn gear" id="btnMenu" aria-label="Configurações" title="Configurações" aria-expanded="false" aria-controls="cfgMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <div class="menu" id="cfgMenu" role="group" aria-label="Configurações" hidden>
+        <div class="menu-sec">Ergonomia e tela</div>
+        <label class="menu-row"><span>Knobs grandes (toque)</span><input id="chkBigKnobs" type="checkbox"></label>
+        <div class="menu-row">
+          <span>Escala da UI</span>
+          <span style="display:flex;gap:5px;align-items:center">
+            <button type="button" id="btnScaleDown" class="btn small" style="min-height:26px;padding:0 8px">-</button>
+            <span id="scaleVal" style="min-width:38px;text-align:center">100%</span>
+            <button type="button" id="btnScaleUp" class="btn small" style="min-height:26px;padding:0 8px">+</button>
+          </span>
+        </div>
+        <div class="menu-hr"></div>
+        <div class="menu-sec">Pedal e backups</div>
+        <button id="btnBackup"><b>Baixar backup</b><small id="backupHint"></small></button>
+        <button id="btnRestore" hidden><b>Voltar ao estado da conexão</b><small>Regrava os 3 presets salvos que estavam no pedal ao conectar</small></button>
+        <button id="btnExportJson"><b>Exportar banco CB2 (.json)</b><small>Salva os 3 presets, ordem livre, estéreo/mono e mapas de knobs</small></button>
+        <button id="btnImportJson"><b>Importar banco CB2 (.json)</b><small>Carrega arquivo .json exportado do Studio</small></button>
+        <button id="btnFactory"><b>Restaurar de fábrica</b><small>Presets A/B/C, os 9 amps e os 8 IRs voltam ao firmware de fábrica. Seus IRs são substituídos (a cópia é baixada antes)</small></button>
+        <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
+        <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
+      </div>
+    </div>
   </div>
 </header>
 <main>
@@ -411,14 +441,14 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
     <div class="chain" id="chain"></div>
     <div class="feet" id="feet"></div>
     <div class="board-foot">
-      <span class="board-hint">1 clique seleciona · Duplo clique ou Espaço alterna Bypass · Arraste ou use ◀ ▶ para reordenar</span>
+      <span class="board-hint">1 clique seleciona · Duplo clique ou Espaço alterna Bypass · Arraste (ou Alt+← →) para reordenar</span>
       <div class="board-tools">
         <div class="tempo-grp">
           <span class="lbl">TEMPO</span>
           <span class="tempo-val" id="boardBpm">120 BPM</span>
           <button type="button" class="tap-btn" id="btnBoardTap"><span class="pulse-dot" id="tapPulse"></span>TAP</button>
+          <button type="button" class="save-btn" id="btnSave" title="Salvar no preset (A, B ou C)">SAVE</button>
         </div>
-        <button class="btn small" id="btnPreview" title="Ouvir simulação estéreo 48 kHz offline sem depender do pedal">Ouvir Estéreo…</button>
         <button type="button" class="btn small" id="btnStage">STAGE</button>
       </div>
     </div>
@@ -534,7 +564,7 @@ function ask(titulo, html, yes, frase) {
     /* a frase confere sem diferenciar maiúsculas/minúsculas e espaços a mais (Gabriel ficou com o botão travado) */
     const norm = (t) => String(t || '').trim().replace(/\s+/g, ' ').toUpperCase(); const confere = () => norm($('#dlgInput').value) === norm(frase);
     $('#dlgFrase').hidden = !frase; $('#dlgFraseTxt').textContent = frase || ''; $('#dlgInput').value = ''; $('#dlgYes').disabled = !!frase; $('#dlgAviso').textContent = '';
-    $('#dlgInput').oninput = () => { const ok = confere(); $('#dlgYes').disabled = !ok; $('#dlgAviso').textContent = !$('#dlgInput').value ? '' : ok ? '✓ confere — clique em ' + yes : 'ainda não confere com a frase acima'; $('#dlgAviso').className = ok ? 'ok' : ''; };
+    $('#dlgInput').oninput = () => { const ok = confere(); $('#dlgYes').disabled = !ok; $('#dlgAviso').textContent = !$('#dlgInput').value ? '' : ok ? '✓ confere: clique em ' + yes : 'ainda não confere com a frase acima'; $('#dlgAviso').className = ok ? 'ok' : ''; };
     $('#dlgInput').onkeydown = (ev) => { if (ev.key === 'Enter' && confere()) { ev.preventDefault(); end(true); } };
     const end = (v) => { d.close(); res(v); }; $('#dlgYes').onclick = () => end(!frase || confere()); $('#dlgNo').onclick = () => end(false); d.oncancel = () => res(false); d.showModal(); if (frase) $('#dlgInput').focus(); });
 }
@@ -644,7 +674,7 @@ function atualizarVu(m = {}) {
   const setCanal = (barId, clipId, chave, pk, clip) => {
     const pct = pkToPct(pk || 0);
     const bar = $('#' + barId), led = $('#' + clipId);
-    if (bar) bar.style.width = (100 - pct) + '%';
+    if (bar) bar.style.transform = `scaleX(${(100 - pct) / 100})`; /* máscara cobre o que falta; transform em vez de width (8/12) */
     if (clip) clipHold[chave] = agora + 900;
     if (led) led.classList.toggle('on', agora < clipHold[chave]);
   };
@@ -675,7 +705,7 @@ function atualizarDspMeter() {
   const setDsp = (fillId, txtId, pct) => {
     const f = $('#' + fillId), t = $('#' + txtId);
     if (f) {
-      f.style.width = pct + '%';
+      f.style.transform = `scaleX(${Math.min(100, pct) / 100})`;
       f.classList.toggle('warn', pct >= 65 && pct <= 85);
       f.classList.toggle('hot', pct > 85);
     }
@@ -763,14 +793,39 @@ function iniciarPoll() {
 
 /* ---------- conexão ---------- */
 let nomePedal = '';
-async function conectar() {
+/* conexão automática (8/12, pedido de Gabriel): sem botão. Um único acesso MIDI pedido ao abrir a página; quando a porta do
+   Cube Baby aparece, o Studio conecta sozinho (só leituras: identidade, presets e estado) e, quando some, desconecta.
+   Sem repetição por tempo: se o pedal não responder, espera ele ser plugado de novo ou o clique em "Tentar de novo". */
+let midiAcc = null, autoT = null, autoErro = '', conectando = false;
+const portaCube = (p) => /USB-Midi|cube/i.test(p.name || '');
+async function obterAcesso() {
+  if (midiAcc) return midiAcc;
   if (!navigator.requestMIDIAccess) throw new Error('Este navegador não tem Web MIDI. Use Chrome ou Edge no computador.');
-  let acc; try { acc = await navigator.requestMIDIAccess({ sysex: true }); } catch (e) { throw new Error('O navegador bloqueou o acesso MIDI/SysEx. Permita o acesso e tente de novo.'); }
-  const achar = (ps) => [...ps.values()].find((p) => /USB-Midi|cube/i.test(p.name || ''));
+  try { midiAcc = await navigator.requestMIDIAccess({ sysex: true }); } catch (e) { throw new Error('O navegador bloqueou o acesso MIDI/SysEx. Permita o acesso no ícone da barra de endereço e recarregue a página.'); }
+  midiAcc.onstatechange = (e) => {
+    if (e.port.state === 'disconnected' && midiOut && (e.port.id === midiIn?.id || e.port.id === midiOut?.id)) { desconectar(); toast('Pedal desconectado.', true); }
+    else if (e.port.state === 'connected' && !conectado() && portaCube(e.port)) agendarAuto(600); /* entrada e saída chegam em eventos separados */
+  };
+  return midiAcc;
+}
+function agendarAuto(ms) { clearTimeout(autoT); autoT = setTimeout(() => conectarAuto(), ms); }
+async function conectarAuto(manual = false) {
+  if (conectado()) return;
+  if (working) { agendarAuto(1000); return; }
+  try { await obterAcesso(); } catch (e) { autoErro = e.message; showConn(); return; }
+  const tem = (ps) => [...ps.values()].some(portaCube);
+  if (!tem(midiAcc.inputs) || !tem(midiAcc.outputs)) { autoErro = ''; showConn(); if (manual) toast('Nenhum Cube Baby encontrado. Ligue o pedal com cabo de dados.', true); return; }
+  autoErro = ''; working = conectando = true; document.body.setAttribute('aria-busy', 'true'); showConn(); let erro = null;
+  try { await run(() => conectar()); } catch (e) { erro = e; } finally { working = conectando = false; document.body.removeAttribute('aria-busy'); }
+  if (conectado()) { autoErro = ''; showConn(); lerAmpsIrs(); return; }
+  autoErro = erro ? erro.message : 'o pedal não respondeu'; showConn(); if (erro) fail(erro);
+}
+async function conectar() {
+  const acc = await obterAcesso();
+  const achar = (ps) => [...ps.values()].find(portaCube);
   midiIn = achar(acc.inputs); midiOut = achar(acc.outputs);
   if (!midiIn || !midiOut) { const nomes = [...acc.outputs.values()].map((p) => p.name).join(', ') || 'nenhuma'; midiIn = midiOut = null; throw new Error(`Cube Baby não encontrado (portas: ${nomes}). Use cabo de dados e feche o CubeSuite.`); }
   midiIn.onmidimessage = (ev) => { const d = Array.from(ev.data); if (!quieto) mon('rx', d); if (pending) pending(d); };
-  acc.onstatechange = (e) => { if (midiOut && e.port.state === 'disconnected' && (e.port.id === midiIn?.id || e.port.id === midiOut?.id)) { desconectar(); toast('Pedal desconectado.', true); } };
   try {
     const r = await xfer(P.identityRequest(), (m) => m.type === 0x11 && m.content.length > 0, 2000); const nome = String.fromCharCode(...r.content.slice(0, 14));
     if (nome !== 'SINCO-CubeBaby') throw new Error('Identidade inesperada: ' + nome);
@@ -806,8 +861,9 @@ function fundoTxt(t) { showConn(); if (t) $('#status').textContent += ' · ' + t
 function showConn() {
   const s = $('#status'); s.className = 'status' + (conectado() ? ' on' : '');
   const cpuTxt = state.cb2Ativo && state.cb2Header ? ` · CB2 (${state.cb2Header.cpuN0Us}+${state.cb2Header.cpuN1Us} µs)` : '';
-  s.textContent = conectado() ? 'Conectado' + (state.pedal ? ' · ' + nomeModo(state.pedal) : '') + cpuTxt : 'Sem pedal';
-  $('#btnConnect').textContent = conectado() ? 'Desconectar' : 'Conectar pedal';
+  s.textContent = conectado() ? 'Conectado' + (state.pedal ? ' · ' + nomeModo(state.pedal) : '') + cpuTxt : conectando ? 'Conectando…' : autoErro ? 'Pedal não conectou' : 'Sem pedal';
+  if (!conectado() && autoErro) s.title = autoErro; else s.removeAttribute('title');
+  $('#btnConnect').hidden = conectado() || !autoErro;
   $('#btnBackup').disabled = !bankBackup; $('#btnRestore').hidden = !bankBackup || !conectado();
   $('#backupHint').textContent = bankBackup ? 'Os 3 presets salvos lidos ao conectar (sem os IRs)' : 'Conecte o pedal para baixar';
 }
@@ -947,7 +1003,7 @@ const irsSujos = () => irs.map((ir, i) => (ir && (ir.estado === 'ram' || ir.esta
 function atualizarBotaoSave() { const b = $('#btnSave'); const s = naoSalvo || irsSujos().length;
   const dd = $('#dirtyDot'); if (dd) dd.hidden = !s;
   if (!b) return;
-  b.textContent = s ? 'Salvar no preset… ●' : 'Salvar no preset…'; b.title = s ? 'Há ajustes que estão só na memória do pedal (somem ao desligar).' : ''; }
+  b.textContent = s ? 'SAVE ●' : 'SAVE'; b.title = s ? 'Salvar no preset: há ajustes que estão só na memória do pedal (somem ao desligar).' : 'Salvar no preset (A, B ou C)'; }
 
 /* ---------- gravação de setor (amp / IR) — fluxo validado no pedal ---------- */
 async function lerSetor2x(tipo, n) { return ler2x(0, P.setorAlvo(tipo, n), P.SETOR, (tipo === 'amp' ? 'amp ' + n : 'IR ' + (n + 1))); }
@@ -1170,12 +1226,9 @@ function drawChain() {
   const p = cur(), cb2 = curCb2(), c = $('#chain'), f = document.activeElement?.dataset?.k;
   if (!c) return;
   const ord = usaCb2Ui() ? P.cb2SanitizeOrder(cb2.ordem) : [0, 1, 2, 3, 4];
-  const split = P.cb2MinimaxSplit(cb2);
   c.replaceChildren(el('div', { class: 'jack' }, 'IN'), el('div', { class: 'cable' }));
   ord.forEach((blkIdx, pos) => {
     const b = blockById(CB2_ID[blkIdx]), on = b.on(p, cb2), sub = b.sub(p, cb2);
-    const stTag = b.id === 'mod' ? (cb2.modFlags & 1 ? 'ST' : 'M') : (b.id === 'delay' ? (cb2.dlyFlags & 1 ? 'PP' : 'M') : (b.id === 'reverb' ? (cb2.revFlags & 1 ? 'ST' : 'M') : null));
-    const coreTag = pos < split.corte ? 'N0' : 'N1';
     const card = el('div', {
       class: `block g-${b.id === 'amp' || b.id === 'cab' ? b.id : 'pedal'}${state.block === b.id ? ' sel' : ''}${on ? '' : ' off'}`,
       style: `--c:${b.c}`, draggable: usaCb2Ui() ? 'true' : false,
@@ -1186,13 +1239,10 @@ function drawChain() {
     },
       el('button', { class: 'pick', 'data-k': 'b' + b.id, 'aria-current': String(state.block === b.id), 'aria-label': `${b.name}, ${sub}`,
         onclick: () => { openBlock(b.id); render(); },
-        ondblclick: () => { toggle(b.id); } },
-        art(b.id, p, cb2), el('strong', {}, b.name), el('span', {}, sub)),
-      usaCb2Ui() ? el('div', { class: 'cb2-bar' },
-        el('button', { class: 'cb2-mv', title: 'Mover bloco à esquerda', disabled: pos === 0 ? '' : false, onclick: (ev) => { ev.stopPropagation(); moverBloco(pos, -1); } }, '◀'),
-        stTag ? el('span', { class: 'cb2-tag' + (stTag !== 'M' ? ' st' : ''), title: stTag === 'M' ? 'Modo Mono' : 'Modo Estéreo' }, stTag) : null,
-        el('span', { class: 'cb2-tag core', title: `Núcleo DSP ${coreTag}` }, coreTag),
-        el('button', { class: 'cb2-mv', title: 'Mover bloco à direita', disabled: pos === 4 ? '' : false, onclick: (ev) => { ev.stopPropagation(); moverBloco(pos, +1); } }, '▶')) : null);
+        ondblclick: () => { toggle(b.id); },
+        /* 8/12: sem as setas ◀ ▶ embaixo do bloco (pedido de Gabriel); no teclado, Alt+← / Alt+→ move o bloco */
+        onkeydown: (ev) => { if (!usaCb2Ui() || !ev.altKey || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return; ev.preventDefault(); const d = ev.key === 'ArrowLeft' ? -1 : 1; if (pos + d < 0 || pos + d > 4) return; moverBloco(pos, d); $(`[data-k="b${b.id}"]`)?.focus({ preventScroll: true }); } },
+        art(b.id, p, cb2), el('strong', {}, b.name), el('span', {}, sub)));
     c.append(card, el('div', { class: 'cable' }));
   });
   c.append(el('div', { class: 'jack' }, 'OUT'));
@@ -1267,6 +1317,13 @@ function powerSwitch() { const n = el('button', { class: 'power', role: 'switch'
   n.innerHTML = '<span class="track" aria-hidden="true"><span class="thumb"></span></span>';
   const box = el('div', { class: 'knob power-box' }, n, el('label', {}, 'Módulo'), el('output')); paintPower(box); return box; }
 const panel = (title, side, main) => { const row = main.find((n) => n && n.className === 'knobs'); row.prepend(powerSwitch());
+  /* 8/12 (pedido de Gabriel): listas do painel (ex.: "Knob X no pedal") logo abaixo da lista de tipo, na coluna da esquerda; texto explicativo no pé dela */
+  if (side.length) {
+    const listas = main.filter((n) => n && /\b(cb2-row|curva-linha)\b/.test(n.className) && n.querySelector('.sel'));
+    const caps = main.filter((n) => n && n.tagName === 'P' && n.className === 'cap');
+    caps.forEach((c) => { c.title = c.textContent; }); /* em janela baixa o texto fica em 2 linhas; o completo aparece no mouse */
+    if (listas.length || caps.length) { main = main.filter((n) => !listas.includes(n) && !caps.includes(n)); side = [side[0], ...listas, ...side.slice(1), ...caps]; }
+  }
   return [el('h2', {}, title), el('div', { class: 'module' + (side.length ? '' : ' solo') }, side.length ? el('div', { class: 'side' }, ...side) : null, el('div', { class: 'params' }, ...main))]; };
 const btn = (t, fn, cls = '') => el('button', { class: 'btn ' + cls, onclick: fn }, t);
 const pillBtn = (id, label, ativo, txtOn, txtOff, onClick) => el('div', { class: 'dd' }, el('span', {}, label),
@@ -1408,7 +1465,7 @@ function drawEditor() {
       fichaAmp(cb2.ampType)], painelAmpCb2(cb2)));
     if (b.id === 'mod') e.append(...panel('Modulação', [
       dropdown('Tipo de modulação', [[null, P.CB2_MOD_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.modTipo, (v) => setCb2Param('modTipo', Number(v), { redrawEditor: true })),
-      pillBtn('btnModStereo', 'Saída do bloco', Boolean(cb2.modFlags & 1), 'Estéreo', 'Mono', () => setCb2Param('modFlags', cb2.modFlags ^ 1, { redrawEditor: true }))],
+      switchBtn('btnModStereo', 'Saída do bloco', Boolean(cb2.modFlags & 1), 'Mono', 'Estéreo', () => setCb2Param('modFlags', cb2.modFlags ^ 1, { redrawEditor: true }))],
       painelModCb2(cb2)));
     if (b.id === 'delay') e.append(...panel('Delay', [
       dropdown('Tipo de delay', [[null, P.CB2_DLY_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.dlyTipo, (v) => setCb2Param('dlyTipo', Number(v), { redrawEditor: true })),
@@ -1417,7 +1474,7 @@ function drawEditor() {
       painelDelayCb2(cb2)));
     if (b.id === 'reverb') e.append(...panel('Reverb', [
       dropdown('Tipo de reverb', [[null, P.CB2_REV_TIPOS.map((t, k) => [k, t, k + 1])]], cb2.revTipo, (v) => setCb2Param('revTipo', Number(v), { redrawEditor: true })),
-      pillBtn('btnRevStereo', 'Saída do bloco', Boolean(cb2.revFlags & 1), 'Estéreo', 'Mono', () => setCb2Param('revFlags', cb2.revFlags ^ 1, { redrawEditor: true }))],
+      switchBtn('btnRevStereo', 'Saída do bloco', Boolean(cb2.revFlags & 1), 'Mono', 'Estéreo', () => setCb2Param('revFlags', cb2.revFlags ^ 1, { redrawEditor: true }))],
       painelReverbCb2(cb2)));
     if (b.id === 'cab') drawCab(e);
     return;
@@ -1427,10 +1484,10 @@ function drawEditor() {
     fichaAmp(p.type)],
     painelAmp(p)));
   if (b.id === 'mod') { const m = p.modulation, lado = modLado(m), it = modIntens(m);
-    e.append(...panel('Mod', [
+    e.append(...panel('Modulação', [
       dropdown('Tipo de modulação', [[null, [['chorus', 'Chorus'], ['phaser', 'Phaser']]]], lado === 'off' ? (modLado(parked[pidx()].modulation ?? 3) === 'phaser' ? 'phaser' : 'chorus') : lado,
         (v) => { const atual = cur().modulation, n = modIntens(atual) || modIntens(parked[pidx()].modulation ?? 3) || 4; setP('modulation', v === 'phaser' ? 8 + n : 7 - n); })],
-      [el('div', { class: 'knobs' }, knob({ label: 'Intensidade', min: 1, max: 7, value: it || 4, def: 4, fmt: (v) => lado === 'off' ? 'off' : pct(v, 7),
+      [el('div', { class: 'knobs' }, knob({ label: 'Intensidade', min: 1, max: 7, value: it || 4, def: 4, fmt: (v) => lado === 'off' ? 'Off' : pct(v, 7),
         onChange: (v) => { const l = modLado(cur().modulation); setP('modulation', l === 'phaser' ? 8 + v : 7 - v); } })), painelFino('mod')])); }
   if (b.id === 'delay') e.append(...panel('Delay', [],
     [el('div', { class: 'knobs' }, pk('time', 'Time', 12, (v) => msDelay(v)), pk('feedback', 'Feedback', 45), pk('mix', 'Mix', 30)), painelFino('delay')]));
@@ -1638,7 +1695,7 @@ function irAoVivo(i) {
   return true;
 }
 /* ---- gravação no slot (sem frase: pedido de Gabriel). Cópia baixada na 1ª gravação do slot nesta sessão. ---- */
-/* Pedido de Gabriel (2026-12-01): importar grava direto no slot; knobs = só RAM (se o slot é o que toca), e "Salvar no preset…" grava. */
+/* Pedido de Gabriel (2026-12-01): importar grava direto no slot; knobs = só RAM (se o slot é o que toca), e "SAVE" grava. */
 function marcarIrRam(i) { irs[i].ver = (irs[i].ver || 0) + 1; if (irs[i].estado !== 'salvando') irs[i].estado = 'ram'; atualizarBotaoSave(); }
 async function salvarIr(i) {
   const ir = irs[i]; if (!conectado() || !ir.samples) return false;
@@ -1658,7 +1715,7 @@ async function salvarIr(i) {
       ir.falhou = false; state.irs[i] = d1.slice(0, P.MAP.irLen); mon('info', null, `IR ${i + 1}: GRAVADO E CONFERIDO (2 releituras)`);
     });
     ir.estado = ir.ver === ver ? 'salvo' : 'ram'; atualizarBotaoSave(); return true;
-  } catch (e) { ir.estado = 'erro'; atualizarBotaoSave(); fail(new Error(`IR ${i + 1} não foi gravado: ${e.message}. Não desligue o pedal; use "Salvar no preset…" ou importe de novo. A cópia do setor anterior foi baixada (antes_….bin).`)); return false; }
+  } catch (e) { ir.estado = 'erro'; atualizarBotaoSave(); fail(new Error(`IR ${i + 1} não foi gravado: ${e.message}. Não desligue o pedal; use "SAVE" ou importe de novo. A cópia do setor anterior foi baixada (antes_….bin).`)); return false; }
 }
 /* knob/opção mudou: refaz o IR e manda ao vivo (só RAM) */
 function irMudou(i, campo) { const ir = irs[i]; if (campo === 'distance') ir.mexeuDist = true; ir.mexeu = true; processIr(ir); if (conectado()) { irAoVivo(i); marcarIrRam(i); } }
@@ -1666,11 +1723,12 @@ function fit(cv) { const W = cv.clientWidth || 600, H = cv.clientHeight || 120, 
 function drawWave(cv, x) { const { g, W, H } = fit(cv); g.strokeStyle = '#262c35'; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
   if (!x) return; const m = x.reduce((a, s) => Math.max(a, Math.abs(s)), 1e-9); g.strokeStyle = '#ee6f5b'; g.lineWidth = 1.5; g.beginPath(); x.forEach((s, i) => { const X = i / (x.length - 1) * W, Y = H / 2 - s / m * (H / 2 - 8); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
 function drawResp(cv, x) { const { g, W, H } = fit(cv), X = (f) => Math.log(f / 20) / Math.log(1000) * W;
-  g.fillStyle = '#9aa1ad'; g.font = '11px sans-serif'; g.strokeStyle = '#222831'; for (const f of [100, 1000, 10000]) { g.beginPath(); g.moveTo(X(f), 0); g.lineTo(X(f), H); g.stroke(); g.fillText(f < 1000 ? f + ' Hz' : f / 1000 + ' kHz', X(f) + 3, H - 4); }
+  g.fillStyle = '#9aa1ad'; g.font = '11px sans-serif'; g.strokeStyle = '#222831'; for (const f of [100, 1000, 10000]) { g.beginPath(); g.moveTo(X(f), 0); g.lineTo(X(f), H); g.stroke(); { const t = f < 1000 ? f + ' Hz' : f / 1000 + ' kHz', tw = g.measureText(t).width; g.fillText(t, Math.min(X(f) + 3, W - tw - 4), H - 4); } }
   if (!x) return; const db = []; for (let p = 0; p < 300; p++) { const f = 20 * 1000 ** (p / 299), w = 2 * Math.PI * f / 48000; let re = 0, im = 0; for (let i = 0; i < x.length; i++) { re += x[i] * Math.cos(w * i); im -= x[i] * Math.sin(w * i); } db.push(10 * Math.log10(re * re + im * im + 1e-12)); }
   const top = Math.max(...db) + 3; g.strokeStyle = '#ffb09f'; g.lineWidth = 2; g.beginPath(); db.forEach((d, p) => { const Y = Math.min(H, (top - d) / 48 * H); p ? g.lineTo(p / 299 * W, Y) : g.moveTo(0, Y); }); g.stroke(); }
 
 function drawCab(e) {
+  { const c = usaCb2Ui() ? curCb2().cabSlot : cur().cabinet; if (c) state.irSel = c - 1; } /* 8/12: nome/importar sempre do IR mostrado na lista */
   const i = state.irSel, ir = irs[i], p = cur();
   const wave = el('canvas', { 'aria-label': 'Forma de onda do IR' }), resp = el('canvas', { 'aria-label': 'Resposta de frequência do IR' });
   const refresh = () => { processIr(ir); wave.hidden = resp.hidden = !ir.samples; drawWave(wave, ir.samples); drawResp(resp, ir.samples); };
@@ -1698,14 +1756,15 @@ function drawCab(e) {
   const hz = (v) => v >= 1000 ? (v / 1000).toFixed(1) + ' kHz' : v + ' Hz';
   const ik = (key, label, min, max, def, step, fmt) => knob({ label, min, max, step, value: ir[key], def, fmt, onChange: (v) => { ir[key] = v; irMudou(i, key); refresh(); } });
   const check = (key, label) => el('label', {}, el('input', { type: 'checkbox', checked: ir[key] ? '' : false, onchange: (ev) => { ir[key] = ev.target.checked; irMudou(i, key); refresh(); } }), label);
-  e.append(...panel('IR Cab', [...slots, drop], [
-    el('div', { class: 'knobs' }, ik('distance', 'Distance', 0, 95, 70, 1, (v) => v + '%'), ik('lowCut', 'Low Cut', 20, 800, 20, 5, (v) => v <= 20 ? 'Off' : hz(v)), ik('highCut', 'High Cut', 2000, 20000, 20000, 100, (v) => v >= 20000 ? 'Off' : hz(v)), ik('gainDb', 'Volume IR', -24, 6, 0, 1, (v) => (v > 0 ? '+' : '') + v + ' dB')),
-    el('div', { class: 'row' }, check('trim', 'Cortar silêncio inicial'), check('norm', 'Normalizar pico')),
-    el('div', { class: 'curves' }, wave, resp),
-    el('div', { class: 'recup' }, el('span', { class: 'rl' }, `Recuperação do slot ${i + 1}`),
+  /* 8/12: recuperação na coluna da esquerda, para o painel caber na tela sem rolagem */
+  const recup = el('div', { class: 'recup' }, el('span', { class: 'rl' }, `Recuperação do slot ${i + 1}`),
       ir.backup ? btn('Voltar ao IR anterior', () => { if (!precisaPedal()) return; const b = ir.backup.slice(); busy(async () => { if (await gravarSetor('ir', i, () => b, `Regrava no slot ${i + 1} o IR que estava antes da última gravação nesta sessão.`)) { irAoVivo(i); render(); } }); }, 'small') : null,
       btn('Gravar arquivo de setor…', async () => { if (!precisaPedal()) return; const f = await escolherArquivo('.bin'); if (!f) return; if (f.bytes.length !== 4096 || f.bytes[1] || f.bytes[2] || f.bytes[3] || f.bytes[0] > 1) return toast('Isto não é um setor de IR (4096 B, flag 0 ou 1).', true);
-        busy(async () => { if (await gravarSetor('ir', i, () => f.bytes, 'Arquivo: <b>' + esc(f.nome) + '</b> (por exemplo, a cópia antes_ir….bin).')) { irAoVivo(i); render(); } }); }, 'small'))]));
+        busy(async () => { if (await gravarSetor('ir', i, () => f.bytes, 'Arquivo: <b>' + esc(f.nome) + '</b> (por exemplo, a cópia antes_ir….bin).')) { irAoVivo(i); render(); } }); }, 'small'));
+  e.append(...panel('IR Cab', [...slots, drop, recup], [
+    el('div', { class: 'knobs' }, ik('distance', 'Distance', 0, 95, 70, 1, (v) => v + '%'), ik('lowCut', 'Low Cut', 20, 800, 20, 5, (v) => v <= 20 ? 'Off' : hz(v)), ik('highCut', 'High Cut', 2000, 20000, 20000, 100, (v) => v >= 20000 ? 'Off' : hz(v)), ik('gainDb', 'Volume IR', -24, 6, 0, 1, (v) => (v > 0 ? '+' : '') + v + ' dB')),
+    el('div', { class: 'row' }, check('trim', 'Cortar silêncio inicial'), check('norm', 'Normalizar pico')),
+    el('div', { class: 'curves' }, wave, resp)]));
   refresh();
 }
 /* ---------- barra superior ---------- */
@@ -1716,17 +1775,15 @@ function drawTop() {
   $('#modeSel').replaceChildren(...[['preset', 'PRESET'], ['pedal', 'LIVE']].map(([m, t]) => el('button', { role: 'radio', 'data-k': 'm' + m, 'aria-checked': String(state.mode === m), onclick: () => setMode(m) }, t)));
   const fora = conectado() && state.pedal && state.pedal.modo !== 0 && state.pedal.modo !== 1;
   $('#modeNote').textContent = fora ? 'O pedal está no afinador ou em outro modo.' : isPedal()
-    ? (state.cb2Ativo ? 'LIVE (Plus 2.0): edite cadeia livre, estéreo/mono e parâmetros na hora. "Salvar no preset…" grava no banco e na flash 0x5F000.' : 'LIVE: gire os knobs aqui (ou no pedal) e o som muda na hora. "Salvar no preset…" guarda este som em A, B ou C.')
+    ? (state.cb2Ativo ? 'LIVE (Plus 2.0): edite cadeia livre, estéreo/mono e parâmetros na hora. "SAVE" grava no banco e na flash 0x5F000.' : 'LIVE: gire os knobs aqui (ou no pedal) e o som muda na hora. "SAVE" guarda este som em A, B ou C.')
     : conectado()
-      ? (state.cb2Ativo ? `PRESET ${'ABC'[state.slot]} (Plus 2.0): cadeia livre e parâmetros editáveis na RAM; "Salvar no preset…" grava na flash 0x5F000.` : `PRESET ${'ABC'[state.slot]}: o Studio mostra os parâmetros de cada preset. Para editar, ponha o pedal em LIVE.`)
+      ? (state.cb2Ativo ? `PRESET ${'ABC'[state.slot]} (Plus 2.0): cadeia livre e parâmetros editáveis na RAM; "SAVE" grava na flash 0x5F000.` : `PRESET ${'ABC'[state.slot]}: o Studio mostra os parâmetros de cada preset. Para editar, ponha o pedal em LIVE.`)
       : '';
   $('#modeNote').classList.toggle('warn', Boolean(fora));
   const btnMono = $('#btnSaidaMono');
   if (btnMono) {
     const mono = Boolean(state.cb2GlobalFlags & 1);
-    btnMono.textContent = mono ? 'Saída: Mono' : 'Saída: Estéreo';
-    btnMono.setAttribute('aria-pressed', String(mono));
-    btnMono.classList.toggle('mono-on', mono);
+    btnMono.setAttribute('aria-checked', String(mono));
   }
   const ps = $('#presetSel'); ps.hidden = isPedal(); $('#presetName').readOnly = isPedal();
   ps.replaceChildren(...[0, 1, 2].map((i) => el('button', { role: 'radio', 'aria-checked': String(i === state.slot), title: usaCb2Ui() ? (state.cb2Banco[i]?.nome || state.presets[i].name) : state.presets[i].name,
@@ -1765,7 +1822,7 @@ $('#presetName').oninput = (e) => {
     persist();
   }
 };
-$('#btnConnect').onclick = () => { if (conectado()) { desconectar(); return; } busy(() => conectar()).then(() => { if (conectado()) lerAmpsIrs(); }); };
+$('#btnConnect').onclick = () => conectarAuto(true);
 
 async function lerCb2BancoRaw(slot) {
   const addr = P.CB2_CTRL.banco + slot * P.CB2_CTRL.presetTam, off = (addr - P.ESTADO.base) >>> 0;
@@ -1954,7 +2011,7 @@ if (btnImportJson) btnImportJson.onclick = async () => {
   try {
     const arq = await escolherArquivo('.json,application/json'); if (!arq) return;
     importarBancoJson(new TextDecoder().decode(Uint8Array.from(arq.bytes)));
-    toast('Banco CB2 importado. Use "Salvar no preset…" para gravar no pedal.');
+    toast('Banco CB2 importado. Use "SAVE" para gravar no pedal.');
   } catch (e) { fail(e); }
 };
 
@@ -2096,7 +2153,7 @@ function desenharStageGrid() {
     const ativo = !isPedal() && state.slot === i;
     const nome = usaCb2Ui() ? (state.cb2Banco[i]?.nome || state.presets[i].name) : state.presets[i].name;
     return el('button', {
-      type: 'button', class: 'stage-pad' + (ativo ? ' on' : ''),
+      type: 'button', class: 'stage-btn', role: 'radio', 'aria-checked': String(ativo),
       disabled: stageLocked,
       onclick: () => { if (stageLocked) return; state.mode = 'preset'; state.slot = i; const cab = usaCb2Ui() ? curCb2().cabSlot : cur().cabinet; if (cab) state.irSel = cab - 1; render(); }
     }, el('strong', {}, 'PRESET ' + 'ABC'[i]), el('span', {}, nome || ('Slot ' + 'ABC'[i])));
@@ -2151,6 +2208,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); doCb2Undo(); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); setUiScale(uiScale + 10); return; }
     if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); setUiScale(uiScale - 10); return; }
+    if (e.code === 'Space' && e.target && e.target.closest && e.target.closest('[role=switch]')) return; /* Espaço aciona a chavinha focada (ST/MONO, ON/OFF) */
     if (e.code === 'Space' && state.block) { e.preventDefault(); toggle(state.block); }
   });
 }
@@ -2159,8 +2217,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 (async () => { try { const up = await obterUp(); const o = P.MAP.upOffset;
   if (!state.amps.length) { state.amps = Array.from({ length: 9 }, (_, n) => Array.from(up.slice(o + P.MAP.amp(n), o + P.MAP.amp(n) + P.MAP.ampLen))); state.irs = Array.from({ length: 8 }, (_, n) => Array.from(up.slice(o + P.MAP.ir(n), o + P.MAP.ir(n) + P.MAP.irLen))); irs.forEach((x, i) => { if (!x.pedalBase && !x.source) baseDoPedal(x, state.irs[i]); }); if (state.block === 'cab') drawEditor(); } }
   catch (e) { mon('erro', null, 'dados de fábrica indisponíveis: ' + e.message); } })();
-render(); showConn();
-window.__studio = { state, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
+render(); showConn(); conectarAuto();
+window.__studio = { state, conectarAuto, get autoErro() { return autoErro; }, irs, P, render, ask, aplicarEstado, iniciarPoll, lerEstadoPedal, lerMasterCtrl, lerAmpsIrs, setorComIr, bytesIr, conectado: () => conectado(), set midiOutTeste(v) { midiOut = v; }, get pendente() { return pending; },
   /* teste-studio-navegador.js (1/12): estado de ocupado e edição do amp, só leitura/edição na memória da página */
   get ocupado() { return working || !!fundo; }, cur, curCb2, setP, setCb2Param, doCb2Undo, moverBloco, reordenarBloco, toggleCb2Bloco, toggleSaidaMono, tapTempo, exportarBancoJson, importarBancoJson, lerCb2Estado, salvarBancoCb2, enviarVivo, desconectar, desenharMaster, atualizarVu, atualizarDspMeter };
 })();
