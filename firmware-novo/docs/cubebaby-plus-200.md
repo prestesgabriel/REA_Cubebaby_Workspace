@@ -2,6 +2,8 @@
 
 Documentação técnica da geração **2.0** do firmware (`07/12/2026`), construída **100% sobre os blocos DSP originais** do `cubebaby_A_20220706.up`, substituindo a linha anterior (`101..105` / Twin / motor v2).
 
+**Estado no pedal (08/12):** ainda não toca: a cadeia estoura o tempo do bloco (2.667 µs). Amp e IR já chamam as funções de fábrica na RAM e um mutex em RAM (`ram_xip_lock.c`) reduziu a disputa dos 2 núcleos pela flash `0xC50000`, mas `DLY` (~45 ms) e `REV` (~87 ms) seguem lentos, com causa aberta. O pedal roda a `diag200_fusivel` `EEE270BA` (fusível = som de fábrica). Medições: `docs/descobertas/17-plus-200-cpu-xip.md`.
+
 ## Arquitetura e mapa de memória
 
 - **Código ARM na flash (`0xC50000`, setor `0x50000–0x5EFFF`):** `18.424 B / 61.440 B` livres (~30% usados), zero `.data`/`.bss` (`-ffreestanding -nostdlib -fstack-usage`), compilado por `node firmware-novo/versoes/cubebaby_plus_200/construir.js`.

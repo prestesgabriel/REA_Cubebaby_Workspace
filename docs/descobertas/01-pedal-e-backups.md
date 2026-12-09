@@ -1,6 +1,6 @@
 # 1. Pedal de Gabriel, identidade e backups
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../../../referencia/docs/pedal-usb-sysex-presets.md).
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../../referencia/docs/pedal-usb-sysex-presets.md).
 
 - **27/11** · `VERIFICADO` · Pedal enumera como VID 0x301A PID 0x5555, USB-Audio + USB-Midi, sem disco
   - *Fonte:* Windows (Gerenciador de dispositivos), pedal de Gabriel

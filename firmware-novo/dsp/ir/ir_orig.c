@@ -1,4 +1,11 @@
 #include "ir_orig.h"
+#ifndef HOST_TEST
+#include "../../sistema/base/presets_ext.h"
+#endif
+
+#ifndef CB2_IR_RAM
+#define CB2_IR_RAM 1
+#endif
 
 #ifdef HOST_TEST
 #define IR_POS(e)  ((e)->pos)
@@ -7,6 +14,8 @@
 #define IR_POS(e)  (*(volatile uint32_t *)0x008174C0u)
 #define IR_HIST(e) ((float *)0x008174C4u)
 #endif
+
+#if defined(HOST_TEST) || !CB2_IR_RAM
 
 /* 8 saidas por vez: acc[j] = soma em k (0..511, nesta ordem) de c[k] * x[j-k], com x = hist_fim - 8.
  * Cada passo trata 4 taps seguidos: os 11 valores x[-k-3 .. 7-k] sao lidos UMA vez e reaproveitados
@@ -33,12 +42,17 @@ static void conv8(float *saida_fim, const float *c, const float *hist_fim)
     saida_fim[-8] = a0; saida_fim[-7] = a1; saida_fim[-6] = a2; saida_fim[-5] = a3;
     saida_fim[-4] = a4; saida_fim[-3] = a5; saida_fim[-2] = a6; saida_fim[-1] = a7;
 }
+#endif
 
 void cb2_ir_iniciar(cb2_ir_est_t *e)
 {
     float *hist = IR_HIST(e);
     for (unsigned i = 0; i < CB2_IR_HIST; i++) hist[i] = 0.0f;
+#if !defined(HOST_TEST) && CB2_IR_RAM
+    *(volatile uint32_t *)0x008174C0u = 0x00817CC4u;
+#else
     IR_POS(e) = CB2_IR_HIST / 2u;
+#endif
     e->init = 1u;
     e->cab_ant = 0xFFu;
 }
@@ -50,6 +64,17 @@ void cb2_ir_processar(const cb2_ir_bloco_t *bloco, cb2_ir_est_t *e, float *buf, 
         cb2_ir_iniciar(e);
         e->cab_ant = cab_slot;
     }
+#if !defined(HOST_TEST) && CB2_IR_RAM
+    uint32_t ptr = *(volatile uint32_t *)0x008174C0u;
+    if (ptr < 0x00817CC4u || ptr + (uint32_t)n * 4u > 0x008184C4u) {
+        cb2_ir_iniciar(e);
+        e->cab_ant = cab_slot;
+    }
+    *(volatile uint8_t *)(uintptr_t)bloco = 2u;
+    typedef void (*fn_ir_ram_t)(float *, int, const void *);
+    cb2_xip_call_ram3((void (*)(void *, int, const void *))(fn_ir_ram_t)0x00833131u, buf, n, bloco);
+    return;
+#else
     float *hist = IR_HIST(e);
     uint32_t pos = IR_POS(e);
     if (pos < CB2_IR_TAPS || pos + (uint32_t)n > CB2_IR_HIST) {
@@ -69,4 +94,5 @@ void cb2_ir_processar(const cb2_ir_bloco_t *bloco, cb2_ir_est_t *e, float *buf, 
     float g = 1.0f - bloco->ganho;
     if (g < 0.0f) g = 0.0f;
     for (int i = 0; i < n; i++) buf[i] *= g;
+#endif
 }

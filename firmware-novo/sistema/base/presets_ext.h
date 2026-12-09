@@ -29,4 +29,9 @@ const cb2_preset_t *cb2_preset_ativo(void);
 /* Chamada pelo Nucleo 1 no inicio do bloco para checar pausa em flash e rodar park em RAM se pedido. */
 void cb2_checar_pausa_core1(void);
 
+/* Mutex XIP em RAM (0x80BF60..0x80BFFF) para serializar acesso a flash 0xC50000 entre os 2 nucleos. */
+void cb2_xip_acquire(uint32_t core);
+void cb2_xip_release(uint32_t core);
+void cb2_xip_call_ram3(void (*fn)(void *, int, const void *), void *a0, int a1, const void *a2);
+
 #endif

@@ -43,6 +43,8 @@ A afirmação, o rótulo e a fonte são os da data indicada; o "Estado" é atual
 | [13-conclusoes-superadas.md](descobertas/13-conclusoes-superadas.md) | conclusões que deixaram de valer (**não usar**) e o que as substituiu | — |
 | [14-documentacao.md](descobertas/14-documentacao.md) | reorganizações da documentação e decisões de Gabriel sobre o plano | `AGENTS.md` |
 | [15-bluetooth.md](descobertas/15-bluetooth.md) | modos e perfis BT, BLE ausente, SPP | `referencia/docs/bluetooth.md` |
+| [16-trava-1-0-5.md](descobertas/16-trava-1-0-5.md) | trava da Plus 1.0.5 no pedal e diagnóstico (separado do 11) | `firmware-novo/docs/plano-firmware-novo.md` |
+| [17-plus-200-cpu-xip.md](descobertas/17-plus-200-cpu-xip.md) | Plus 2.0 no pedal: sobrecarga de CPU, Amp/IR na RAM, contenção XIP, mutex, DLY/REV lentos (separado do 08) | `firmware-novo/docs/cubebaby-plus-200.md` |
 
 ## Histórico deste registro
 - Versão cronológica antiga: `docs/historico/HISTORICO-FINDINGS.md`.

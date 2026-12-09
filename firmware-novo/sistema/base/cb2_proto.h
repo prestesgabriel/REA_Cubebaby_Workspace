@@ -221,6 +221,18 @@ typedef struct {
 #define CB2_SYNC_RAM_ADDR 0x0080BCF0u
 _Static_assert(CB2_SYNC_RAM_ADDR + sizeof(cb2_sync_ram_t) == CB2_FLASH_BUF_ADDR, "sync deve anteceder flash_buf");
 
+/* Mutex Peterson em RAM para serializar acesso dos 2 nucleos a flash XIP 0xC50000 (0x80BF50..0x80BFFF). */
+#define CB2_XIP_CODE_ADDR  0x0080BF50u
+#define CB2_XIP_STATE_ADDR 0x0080BFF0u
+
+typedef struct {
+    volatile uint32_t flag[2];
+    volatile uint32_t turn;
+    volatile uint32_t magic;
+} cb2_xip_lock_t;
+
+_Static_assert(CB2_XIP_STATE_ADDR + sizeof(cb2_xip_lock_t) <= 0x0080C000u, "cb2_xip_lock_t deve caber ate 0x80BFFF");
+
 static inline void cb2_copiar_preset(cb2_preset_t *d, const cb2_preset_t *s)
 {
     uint8_t *dp = (uint8_t *)d;

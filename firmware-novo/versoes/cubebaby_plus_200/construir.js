@@ -14,6 +14,7 @@ const EXT = require(path.join(CAM.FERRAMENTAS, 'externas.js'));
 const PROJETO = path.join(DIR, 'projeto.json');
 const SAIDA = path.join(CAM.FIRMWARE_NOVO, 'saidas', 'cubebaby_plus_200');
 const TRAMP_SRC = path.join(CAM.SISTEMA_BASE, 'ram_trampoline.c');
+const XIP_SRC = path.join(CAM.SISTEMA_BASE, 'ram_xip_lock.c');
 const TRAMP_HDR = path.join(DIR, 'ram_trampoline_bin.h');
 const PATCH_JS = path.join(CAM.FIRMWARE_NOVO, 'patch.js');
 
@@ -69,12 +70,53 @@ function compilarTrampolim(tmp) {
     throw new Error('simbolos do trampolim ausentes no ELF');
   }
 
+  /* Compila ram_xip_lock.c em 0x0080BF50 (<= 160 B antes de 0x0080BFF0) */
+  const xObj = path.join(tmp, 'xip.o');
+  const xLd = path.join(tmp, 'xip.ld');
+  const xElf = path.join(tmp, 'xip.elf');
+  const xBin = path.join(tmp, 'xip.bin');
+
+  tool('gcc', [...OPCOES_BASE, '-c', XIP_SRC, '-o', xObj]);
+  fs.writeFileSync(xLd, [
+    'SECTIONS {',
+    '  . = 0x0080BF50;',
+    '  .text : { *(.text.lock*) *(.text.unlock*) *(.text.call3*) *(.text*) *(.rodata*) }',
+    '}',
+  ].join('\n'));
+  tool('ld', ['-T', xLd, '--no-undefined', '-o', xElf, xObj]);
+
+  const xSecs = tool('size', ['-A', '-x', xElf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
+  for (const col of xSecs) {
+    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
+      throw new Error('ram_xip_lock usa ' + col[0]);
+    }
+  }
+
+  tool('objcopy', ['-O', 'binary', '-j', '.text', xElf, xBin]);
+  const xBytes = fs.readFileSync(xBin);
+  if (xBytes.length === 0 || xBytes.length > 160) {
+    throw new Error('ram_xip_lock excedeu 160 B: ' + xBytes.length + ' B');
+  }
+
+  const xSyms = {};
+  for (const l of tool('nm', [xElf]).split(/\r?\n/)) {
+    const m = l.match(/^([0-9a-fA-F]{8}) [Tt] (\S+)$/);
+    if (m) xSyms[m[2]] = (parseInt(m[1], 16) - 0x0080BF50) & ~1;
+  }
+  if (!('cb2_xip_lock' in xSyms) || !('cb2_xip_unlock' in xSyms) || !('cb2_xip_call3' in xSyms)) {
+    throw new Error('simbolos do ram_xip_lock ausentes no ELF');
+  }
+
   const linhas = [];
   for (let i = 0; i < bytes.length; i += 12) {
     linhas.push('    ' + [...bytes.subarray(i, i + 12)].map((b) => '0x' + b.toString(16).padStart(2, '0')).join(', '));
   }
+  const xLinhas = [];
+  for (let i = 0; i < xBytes.length; i += 12) {
+    xLinhas.push('    ' + [...xBytes.subarray(i, i + 12)].map((b) => '0x' + b.toString(16).padStart(2, '0')).join(', '));
+  }
   const hdr = [
-    '/* Gerado por construir.js a partir de ram_trampoline.c (-Ttext=0x80BC80). */',
+    '/* Gerado por construir.js a partir de ram_trampoline.c (0x80BC80) e ram_xip_lock.c (0x80BF50). */',
     '#ifndef RAM_TRAMPOLINE_BIN_H',
     '#define RAM_TRAMPOLINE_BIN_H',
     '',
@@ -87,11 +129,22 @@ function compilarTrampolim(tmp) {
     linhas.join(',\n'),
     '};',
     '',
+    `#define RAM_XIP_LOCK_OFF     0x${xSyms.cb2_xip_lock.toString(16)}u`,
+    `#define RAM_XIP_UNLOCK_OFF   0x${xSyms.cb2_xip_unlock.toString(16)}u`,
+    `#define RAM_XIP_CALL3_OFF    0x${xSyms.cb2_xip_call3.toString(16)}u`,
+    '',
+    `static const uint8_t RAM_XIP_BIN[${xBytes.length}] = {`,
+    xLinhas.join(',\n'),
+    '};',
+    '',
     '#endif',
     '',
   ].join('\n');
   fs.writeFileSync(TRAMP_HDR, hdr, 'utf8');
-  return { tam: bytes.length, parkOff: syms.cb2_core1_park, commitOff: syms.cb2_flash_commit_ram };
+  return {
+    tam: bytes.length, parkOff: syms.cb2_core1_park, commitOff: syms.cb2_flash_commit_ram,
+    xipTam: xBytes.length, lockOff: xSyms.cb2_xip_lock, unlockOff: xSyms.cb2_xip_unlock, call3Off: xSyms.cb2_xip_call3,
+  };
 }
 
 function conferirStack(tmp, proj) {
@@ -164,6 +217,7 @@ function main() {
 
     console.log('\n=== CUBE BABY PLUS 2.0 - BUILD OK ===');
     console.log(`Trampolim RAM (0x80BC80): ${tramp.tam} B (park +0x${tramp.parkOff.toString(16)}, commit +0x${tramp.commitOff.toString(16)})`);
+    console.log(`XIP Lock RAM (0x80BF50):  ${tramp.xipTam} B (lock +0x${tramp.lockOff.toString(16)}, unlock +0x${tramp.unlockOff.toString(16)}, call3 +0x${tramp.call3Off.toString(16)})`);
     console.log(`Codigo ARM (0xC50000):    ${codigo.length} B / 61440 B (livre ate 0x5F000: ${61440 - codigo.length} B)`);
     console.log('Setor 0x5F000 no .up:     100% zerado');
     console.log(`Pilha (-fstack-usage):   cb2_no17=${stacks.cb2_no17} B, cb2_no13=${stacks.cb2_no13} B, cb2_saida=${stacks.cb2_saida} B, flash_save=${stacks.cb2_flash_salvar_banco} B, flash_load=${stacks.carregar_flash_para_ctrl} B`);

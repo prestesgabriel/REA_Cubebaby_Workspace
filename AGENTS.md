@@ -1,6 +1,6 @@
 # Cube Baby: engenharia reversa do firmware
 
-**Manual central do projeto para qualquer agente de IA** (Claude, Codex etc.); o `CLAUDE.md` só importa este arquivo. Até 02/12/2026 este texto ficava no `CLAUDE.md`: nos registros datados e no histórico, "CLAUDE.md" quer dizer este manual. Valem para qualquer tarefa sobre o pedal, arquivos .up, CubeSuite, SysEx, presets, IRs ou firmware. **Reorganizado em 2026-11-29; estado atualizado até 2026-12-07** (carregado em toda sessão: regras, decisões e estado; detalhes técnicos em `docs/` de cada área e em `docs/descobertas/`). Registro das descobertas: `docs/FINDINGS.md` e `docs/descobertas/`. Histórico (só consulta): `docs/historico/`.
+**Manual central do projeto para qualquer agente de IA** (Claude, Codex etc.); o `CLAUDE.md` só importa este arquivo. Até 02/12/2026 este texto ficava no `CLAUDE.md`: nos registros datados e no histórico, "CLAUDE.md" quer dizer este manual. Valem para qualquer tarefa sobre o pedal, arquivos .up, CubeSuite, SysEx, presets, IRs ou firmware. **Reorganizado em 2026-11-29; estado atualizado até 2026-12-08** (carregado em toda sessão: regras, decisões e estado; detalhes técnicos em `docs/` de cada área e em `docs/descobertas/`). Registro das descobertas: `docs/FINDINGS.md` e `docs/descobertas/`. Histórico (só consulta): `docs/historico/`.
 
 A cada descoberta (data, afirmação, rótulo, fonte e como validar): (1) acrescentar no fim do arquivo do assunto em `docs/descobertas/` (ver `docs/FINDINGS.md`); (2) se mudar o estado atual, atualizar o `docs/` da área; (3) atualizar este arquivo só se mudar regra, decisão, roteiro ou pendência, mantendo-o curto. **Limites de todo .md: só em `ferramentas/testes/checar-docs.js`**; após editar qualquer .md, rodar `C:\Users\prest\tools\node\node.exe ferramentas\testes\checar-docs.js`. Ao mudar decisão, corrigir no lugar e registrar a superada em `13-conclusoes-superadas.md`. Ler só o arquivo do assunto.
 
@@ -37,7 +37,7 @@ Toda escrita: (a) ler/dump antes, (b) escrever, (c) reler 2x e comparar, (d) só
 8. Nunca gravar os firmwares B ou C neste pedal. Sem overclock (decisão de Gabriel).
 
 ## PLANO ATUAL — roteiro oficial, em ordem
-| # | Fase | Situação em 2026-12-07 |
+| # | Fase | Situação em 2026-12-08 |
 |---|---|---|
 | 1 | Engenharia reversa e cópia do original | **FEITO**: mapa completo, dumps 2x/3x, flash crua 512 KB pelo modo C; pedal = `cubebaby_A_20220706.up` |
 | 2 | Decompilação completa | **FEITO (v6)**: 2819 funções, 0 falhas (`REA_Cubebaby_Original`) |
@@ -45,9 +45,9 @@ Toda escrita: (a) ler/dump antes, (b) escrever, (c) reler 2x e comparar, (d) só
 | 4 | Primeiro ciclo de gravação mínimo | **FEITO** (`2026-11-28`, `studio-e-ferramentas.md`) |
 | 5 | Editor web (Cube Baby Studio 2.0) | **FEITO offline**: cadeia livre, painéis Amp/Mod/Delay/Reverb/IR, estéreo/mono, audição 48 kHz (`simulador-v2.js`), JSON e flash `0x5F000` |
 | 6 | Melhorias por dados no firmware original | **CANCELADA** (2026-11-29: foco 100% no firmware novo) |
-| 7 | Firmware Cube Baby Plus 2.0 | **GRAVADO E DESFEITO (08/12)**: no pedal, sem som por sobrecarga de CPU (~20x); pedal de volta à fábrica (`08-cpu-e-ram.md`) |
+| 7 | Firmware Cube Baby Plus 2.0 | **EM DIAGNÓSTICO (08/12)**: no pedal, sem som por sobrecarga de CPU; hoje roda a `diag200_fusivel` `EEE270BA` (fusível = som de fábrica); `DLY`/`REV` ainda lentos (`17-plus-200-cpu-xip.md`) |
 
-## PRÓXIMOS PASSOS (atualizado em 2026-12-07)
+## PRÓXIMOS PASSOS (atualizado em 2026-12-08)
 **DECISÃO DE GABRIEL (2026-12-07): Cube Baby Plus 2.0 construído 100% sobre os blocos DSP originais**, encerrando a linhagem experimental `101..105` / Twin / motor v2. Foco único em `versoes/cubebaby_plus_200` e no Cube Baby Studio 2.0.
 Toda gravação exige: OK explícito de Gabriel na hora, backup lido 2x antes e releitura 2x depois.
 
@@ -56,7 +56,7 @@ Toda gravação exige: OK explícito de Gabriel na hora, backup lido 2x antes e 
 **Decisões recentes (07/12):** (1) **Saída estéreo/mono:** `saida_estereo.c` injeta L/R intercalado direto no fluxo DAC (`0x821AC0`/`0x80D5D4`) com chave global `Saída Mono`, mantendo gravação USB em mono e semáforo `+0x62C` exclusivo do áudio PC; (2) **Cadeia livre (5 blocos):** divisão minimax entre `no17` (N0) e `no13` (N1) mantendo `AMP` e `IR` em núcleos opostos nas 120 permutações; entrada de `AMP`/`IR` soma estéreo anterior `(L+R)*0.5f`; (3) **Modulação (7 tipos, com Dimension), Delay (3 tipos, ms ou BPM+Figura/Tap, Ping-Pong ~341 ms), Reverb (Room/Hall/Plate/Spring/Cloud + Modulação), Amp (EQ 3 bandas ±12 dB ou Tone fábrica 16 pos. + Gain/Master)** detalhados em `firmware-novo/docs/cubebaby-plus-200.md`.
 
 ## Pendências e perguntas em aberto
-**Próximo passo:** achar por que o Plus 2.0 gasta ~20x o tempo do bloco no pedal (08/12: `cpuN0` 55-63 ms, `cpuN1` 38-41 ms para 2,67 ms; suspeita: DSP rodando da flash `0xC50000`) e corrigir offline antes de gravar de novo; depois validar `0x5F000`, DAC estéreo e Bluetooth (`SL_SPP`).
+**Próximo passo (08/12 — seguir com outro agente):** **sobrecarga do Plus 2.0 ainda sem causa fechada** (`17-plus-200-cpu-xip.md`). Já resolvido: Amp e IR chamando as funções de fábrica na RAM; contenção dos 2 núcleos na flash `0xC50000` reduzida ~9x com mutex Peterson em RAM. **Refutado no pedal (23:13, `EEE270BA`): memset de 55 KB na 1ª chamada.** Em regime (2ª chamada) Amp ~2 ms e saída cabem no N0; no N1 os tempos só têm resolução de 1 ms (SysTick do N1 parado), e **`DLY` = 45 ms e `REV` = 87 ms** (≈67 mil/130 mil ciclos por amostra: não é custo de cálculo). **O que fazer:** (1) auditar offline `delay_orig.c`/`reverb_orig.c`: execução da flash (o mutex não cobre o código de fábrica do N0), laços `while (d < 0.0f) d += tam` em `ler_anel_i16`/`ap_mod` (contar iterações; `pos`/`tam_alvo`/`mod_samp` fora do esperado?), divisões, `cb2_exp2f`/seno por amostra e acesso à RAM `0x80F28A`/`0x8194A0`; (2) versão de diagnóstico com contadores `uint32_t` por trecho de DLY/REV; (3) só então gravar de novo (`diag200_fusivel`), e quando `no17`/`no13` fecharem < `2.600 µs`, gravar `cubebaby_plus_200` e validar `0x5F000`, DAC estéreo e `SL_SPP`. Pedal hoje está com `diag200_fusivel` `EEE270BA` (fusível ativo = som de fábrica).
 **Recuperação:** testada no simulador e **em 30/11 no hardware (área de código)**; setor 0/cabeçalho dispensados (01/12).
 **Em aberto:** se a 2ª porta micro-USB tem função além de energia/carga; suporte real do WS102 a BLE e pareamento `SL_SPP`; se aceita downgrade; OTA (`sl_update_root.bin`/`sl_update.upd2`); bytes `01 13..19` da identidade; CI de 8 pinos; nível de entrada do conversor.
 
@@ -86,7 +86,7 @@ Ler o arquivo do assunto **antes** de mexer nele; para achar um termo, buscar no
 | `referencia/docs/precedentes-e-fatos-menores.md` | precedentes, pontos descartados e fatos menores |
 | `studio/docs/studio-e-ferramentas.md` | Cube Baby Studio 2.0, `simulador-v2.js`, `UpTool.java`, Fase 4 |
 | `docs/FINDINGS.md` | central do registro de descobertas: rótulos, formato e índice de `docs/descobertas/` |
-| `docs/descobertas/` | registro datado por assunto (`01-...` a `15-...`); superadas em `13-conclusoes-superadas.md` |
+| `docs/descobertas/` | registro datado por assunto (`01-...` a `17-...`); superadas em `13-conclusoes-superadas.md` |
 | `docs/historico/` | versões antigas (não usar como estado atual) |
 
 ## Pastas e arquivos grandes

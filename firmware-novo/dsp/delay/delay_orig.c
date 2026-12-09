@@ -38,17 +38,28 @@ static float ler_anel_i16(const int16_t *lin, int pos, int tam, float atraso)
     return (1.0f - fr) * a + fr * b;
 }
 
+static void zerar_linha_dly(int16_t *lin)
+{
+#ifdef HOST_TEST
+    for (unsigned i = 0; i < CB2_DELAY_LINHA; i++) lin[i] = 0;
+#else
+    lin[0] = 0;
+    uint32_t *p = (uint32_t *)(uintptr_t)(lin + 1);
+    for (unsigned i = 0; i < (CB2_DELAY_LINHA - 2u) / 2u; i++) p[i] = 0u;
+    lin[CB2_DELAY_LINHA - 1u] = 0;
+#endif
+}
+
 void cb2_delay_iniciar(cb2_dly_est_t *e)
 {
-    int16_t *lin = DLY_LINHA(e);
-    for (unsigned i = 0; i < CB2_DELAY_LINHA; i++) lin[i] = 0;
+    zerar_linha_dly(DLY_LINHA(e));
     for (int i = 0; i < 3; i++) { e->dec_est_l[i] = 0.0f; e->dec_est_r[i] = 0.0f; }
     e->pos_l = 0; e->pos_r = 0;
     e->ant_l = 0.0f; e->ant_r = 0.0f;
     e->fase_wob = 0.0f;
     e->tam_atual = 7680u;
-    e->tipo_atual = 0xFFu;
-    e->est_atual = 0xFFu;
+    e->tipo_atual = 0xFEu; /* sentinela: linha ja zerada no boot */
+    e->est_atual = 0xFEu;
     e->init = 1u;
 }
 
@@ -77,8 +88,7 @@ void cb2_delay_processar(
     if (tam_alvo > max_t) tam_alvo = max_t;
 
     if (e->tipo_atual != tipo || e->est_atual != stereo_on) {
-        int16_t *lin = DLY_LINHA(e);
-        for (unsigned i = 0; i < CB2_DELAY_LINHA; i++) lin[i] = 0;
+        if (e->tipo_atual != 0xFEu) zerar_linha_dly(DLY_LINHA(e));
         e->pos_l = 0; e->pos_r = 0;
         e->ant_l = 0.0f; e->ant_r = 0.0f;
         e->tam_atual = tam_alvo;

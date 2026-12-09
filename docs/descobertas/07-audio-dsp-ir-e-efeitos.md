@@ -1,6 +1,6 @@
 # 7. Cadeia de áudio, DSP, IR e efeitos
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [dsp-amps-ir-efeitos.md](../../../referencia/docs/dsp-amps-ir-efeitos.md).
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [dsp-amps-ir-efeitos.md](../../referencia/docs/dsp-amps-ir-efeitos.md).
 
 - **27/11** · `VERIFICADO` · Formato do IR no .up: u32 1 + float ganho + 512 float32, 8 blocos em 0xC69000...0xC70000
   - *Fonte:* `Fl.java` (amostras múltiplas de 2^-15)

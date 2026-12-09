@@ -1,6 +1,6 @@
 # 14. Documentação
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
 
 - 2026-11-29 [VERIFICADO] CLAUDE.md reorganizado para trazer só o estado atual; a versão anterior inteira está em `HISTORICO.md` e em `backup\docs\CLAUDE-antes-refatoracao-20261129.md`. Conferência por script (endereços, funções, arquivos, bytes e links do original contra o novo).
 
@@ -85,3 +85,7 @@
 - **2026-12-07, regra de não redistribuir binários da fabricante removida** [DECISÃO de Gabriel]: o `REA_Cubebaby_Original` fica **público** e com tudo (`.up` A/B/C, dumps de flash e ROM, decompilado, saídas do CubeSuite); a regra 6 do Workspace foi removida e a do Original reescrita. O Workspace continua **privado**. Gabriel foi avisado de que isso publica material com direitos da Cuvave e confirmou. Varredura antes do envio: 0 chaves/tokens e 0 e-mails nos 300 arquivos.
   - *Fonte:* conversa de 07/12/2026
   - *Estado / como validar:* `git grep` de padrões de chave antes de cada push
+
+- **2026-12-08, registro da CPU do Plus 2.0 separado do 08** [VERIFICADO (diff sem fim de linha)]: as 4 entradas do Plus 2.0 no pedal saíram de `08-cpu-e-ram.md` (perto do limite) para o novo `17-plus-200-cpu-xip.md`, que segue com as medições de 08/12 (Amp/IR na RAM, contenção XIP, mutex, `EEE270BA`); o 08 ganhou apontador no cabeçalho. Na revisão do mesmo dia: removidos BOM e CRLF que a ferramenta anterior pôs no `AGENTS.md`, 08 e 17; corrigidos os links do cabeçalho do 08 e um caminho corrompido (`medidor4_0x80BD00.bin`); 16 e 17 entraram no índice do `FINDINGS.md`; `AGENTS.md` sem a contradição "causa raiz provada"/"memset refutado"
+  - *Fonte:* `git diff --ignore-cr-at-eol` do 08 e do `AGENTS.md`; conversa de 08/12
+  - *Estado / como validar:* `checar-docs.js` sem erros; na mesma revisão, corrigidos os links do cabeçalho de 01 a 15 (`../../FINDINGS.md` → `../FINDINGS.md` e `../../../` → `../../`) e trocado por texto o link do 16 para `eq-4-bandas.md` (apagado em 07/12, `1fb03c2`); conferido que todos os links dos cabeçalhos de 01 a 17 abrem um arquivo existente

@@ -1,6 +1,6 @@
 # 5. Presets
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../../../referencia/docs/pedal-usb-sysex-presets.md).
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [pedal-usb-sysex-presets.md](../../referencia/docs/pedal-usb-sysex-presets.md).
 
 - **27/11** · `VERIFICADO` · Banco 1ª leitura: `01 03 0f 00 01 3b 00 00 08 01 01 00 01 00 00 00 / 05 03 09 00 28 2d 10 24 06 02 01 01 01 00 00 00 / 06 07 09 00 11 1a 10 00 06 02 01 00 01 00 00 00`; banco atual: `07 07 09 05 34 41 14 1e 07 04 01 01 01 00 00 00 / 04 02 05 05 2c 46 17 1e 07 05 01 01 01 00 00 00 / 01 07 07 05 34 6f 14 0c 05 02 01 01 01 00 00 00`
   - *Fonte:* backups

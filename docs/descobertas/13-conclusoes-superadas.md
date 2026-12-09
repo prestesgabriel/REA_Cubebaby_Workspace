@@ -1,6 +1,6 @@
 # 13. Conclusões superadas
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
 
 Mantidas para registro; **não usar**. A coluna "Substituída por" diz o que vale hoje.
 

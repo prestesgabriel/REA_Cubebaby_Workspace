@@ -1,5 +1,13 @@
 #include "amp_orig.h"
+#ifndef HOST_TEST
+#include "../../sistema/base/presets_ext.h"
+#endif
 
+#ifndef CB2_AMP_RAM
+#define CB2_AMP_RAM 1
+#endif
+
+#if defined(HOST_TEST) || !CB2_AMP_RAM
 static float rd_f(const uint8_t *p, int off)
 {
     float v;
@@ -85,6 +93,7 @@ static float clipper(float x, float th)
     else                     y = x;
     return y * 0.6f;
 }
+#endif
 
 /* No ARM usamos os proprios buffers do firmware original na RAM (.bss que seria ocioso) */
 #ifdef HOST_TEST
@@ -115,6 +124,10 @@ void cb2_amp_iniciar(cb2_amp_est_t *e)
     for (int i = 0; i < 4; i++)  hp[i] = 0.0f;
     AMP_PRE(e) = 0.0f;
     AMP_ANT(e) = 0.0f;
+#ifndef HOST_TEST
+    *(volatile float *)0x00817390u = 1.0f;
+    *(volatile float *)0x008173A4u = 1.0f;
+#endif
     for (int i = 0; i < 3; i++) { cb2_biquad_zera(&e->eq[i]); cb2_biquad_identidade(&e->eq[i]); }
     e->bass_cur = -999.0f; e->mid_cur = -999.0f; e->treb_cur = -999.0f;
     e->master_cur = 1.0f;
@@ -141,6 +154,99 @@ void cb2_amp_processar(
 {
     if (!e->eq_init) cb2_amp_iniciar(e);
 
+#if !defined(HOST_TEST) && CB2_AMP_RAM
+    typedef float (*fn_hpf_ram_t)(float);
+    typedef void  (*fn_amp_ram_t)(float *, int, const void *);
+    #define ORIG_HPF_RAM ((fn_hpf_ram_t)0x00832B81u)
+    #define ORIG_AMP_RAM ((fn_amp_ram_t)0x008328F1u)
+
+    for (int i = 0; i < n; i++) buf[i] = ORIG_HPF_RAM(buf[i]);
+    if (!ativo || !a) return;
+
+    if (e->amp_type_ant != amp_type) {
+        e->amp_type_ant = amp_type;
+        float *fe = AMP_FILTRO_ENT(e), *fp = AMP_FILTRO_POS(e), *fd = AMP_FILTRO_DEC(e);
+        for (int i = 0; i < 40; i++) { fe[i] = 0.0f; fp[i] = 0.0f; }
+        for (int i = 0; i < 8; i++)  fd[i] = 0.0f;
+        *(volatile float *)0x00817390u = 1.0f;
+        *(volatile float *)0x008173A4u = 1.0f;
+    }
+
+    uint8_t *ab = (uint8_t *)(uintptr_t)a;
+    ab[0] = 2u;
+    if (gain_100 > 100u) gain_100 = 100u;
+    ab[1] = (uint8_t)((gain_100 * 7u + 50u) / 100u);
+
+    if (eq3_on) {
+        if (e->tone_fab_ant != 0xFEu) {
+            e->tone_fab_ant = 0xFEu;
+            float *tone_dst = AMP_TONE(e);
+            float *te = AMP_TONE_EST(e);
+            for (int k = 0; k < 14; k++) tone_dst[k] = 0.0f;
+            tone_dst[0] = 1.0f;
+            tone_dst[7] = 1.0f;
+            for (int k = 0; k < 8; k++) te[k] = 0.0f;
+        }
+        if (bass_100 > 100u) bass_100 = 100u;
+        if (mid_100 > 100u) mid_100 = 100u;
+        if (treble_100 > 100u) treble_100 = 100u;
+        float db_b = ((float)bass_100 - 50.0f) * 0.24f;
+        float db_m = ((float)mid_100 - 50.0f) * 0.24f;
+        float db_t = ((float)treble_100 - 50.0f) * 0.24f;
+        if (cb2_fabsf(db_b - e->bass_cur) > 0.05f) {
+            e->bass_cur = db_b;
+            cb2_rbj_lowshelf(&e->eq[0], 120.0f, 0.70710678f, db_b, 48000.0f);
+        }
+        if (cb2_fabsf(db_m - e->mid_cur) > 0.05f) {
+            e->mid_cur = db_m;
+            cb2_rbj_peaking(&e->eq[1], 750.0f, 0.9f, db_m, 48000.0f);
+        }
+        if (cb2_fabsf(db_t - e->treb_cur) > 0.05f) {
+            e->treb_cur = db_t;
+            cb2_rbj_highshelf(&e->eq[2], 3000.0f, 0.70710678f, db_t, 48000.0f);
+        }
+    } else {
+        if (tone_fab > 15u) tone_fab = 15u;
+        if (e->tone_fab_ant != tone_fab) {
+            e->tone_fab_ant = tone_fab;
+            const float *tab = tabela_tone_fab ? tabela_tone_fab : (const float *)0x00C488C0u;
+            float *tone_dst = AMP_TONE(e);
+            const float *src = tab + (15 - (int)tone_fab) * 14;
+            for (int k = 0; k < 14; k++) tone_dst[k] = src[k];
+        }
+    }
+
+    cb2_xip_call_ram3((void (*)(void *, int, const void *))ORIG_AMP_RAM, buf, n, a);
+
+    if (master_100 > 100u) master_100 = 100u;
+    float mdb = (master_100 <= 50u) ? ((float)master_100 - 50.0f) * 0.48f : ((float)master_100 - 50.0f) * 0.24f;
+    float m_alvo = cb2_db_lin(mdb);
+    float m0 = e->master_cur;
+    float m1 = m0 + 0.25f * (m_alvo - m0);
+    if (cb2_fabsf(m_alvo - m1) < 1e-4f) m1 = m_alvo;
+    float dm = (n > 0) ? (m1 - m0) / (float)n : 0.0f;
+    float mg = m0;
+
+    for (int i = 0; i < n; i++) {
+        float y = buf[i];
+        if (eq3_on) {
+            y = cb2_biquad_step(&e->eq[0], y);
+            y = cb2_biquad_step(&e->eq[1], y);
+            y = cb2_biquad_step(&e->eq[2], y);
+        }
+        mg += dm;
+        y *= mg;
+        float ay = cb2_fabsf(y);
+        if (ay > 0.90f) {
+            float ex = ay - 0.90f;
+            float s = 0.90f + 0.0999f * (ex / (0.10f + ex));
+            y = (y < 0.0f) ? -s : s;
+        }
+        buf[i] = y;
+    }
+    e->master_cur = m1;
+    return;
+#else
     float *hpf_st = AMP_HPF(e);
     for (int i = 0; i < n; i++) buf[i] = passa_alta_20hz(hpf_st, buf[i]);
     if (!ativo || !a) return;
@@ -268,4 +374,5 @@ void cb2_amp_processar(
     AMP_PRE(e) = pre_cur;
     AMP_ANT(e) = ant;
     e->master_cur = m1;
+#endif
 }

@@ -53,6 +53,10 @@ typedef void (*fn_commit_t)(volatile cb2_sync_ram_t *sync, uint32_t addr, uint32
 
 #define FLASH_LER_ROM   ((fn_flash_ler_t)0x00804031u)
 #define SYNC_RAM        ((volatile cb2_sync_ram_t *)CB2_SYNC_RAM_ADDR)
+#define XIP_LOCK_RAM    ((volatile cb2_xip_lock_t *)CB2_XIP_STATE_ADDR)
+
+typedef void (*fn_xip_lock_t)(uint32_t core);
+typedef void (*fn_xip_call3_t)(uint32_t core, void (*fn)(void *, int, const void *), void *a0, int a1, const void *a2);
 #endif
 
 static cb2_flash_rec_t *cb2_flash_buf_ptr(void)
@@ -95,15 +99,62 @@ static void instalar_trampolim_ram(void)
 {
 #ifndef HOST_TEST
     volatile cb2_sync_ram_t *sync = SYNC_RAM;
-    if (sync->magic == CB2_MAGIC) return;
-    sync->flash_pause_req = 0u;
-    sync->flash_pause_ack = 0u;
-    sync->res = 0u;
-    uint8_t *dst = (uint8_t *)CB2_TRAMP_ADDR;
-    for (unsigned i = 0; i < (unsigned)sizeof(RAM_TRAMP_BIN); i++) dst[i] = RAM_TRAMP_BIN[i];
-    __asm volatile("dsb\n\tisb" ::: "memory");
-    sync->magic = CB2_MAGIC;
+    volatile cb2_xip_lock_t *xip = XIP_LOCK_RAM;
+    if (sync->magic != CB2_MAGIC) {
+        sync->flash_pause_req = 0u;
+        sync->flash_pause_ack = 0u;
+        sync->res = 0u;
+        uint8_t *dst = (uint8_t *)CB2_TRAMP_ADDR;
+        for (unsigned i = 0; i < (unsigned)sizeof(RAM_TRAMP_BIN); i++) dst[i] = RAM_TRAMP_BIN[i];
+        __asm volatile("dsb\n\tisb" ::: "memory");
+        sync->magic = CB2_MAGIC;
+    }
+    if (xip->magic != CB2_MAGIC) {
+        xip->flag[0] = 0u;
+        xip->flag[1] = 0u;
+        xip->turn = 0u;
+        uint8_t *xdst = (uint8_t *)CB2_XIP_CODE_ADDR;
+        for (unsigned i = 0; i < (unsigned)sizeof(RAM_XIP_BIN); i++) xdst[i] = RAM_XIP_BIN[i];
+        __asm volatile("dsb\n\tisb" ::: "memory");
+        xip->magic = CB2_MAGIC;
+    }
 #endif
+}
+
+void cb2_xip_acquire(uint32_t core)
+{
+#ifndef HOST_TEST
+    if (XIP_LOCK_RAM->magic == CB2_MAGIC) {
+        ((fn_xip_lock_t)(CB2_XIP_CODE_ADDR + RAM_XIP_LOCK_OFF + 1u))(core);
+    }
+#else
+    (void)core;
+#endif
+}
+
+void cb2_xip_release(uint32_t core)
+{
+#ifndef HOST_TEST
+    if (XIP_LOCK_RAM->magic == CB2_MAGIC) {
+        ((fn_xip_lock_t)(CB2_XIP_CODE_ADDR + RAM_XIP_UNLOCK_OFF + 1u))(core);
+    }
+#else
+    (void)core;
+#endif
+}
+
+void cb2_xip_call_ram3(void (*fn)(void *, int, const void *), void *a0, int a1, const void *a2)
+{
+#ifndef HOST_TEST
+    if (XIP_LOCK_RAM->magic == CB2_MAGIC) {
+        uint32_t sp;
+        __asm volatile("mov %0, sp" : "=r"(sp));
+        uint32_t core = (sp >= 0x00830000u) ? 1u : 0u;
+        ((fn_xip_call3_t)(CB2_XIP_CODE_ADDR + RAM_XIP_CALL3_OFF + 1u))(core, fn, a0, a1, a2);
+        return;
+    }
+#endif
+    fn(a0, a1, a2);
 }
 
 void cb2_checar_pausa_core1(void)

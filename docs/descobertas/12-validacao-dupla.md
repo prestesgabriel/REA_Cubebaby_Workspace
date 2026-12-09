@@ -1,6 +1,6 @@
 # 12. Rodadas de validação dupla
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: nenhuma.
 
 - **28/11 08:00** · `VERIFICADO 2x` · 2º dump do firmware (07:48) idêntico ao 1º (SHA256 e2a30308…, 0 bytes diferentes)
   - *Fonte:* `backup\flash-dump-20261128-074837`

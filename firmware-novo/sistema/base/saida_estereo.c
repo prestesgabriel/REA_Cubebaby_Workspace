@@ -1,5 +1,6 @@
 #include "saida_estereo.h"
 #include "cb2_proto.h"
+#include "presets_ext.h"
 #include "diag_200.h"
 
 typedef uint32_t (*fn_orig_9ce0_t)(int, int32_t *, int, uint32_t);
@@ -70,6 +71,8 @@ static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p
         ORIG_SEM_GIVE(*(uint32_t *)(karaoke_ctx + 0x634));
     }
 
+    cb2_xip_acquire(0u);
+
     int slot = ((uint32_t)buf == 0x00834420u) ? 0 : 1;
     int32_t (*r_buf)[128] = (int32_t (*)[128])CB2_DSP_RBUF_ADDR;
     int32_t *R = r_buf[slot];
@@ -116,6 +119,7 @@ static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p
             ORIG_CONV_LR(pc_buf, stereo, 128);
             ORIG_USB_SEND(usb_obj, (int32_t *)pc_buf, 128, 5);
         }
+        cb2_xip_release(0u);
         dac_write(dac, stereo, 128);
         *(volatile uint16_t *)(karaoke_ctx + 0x60A) = 0u;
         ORIG_SEM_GIVE(*(uint32_t *)(karaoke_ctx + 0x62C));
@@ -124,6 +128,7 @@ static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p
         if (cnt < 0) cnt = 0;
         *(volatile uint8_t *)0x0083465Du = (uint8_t)cnt;
         ORIG_SCALE(karaoke_ctx, stereo, 2, 128);
+        cb2_xip_release(0u);
         dac_write(dac, stereo, 128);
     }
 

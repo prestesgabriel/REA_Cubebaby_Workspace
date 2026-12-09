@@ -46,7 +46,17 @@ static inline void    wr16(uint8_t *pool, uint32_t off, int16_t v) { __builtin_m
 static inline float   rdf(const uint8_t *pool, uint32_t off) { float v; __builtin_memcpy(&v, pool + off, 4); return v; }
 static inline void    wrf(uint8_t *pool, uint32_t off, float v) { __builtin_memcpy(pool + off, &v, 4); }
 
-static void montar_pool(cb2_rev_est_t *e, uint8_t tipo)
+static void zerar_pool_rev(uint8_t *pool)
+{
+#ifdef HOST_TEST
+    for (unsigned i = 0; i < CB2_REV_POOL; i++) pool[i] = 0u;
+#else
+    uint32_t *p = (uint32_t *)(uintptr_t)pool;
+    for (unsigned i = 0; i < CB2_REV_POOL / 4u; i++) p[i] = 0u;
+#endif
+}
+
+static void montar_pool(cb2_rev_est_t *e, uint8_t tipo, int zerar_pool)
 {
     const rev_perfil_t *pf = &REV_PERFIS[tipo];
     uint8_t *pool = REV_POOL(e);
@@ -69,7 +79,7 @@ static void montar_pool(cb2_rev_est_t *e, uint8_t tipo)
     REV_PRE_INI(e) = 2u * acc;
     REV_PRE_POS(e) = 0;
 
-    for (unsigned i = 0; i < CB2_REV_POOL; i++) pool[i] = 0u;
+    if (zerar_pool) zerar_pool_rev(pool);
     cb2_biquad_zera(&e->tone_l);
     cb2_biquad_zera(&e->tone_r);
 }
@@ -104,13 +114,14 @@ static int abafar_1x(int32_t *ab_est, int y, int d, int k)
 
 void cb2_reverb_iniciar(cb2_rev_est_t *e)
 {
+    zerar_pool_rev(REV_POOL(e));
     for (int i = 0; i < 3; i++) e->dec_est[i] = 0.0f;
     e->ant_l = 0.0f; e->ant_r = 0.0f;
     e->fase_mod = 0.0f;
     e->tone_cur = -1.0f;
     cb2_biquad_identidade(&e->tone_l); cb2_biquad_identidade(&e->tone_r);
-    e->tipo_atual = 0xFFu;
-    e->est_atual = 0xFFu;
+    e->tipo_atual = 0xFEu; /* sentinela: pool ja zerado no boot */
+    e->est_atual = 0xFEu;
     e->init = 1u;
 }
 
@@ -139,7 +150,7 @@ void cb2_reverb_processar(
     stereo_on = stereo_on ? 1u : 0u;
 
     if (e->tipo_atual != tipo || e->est_atual != stereo_on) {
-        montar_pool(e, tipo);
+        montar_pool(e, tipo, e->tipo_atual != 0xFEu);
         e->ant_l = 0.0f; e->ant_r = 0.0f;
         e->tipo_atual = tipo;
         e->est_atual = stereo_on;

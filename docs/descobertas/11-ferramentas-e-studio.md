@@ -1,6 +1,6 @@
 # 11. Ferramentas, editor e Cube Baby Studio
 
-> Registro de descobertas (parte do [FINDINGS](../../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [studio-e-ferramentas.md](../../../studio/docs/studio-e-ferramentas.md), [plano-firmware-novo.md](../../../firmware-novo/docs/plano-firmware-novo.md).
+> Registro de descobertas (parte do [FINDINGS](../FINDINGS.md), que tem as regras e o índice). Estado atual do assunto: [studio-e-ferramentas.md](../../studio/docs/studio-e-ferramentas.md), [plano-firmware-novo.md](../../firmware-novo/docs/plano-firmware-novo.md).
 
 - **27/11** · `VERIFICADO` · Ghidra 12.2 headless roda só com `JAVA_TOOL_OPTIONS=-Dapplication.settingsdir=C:\ghset`; o erro "data file must be inside the data dir" não era do Java (JDK 25 e 21 falhavam igual)
   - *Fonte:* execuções de teste

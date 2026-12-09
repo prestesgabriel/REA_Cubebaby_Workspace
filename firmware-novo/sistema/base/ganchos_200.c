@@ -57,7 +57,7 @@ static inline uint32_t tempo_us(void)
         v = SYSTICK_VAL;
         t2 = TICK_1KHZ;
     } while (t1 != t2);
-    uint32_t sub = (v <= 191999u) ? ((191999u - v) / 192u) : 0u;
+    uint32_t sub = (v <= 999u) ? (999u - v) : 0u;
     return t1 * 1000u + sub;
 }
 
@@ -90,12 +90,16 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     if (est->magic != CB2_MAGIC || !est->init) {
         cb2_cadeia_iniciar(est);
     }
+    if (cb2_ctrl_ptr()->magic != CB2_MAGIC) {
+        cb2_ctrl_iniciar();
+    }
     if (MODO_DSP != 2u || n != 128u || buf_u32 == 0u) {
         if (MODO_DSP == 3u || MODO_DSP == 4u) est->was_tuner = 1u;
         return NO17_ORIG(a, buf_u32, c, n);
     }
 
     uint32_t t0 = tempo_us();
+    cb2_xip_acquire(0u);
 #if CB2_DIAG
     {
         volatile cb2_diag_t *d = cb2_diag();
@@ -106,8 +110,16 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         }
         d->t17_ant = t0;
     }
+    uint32_t ts0 = tempo_us();
 #endif
     cb2_sync_controls();
+#if CB2_DIAG
+    {
+        uint32_t ts1 = tempo_us();
+        volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_par(&d->n17_sync_ult, &d->n17_sync_max, ts1 - ts0);
+    }
+#endif
     const cb2_preset_t *p = cb2_preset_ativo();
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
     uint8_t corte = ctrl->corte;
@@ -134,6 +146,9 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     float *fL = (float *)ibuf;
     float *fR = (float *)rbuf;
     float pk_in = 0.0f;
+#if CB2_DIAG
+    uint32_t tc0 = tempo_us();
+#endif
     for (int i = 0; i < 128; i++) {
         float x = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
         float ax = cb2_fabsf(x);
@@ -141,12 +156,18 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         wr_f32(ibuf, i, x);
         wr_f32(rbuf, i, x);
     }
+#if CB2_DIAG
+    uint32_t tc1 = tempo_us();
+#endif
 
     int is_stereo = 0;
     cb2_cadeia_rodar_fatia(est, p, AMP_BLOCO_RAM, TONE_TAB_FLASH, IR_BLOCO_RAM,
                            0, (int)corte, fL, fR, &is_stereo, 128);
     est->is_stereo_slot[slot] = (uint8_t)is_stereo;
 
+#if CB2_DIAG
+    uint32_t tc2 = tempo_us();
+#endif
     for (int i = 0; i < 128; i++) {
         float xl = cb2_clampf(rd_f32(ibuf, i), -1.0f, 0.99999994f);
         wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
@@ -155,6 +176,13 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
             wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
         }
     }
+#if CB2_DIAG
+    {
+        uint32_t tc3 = tempo_us();
+        volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_par(&d->n17_conv_ult, &d->n17_conv_max, (tc1 - tc0) + (tc3 - tc2));
+    }
+#endif
 
     ctrl->cpu_n0_us = (uint16_t)(tempo_us() - t0);
 #if CB2_DIAG
@@ -169,6 +197,7 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         mt->corte = corte;
         mt->cpu_n0_us = ctrl->cpu_n0_us;
     }
+    cb2_xip_release(0u);
     return n;
 }
 
@@ -180,7 +209,7 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #endif
 
     cb2_dsp_est_t *est = dsp_est();
-    if (est->magic != CB2_MAGIC || !est->init) {
+    if (est->magic != CB2_MAGIC || !est->init || cb2_ctrl_ptr()->magic != CB2_MAGIC) {
         return NO13_ORIG(a, buf_u32, c, n);
     }
     if (MODO_DSP != 2u || n != 128u || buf_u32 == 0u) {
@@ -188,6 +217,7 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     }
 
     uint32_t t0 = tempo_us();
+    cb2_xip_acquire(1u);
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
     const cb2_preset_t *p = cb2_preset_ativo();
     uint8_t corte = ctrl->corte;
@@ -201,15 +231,27 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     int is_stereo = (int)est->is_stereo_slot[slot];
     float *fL = (float *)ibuf;
     float *fR = (float *)rbuf;
+#if CB2_DIAG
+    uint32_t tc0 = tempo_us();
+#endif
     for (int i = 0; i < 128; i++) {
         float xl = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
         float xr = is_stereo ? ((float)rd_s32(rbuf, i) * 4.6566129e-10f) : xl;
         wr_f32(ibuf, i, xl);
         wr_f32(rbuf, i, xr);
     }
+#if CB2_DIAG
+    uint32_t tc1 = tempo_us();
+    uint32_t tf0 = tc1;
+#endif
 
     cb2_cadeia_rodar_fatia(est, p, AMP_BLOCO_RAM, TONE_TAB_FLASH, IR_BLOCO_RAM,
                            (int)corte, 5, fL, fR, &is_stereo, 128);
+#if CB2_DIAG
+    uint32_t tf1 = tempo_us();
+    cb2_diag_par(&cb2_diag()->n13_fatia_ult, &cb2_diag()->n13_fatia_max, tf1 - tf0);
+    uint32_t tc2 = tf1;
+#endif
 
     float vol_alvo = ((float)p->preset_vol / 127.0f) * 1.4f * MASTER_FISICO;
     if (est->fade_blocos > 0u) {
@@ -237,6 +279,13 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
         wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
     }
+#if CB2_DIAG
+    {
+        uint32_t tc3 = tempo_us();
+        volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_par(&d->n13_conv_ult, &d->n13_conv_max, (tc1 - tc0) + (tc3 - tc2));
+    }
+#endif
 
     ctrl->cpu_n1_us = (uint16_t)(tempo_us() - t0);
 #if CB2_DIAG
@@ -251,5 +300,6 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         mt->out_r_peak = meter_atualizar(mt->out_r_peak, pk_r);
         mt->cpu_n1_us = ctrl->cpu_n1_us;
     }
+    cb2_xip_release(1u);
     return n;
 }
