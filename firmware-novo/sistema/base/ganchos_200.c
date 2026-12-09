@@ -103,6 +103,7 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         return NO17_ORIG(a, buf_u32, c, n);
     }
 
+    CB2_TR_CICLOS_INI();   /* só na versão de diagnóstico com CB2_DIAG_TRECHOS */
     uint32_t t0 = tempo_us();
     cb2_xip_acquire(0u);
 #if CB2_DIAG
@@ -231,6 +232,7 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     cb2_diag_n1_relogio();
     uint32_t m13 = cb2_diag_marca();
 #endif
+    CB2_TR_CICLOS_INI();   /* só na versão de diagnóstico com CB2_DIAG_TRECHOS */
     uint32_t t0 = tempo_us();
     cb2_xip_acquire(1u);
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
