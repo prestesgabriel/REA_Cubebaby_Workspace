@@ -50,7 +50,7 @@ void cb2_cadeia_rodar_fatia(
         uint8_t blk = ord[pos];
         int on = (p->ativos & (1u << blk)) ? 1 : 0;
 #if CB2_DIAG
-        uint32_t tb0 = cb2_diag_us();
+        uint32_t tb0 = cb2_diag_marca();
 #endif
 
         switch (blk) {
@@ -94,7 +94,7 @@ void cb2_cadeia_rodar_fatia(
             break;
         }
 #if CB2_DIAG
-        cb2_diag_bloco(blk, cb2_diag_us() - tb0);
+        cb2_diag_bloco(blk, cb2_diag_desde(tb0));
 #endif
     }
 }

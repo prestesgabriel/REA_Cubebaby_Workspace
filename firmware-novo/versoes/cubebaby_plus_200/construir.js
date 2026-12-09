@@ -33,7 +33,9 @@ function tool(nome, args) {
   return execFileSync(exe, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-function compilarTrampolim(tmp) {
+// opc (09/12, versões de diagnóstico): { definesXip: ['CB2_XIP_WFE=1'], opcoesXip: ['-Oz'], cabecalho: <caminho do .h> }.
+// Sem opc = build normal (bytes iguais aos de antes).
+function compilarTrampolim(tmp, opc = {}) {
   const obj = path.join(tmp, 'tramp.o');
   const ld = path.join(tmp, 'tramp.ld');
   const elf = path.join(tmp, 'tramp.elf');
@@ -76,7 +78,7 @@ function compilarTrampolim(tmp) {
   const xElf = path.join(tmp, 'xip.elf');
   const xBin = path.join(tmp, 'xip.bin');
 
-  tool('gcc', [...OPCOES_BASE, '-c', XIP_SRC, '-o', xObj]);
+  tool('gcc', [...OPCOES_BASE, ...(opc.opcoesXip || []), ...(opc.definesXip || []).map((d) => '-D' + d), '-c', XIP_SRC, '-o', xObj]);
   fs.writeFileSync(xLd, [
     'SECTIONS {',
     '  . = 0x0080BF50;',
@@ -140,7 +142,7 @@ function compilarTrampolim(tmp) {
     '#endif',
     '',
   ].join('\n');
-  fs.writeFileSync(TRAMP_HDR, hdr, 'utf8');
+  fs.writeFileSync(opc.cabecalho || TRAMP_HDR, hdr, 'utf8');
   return {
     tam: bytes.length, parkOff: syms.cb2_core1_park, commitOff: syms.cb2_flash_commit_ram,
     xipTam: xBytes.length, lockOff: xSyms.cb2_xip_lock, unlockOff: xSyms.cb2_xip_unlock, call3Off: xSyms.cb2_xip_call3,
@@ -230,4 +232,4 @@ function main() {
 if (require.main === module) {
   main();
 }
-module.exports = { main };
+module.exports = { main, compilarTrampolim };

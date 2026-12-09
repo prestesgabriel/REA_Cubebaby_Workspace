@@ -57,7 +57,12 @@ static inline uint32_t tempo_us(void)
         v = SYSTICK_VAL;
         t2 = TICK_1KHZ;
     } while (t1 != t2);
+#if CB2_DIAG
+    /* no N1 o diagnóstico pode ligar o SysTick dele com LOAD 0xFFFFFF (cb2_diag_n1_relogio): aí só vale o xTickCount */
+    uint32_t sub = (v <= 999u && *(volatile uint32_t *)0xE000E014u == 999u) ? (999u - v) : 0u;
+#else
     uint32_t sub = (v <= 999u) ? (999u - v) : 0u;
+#endif
     return t1 * 1000u + sub;
 }
 
@@ -103,6 +108,12 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #if CB2_DIAG
     {
         volatile cb2_diag_t *d = cb2_diag();
+#if CB2_XIP_WFE
+        /* lido aqui, no N0 (registradores privados): 1 = WFE com SEV, 3 = WFE sem SEV, 2 = não seguro (laço) */
+        d->espera_modo = cb2_xip_wfe_ok() ? (CB2_XIP_SEV ? 1u : 3u) : 2u;
+#else
+        d->espera_modo = 0u;
+#endif
         if (d->t17_ant != 0u) {
             uint32_t iv = t0 - d->t17_ant;
             d->int17_ult = iv;
@@ -216,6 +227,10 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         return NO13_ORIG(a, buf_u32, c, n);
     }
 
+#if CB2_DIAG
+    cb2_diag_n1_relogio();
+    uint32_t m13 = cb2_diag_marca();
+#endif
     uint32_t t0 = tempo_us();
     cb2_xip_acquire(1u);
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
@@ -291,6 +306,7 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #if CB2_DIAG
     {
         volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_par(&d->n13_ult_n1, &d->n13_max_n1, cb2_diag_desde(m13));
         cb2_diag_chamada(&d->n13_cham, &d->n13_ult, &d->n13_max, tempo_us() - t0, 2u);
     }
 #endif

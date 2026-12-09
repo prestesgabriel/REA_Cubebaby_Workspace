@@ -34,4 +34,22 @@ void cb2_xip_acquire(uint32_t core);
 void cb2_xip_release(uint32_t core);
 void cb2_xip_call_ram3(void (*fn)(void *, int, const void *), void *a0, int a1, const void *a2);
 
+/* 09/12, só na versão de diagnóstico diag200_espera (CB2_XIP_WFE=1): o Núcleo 0 pode esperar o mutex dormindo (WFE)
+ * só fora de interrupção (IPSR = 0), com as interrupções não mascaradas (PRIMASK = 0, BASEPRI = 0: o SysTick de
+ * 1 ms o acorda) e com SCR.SLEEPDEEP desligado (sono leve). Registradores privados do núcleo que chama. */
+#ifndef CB2_XIP_WFE
+#define CB2_XIP_WFE 0
+#endif
+#if CB2_XIP_WFE && !defined(HOST_TEST)
+static inline uint32_t cb2_xip_wfe_ok(void)
+{
+    uint32_t ip, pm, bp;
+    __asm volatile("mrs %0, ipsr" : "=r"(ip));
+    __asm volatile("mrs %0, primask" : "=r"(pm));
+    __asm volatile("mrs %0, basepri" : "=r"(bp));
+    return ((ip & 0x1FFu) == 0u && (pm & 1u) == 0u && bp == 0u &&
+            ((*(volatile uint32_t *)0xE000ED10u) & 4u) == 0u) ? 1u : 0u;
+}
+#endif
+
 #endif

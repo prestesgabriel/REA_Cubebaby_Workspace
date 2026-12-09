@@ -124,6 +124,9 @@ static void instalar_trampolim_ram(void)
 void cb2_xip_acquire(uint32_t core)
 {
 #ifndef HOST_TEST
+#if CB2_XIP_WFE
+    if (core == 0u && cb2_xip_wfe_ok()) core = 2u; /* bit 1: o N0 espera com WFE (ram_xip_lock.c) */
+#endif
     if (XIP_LOCK_RAM->magic == CB2_MAGIC) {
         ((fn_xip_lock_t)(CB2_XIP_CODE_ADDR + RAM_XIP_LOCK_OFF + 1u))(core);
     }
@@ -150,6 +153,9 @@ void cb2_xip_call_ram3(void (*fn)(void *, int, const void *), void *a0, int a1, 
         uint32_t sp;
         __asm volatile("mov %0, sp" : "=r"(sp));
         uint32_t core = (sp >= 0x00830000u) ? 1u : 0u;
+#if CB2_XIP_WFE
+        if (core == 0u && cb2_xip_wfe_ok()) core = 2u; /* bit 1: o N0 espera com WFE (ram_xip_lock.c) */
+#endif
         ((fn_xip_call3_t)(CB2_XIP_CODE_ADDR + RAM_XIP_CALL3_OFF + 1u))(core, fn, a0, a1, a2);
         return;
     }
