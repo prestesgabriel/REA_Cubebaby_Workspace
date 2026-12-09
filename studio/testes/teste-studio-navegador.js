@@ -45,6 +45,13 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   r.writeHead(200, { 'Content-Type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
 
 const setor = (a) => flash.slice(a, a + 0x1000), igual = (x, y) => x.length === y.length && x.every((v, i) => v === y[i]);
+// 09/12: em vez de esperas fixas (waitForTimeout: a documentação do Playwright diz que deixam o teste instável), espera a
+// condição no pedal falso (lado Node) até `ms`; se não chegar, segue e o conf() seguinte falha com a mensagem certa.
+const esperarNo = async (cond, ms = 10000) => { const fim = Date.now() + ms; while (!cond() && Date.now() < fim) await new Promise((r) => setTimeout(r, 20)); };
+const live1315 = () => [13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0);
+// janela de observação: espera fixa DE PROPÓSITO, só para provar que algo NÃO acontece (ex.: nenhum quadro enviado)
+const observar = (pagina, ms) => pagina.waitForTimeout(ms);
+const statusEh = (txt) => (document.querySelector('#status') || {}).textContent === txt;
 function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(96000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
   for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(20000 * Math.exp(-i / 40) * Math.cos(i * 0.3)), 44 + i * 2); fs.writeFileSync(arquivo, b); return arquivo; }
 
@@ -74,7 +81,7 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     const w = wav(path.join(TMP, 'teste-ir.wav'));
     await pg.locator('#editor input[type=file]').setInputFiles(w); await dlg.waitFor({ state: 'visible' });
     conf(/Gravar IR no slot/.test(await pg.locator('#dlgTitle').textContent()), '(2) importar IR abre a confirmação antes de gravar');
-    await pg.click('#dlgNo'); await pg.waitForTimeout(500);
+    await pg.click('#dlgNo'); await dlg.waitFor({ state: 'hidden' }); await pg.locator('#toast', { hasText: 'Cancelado' }).waitFor({ state: 'visible' }); await esperarLivre();
     conf(igual(setor(aIr), irOriginal) && !ops.length, '(2) cancelar a importação: nada apagado nem gravado');
     const dl1 = pg.waitForEvent('download');
     await pg.locator('#editor input[type=file]').setInputFiles(w); await dlg.waitFor({ state: 'visible' }); await pg.click('#dlgYes');
@@ -94,7 +101,7 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
 
     // ---- (1) gravar arquivo de setor (IR): grava de volta o IR importado e depois a cópia antes_ ----
     const ch1 = pg.waitForEvent('filechooser'); await pg.getByRole('button', { name: 'Gravar arquivo de setor…' }).click(); (await ch1).setFiles(path.join(TMP, 'teste-ir.wav'));
-    await pg.waitForTimeout(400); conf(!(await dlg.isVisible()), '(1) arquivo que não é setor de IR é recusado sem abrir a gravação');
+    await pg.locator('#toast', { hasText: 'não é um setor de IR' }).waitFor({ state: 'visible' }); conf(!(await dlg.isVisible()), '(1) arquivo que não é setor de IR é recusado sem abrir a gravação');
     const outro = Uint8Array.from(irOriginal); outro[100] ^= 0x01; const outroArq = path.join(TMP, 'setor-ir-teste.bin'); fs.writeFileSync(outroArq, outro);
     const ch2 = pg.waitForEvent('filechooser'); await pg.getByRole('button', { name: 'Gravar arquivo de setor…' }).click(); (await ch2).setFiles(outroArq);
     await dlg.waitFor({ state: 'visible' }); await digitarEConfirmar(); await esperarLivre();
@@ -118,9 +125,9 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     const masterDial = pg.locator('#editor .dial[aria-label="Master"]');
     conf(await bassDial.isVisible() && await midDial.isVisible() && await masterDial.isVisible() && !(await pg.locator('#editor .dial[aria-label="Range"]').count()),
       '(4) slot 1 mostra painel Twin Reverb (Bass/Mid/Master) sem Range de fábrica');
-    await bassDial.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(150);
+    await bassDial.focus(); await pg.keyboard.press('ArrowUp'); await esperarNo(() => P.decodeTwinBytes(live1315()).bass4 === 9);
     await pg.click('#editor [data-k="twin-banda"]'); await pg.locator('#editor [data-k="twin-banda"] + .pop button', { hasText: 'Presence' }).click();
-    await pg.waitForTimeout(200);
+    await esperarNo(() => P.decodeTwinBytes(live1315()).banda === 3 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8);
     const live13_15 = [13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0);
     const decRam = P.decodeTwinBytes(live13_15);
     conf(decRam.ativo && decRam.bass4 === 9 && decRam.banda === 3 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8,
@@ -150,13 +157,13 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
       !(await pg.getByRole('button', { name: 'Voltar ao amp anterior' }).count());
     conf(await gainEq.isVisible() && await bassEq.isVisible() && await midEq.isVisible() && await trebleEq.isVisible() && await presEq.isVisible() && await mstEq.isVisible() && semFab,
       '(5) TYPE 2 mostra apenas os 6 controles (Gain, Bass, Mid, Treble, Presence, Master) sem Range/Nível/Mix/Comp/Curva');
-    await midEq.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(150);
+    await midEq.focus(); await pg.keyboard.press('ArrowUp'); await esperarNo(() => P.decodeEq4Bytes(live1315()).mid4 === 9);
     await pg.click('#editor [data-k="eq4-banda"]'); await pg.locator('#editor [data-k="eq4-banda"] + .pop button', { hasText: 'Mid', hasNotText: 'Middle' }).click();
-    await pg.waitForTimeout(200);
+    await esperarNo(() => P.decodeEq4Bytes(live1315()).banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 9);
     const eqRam = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
     conf(eqRam.ativo && eqRam.mid4 === 9 && eqRam.bass4 === 9 && eqRam.banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 9,
       '(5) LIVE TYPE 2 grava EQ4 bytes 13-15 na RAM (Mid=9 sobre o ajuste comum, Tone=Mid) e sincroniza LIVE[2]');
-    await mstEq.focus(); await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(200);
+    await mstEq.focus(); await pg.keyboard.press('ArrowUp'); await esperarNo(() => P.decodeEq4Bytes(live1315()).master4 === 9);
     const eqMst = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
     conf(eqMst.ativo && eqMst.master4 === 9 && eqMst.mid4 === 9 && eqMst.banda === 1,
       '(5) LIVE TYPE 2 grava o Master (+1,1 dB) nos bytes 13-15 sem mexer no EQ nem na banda do Tone');
@@ -176,14 +183,14 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     await pg.locator('#masterKnob:not(.mestre)').waitFor({ timeout: 5000 });
     await pg.locator('#masterKnob .dial').focus();
     await pg.keyboard.press('ArrowDown');
-    await pg.waitForTimeout(200);
+    await esperarNo(() => ram.get(ramAddr(0x80bf44)) === 126);
     conf(ram.get(ramAddr(0x80bf44)) === 126 && !(await pg.locator('#btnSave').textContent()).includes('●'),
       '(6) com MV01 em LIVE, #masterKnob grava 1 B em 0x80BF44 (=126) sem sujar btnSave');
     ram.set(ramAddr(P.ESTADO.modo), 1);
     await pg.locator('#modeSel [data-k="mpreset"][aria-checked="true"]').waitFor({ timeout: 5000 });
     await pg.locator('#masterKnob .dial').focus();
     await pg.keyboard.press('ArrowDown');
-    await pg.waitForTimeout(200);
+    await esperarNo(() => ram.get(ramAddr(0x80bf44)) === 125);
     conf(ram.get(ramAddr(0x80bf44)) === 125 && !(await pg.locator('#btnSave').textContent()).includes('●'),
       '(6) com MV01 em PRESET, #masterKnob continua editavel via mem 4 (=125)');
 
@@ -223,23 +230,24 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
           desplugar: () => { acc.inputs.delete('in'); acc.outputs.delete('out'); avisar(entrada, 'disconnected'); avisar(saida, 'disconnected'); } };
         navigator.requestMIDIAccess = async () => acc;
       });
-      await pg2.goto(`http://127.0.0.1:${porta}/studio.html`); await pg2.waitForTimeout(1500);
+      await pg2.goto(`http://127.0.0.1:${porta}/studio.html`); await pg2.waitForFunction(statusEh, 'Sem pedal', { timeout: 10000 }); await observar(pg2, 1500);
       conf(quadros === 0 && (await pg2.locator('#status').textContent()) === 'Sem pedal' && !(await pg2.locator('#btnConnect').isVisible()),
         '(8) sem pedal ao abrir: "Sem pedal", nenhum quadro enviado, sem botão');
       await pg2.evaluate(() => window.__fake.plugar());
       await pg2.waitForFunction(() => window.__studio.conectado() && !window.__studio.ocupado, null, { timeout: 60000 });
       conf(await pg2.evaluate(() => window.__studio.state.origem === 'pedal'), '(8) plugar com a página aberta: conecta sozinho e lê amps/IRs');
-      await pg2.evaluate(() => window.__fake.desplugar()); await pg2.waitForTimeout(300);
-      const q0 = quadros; await pg2.waitForTimeout(1500);
+      await pg2.evaluate(() => window.__fake.desplugar()); await pg2.waitForFunction((t) => !window.__studio.conectado() && (document.querySelector('#status') || {}).textContent === t, 'Sem pedal', { timeout: 10000 });
+      const q0 = quadros; await observar(pg2, 1500);
       conf(!(await pg2.evaluate(() => window.__studio.conectado())) && (await pg2.locator('#status').textContent()) === 'Sem pedal' && quadros === q0,
         '(8) desplugar: "Sem pedal" e a leitura periódica para');
       await pg2.evaluate(() => window.__fake.plugar());
       await pg2.waitForFunction(() => window.__studio.conectado(), null, { timeout: 30000 });
       conf(true, '(8) plugar de novo: reconecta sozinho');
       await pg2.waitForFunction(() => !window.__studio.ocupado, null, { timeout: 120000 });
-      await pg2.evaluate(() => window.__fake.desplugar()); await pg2.waitForTimeout(300);
-      mudo = true; const q1 = quadros;
-      await pg2.evaluate(() => window.__fake.plugar()); await pg2.waitForTimeout(6000);
+      await pg2.evaluate(() => window.__fake.desplugar()); await pg2.waitForFunction(() => !window.__studio.conectado(), null, { timeout: 10000 });
+      mudo = true; const q1 = quadros, tPlug = Date.now();
+      await pg2.evaluate(() => window.__fake.plugar()); await pg2.waitForFunction(statusEh, 'Pedal não conectou', { timeout: 30000 });
+      await observar(pg2, Math.max(0, 6000 - (Date.now() - tPlug))); /* completa 6 s desde o plugar: nenhuma 2ª tentativa */
       conf(quadros - q1 === 1 && (await pg2.locator('#status').textContent()) === 'Pedal não conectou' && await pg2.locator('#btnConnect').isVisible(),
         `(8) pedal que não responde: 1 só tentativa (${quadros - q1} quadros em 6 s), "Pedal não conectou" e "Tentar de novo" visível`);
       mudo = false; await pg2.click('#btnConnect');

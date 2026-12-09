@@ -22,6 +22,10 @@ async function post(nome, corpo, { token, origem = base, tipo = 'application/jso
   ok((await post('patches', {}, { token: tk, tipo: 'text/plain' })).cod === 403, 'Content-Type text/plain: 403');
   ok((await fetch(base + '/api/firmware/patches')).status === 405, 'GET numa ação: 405');
   ok((await post('apagar-tudo', {}, { token: tk })).cod === 404, 'ação desconhecida: 404');
+  // endereço com % malformado (09/12): antes o decodeURIComponent derrubava o servidor inteiro
+  ok((await fetch(base + '/%E0')).status === 400, 'endereço /%E0: 400');
+  ok((await fetch(base + '/api/firmware/abc%')).status === 400, 'endereço /api/firmware/abc%: 400');
+  ok((await fetch(base + '/api/firmware/token')).ok, 'servidor continua no ar depois dos endereços malformados');
   // lista e plano
   const l = await post('patches', {}, { token: tk }); const p = (l.j.patches || []).find((x) => x.nome === PATCH_NOME);
   ok(l.cod === 200 && p && p.sha8 === SHA8 && /0xC50000/.test(p.relatorio), `lista: ${PATCH_NOME} (${SHA8}) com relatório`);

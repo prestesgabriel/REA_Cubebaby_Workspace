@@ -123,7 +123,10 @@ function api(req, res, nome) {
 }
 
 http.createServer((req, res) => {
-  const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  // endereço com % malformado (ex.: /%E0) fazia o decodeURIComponent lançar URIError e derrubava o servidor (09/12)
+  let url;
+  try { url = decodeURIComponent((req.url || '/').split('?')[0]); }
+  catch (e) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('endereco invalido'); }
   if (url.startsWith('/api/firmware/')) return api(req, res, url.slice('/api/firmware/'.length));
   if (url === '/firmware.up') {
     if (!fs.existsSync(upPath)) { res.writeHead(404); return res.end('firmware .up nao encontrado'); }
