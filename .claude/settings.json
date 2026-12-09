@@ -7,8 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/prest/tools/node/node.exe",
-            "args": ["${CLAUDE_PROJECT_DIR}/ferramentas/testes/checar-docs.js", "--hook"]
+            "command": "N=$(command -v node || echo \"C:/Users/prest/tools/node/node.exe\"); \"$N\" \"$CLAUDE_PROJECT_DIR/ferramentas/testes/checar-docs.js\" --hook"
           }
         ]
       }

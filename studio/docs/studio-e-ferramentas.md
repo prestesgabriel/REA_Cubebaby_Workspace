@@ -1,6 +1,6 @@
-# Cube Baby Studio, UpTool, cube-write-sector e Fase 4
+# Cube Baby Studio, UpTool, cube-write-sector (hoje em `ferramentas/legado/`) e Fase 4
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original (removido de `backup/` no commit `51b0fae`; ler com `git show 51b0fae^:backup/docs/pre-reorganizacao-20261129/CLAUDE.md`)). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
 
 ## Cube Baby Studio e ferramentas
 

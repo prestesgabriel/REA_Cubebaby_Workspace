@@ -34,11 +34,11 @@ A afirmação, o rótulo e a fonte são os da data indicada; o "Estado" é atual
 | [04-sysex.md](descobertas/04-sysex.md) | tratador SysEx, limites de leitura/escrita, dumps por SysEx, opcode 0x24 (proibido) | `referencia/docs/pedal-usb-sysex-presets.md` |
 | [05-presets.md](descobertas/05-presets.md) | layout, setor 0x72000, preset → DSP, RAM de estado LIVE/PRESET | `referencia/docs/pedal-usb-sysex-presets.md` |
 | [06-amps.md](descobertas/06-amps.md) | blocos dos 9 amps, `amp_processar`, curva, filtros, gravação de amp | `referencia/docs/dsp-amps-ir-efeitos.md` |
-| [07-audio-dsp-ir-e-efeitos.md](descobertas/07-audio-dsp-ir-e-efeitos.md) | estado do DSP, IR, cadeia de áudio, nós 0x17/0x13, reverb, motor Twin, motor v2 e perfis de amp | `referencia/docs/dsp-amps-ir-efeitos.md`, `firmware-novo/docs/motor-amp.md`, `firmware-novo/docs/perfis-de-amp.md` |
+| [07-audio-dsp-ir-e-efeitos.md](descobertas/07-audio-dsp-ir-e-efeitos.md) | estado do DSP, IR, cadeia de áudio, nós 0x17/0x13, reverb, motor Twin, motor v2 e perfis de amp | `referencia/docs/dsp-amps-ir-efeitos.md`, `firmware-novo/docs/cubebaby-plus-200.md` (motor Twin, motor v2 e perfis: linhagem encerrada em 07/12; documentos removidos no commit `1fb03c2`) |
 | [08-cpu-e-ram.md](descobertas/08-cpu-e-ram.md) | clock, carga de CPU medida, RAM livre, área do código novo, watchdog | `referencia/docs/cpu-e-ram.md` |
 | [09-boot-e-recuperacao.md](descobertas/09-boot-e-recuperacao.md) | cadeia de boot, modo C (ROM), gravações pelo modo C | `firmware-novo/docs/recuperacao-modo-c.md`, `referencia/docs/memoria-up-boot-e-variantes.md` |
 | [10-cubesuite-e-fontes.md](descobertas/10-cubesuite-e-fontes.md) | CubeSuite, pacotes de firmware, servidor da fabricante | `referencia/docs/software-da-fabricante.md` |
-| [11-ferramentas-e-studio.md](descobertas/11-ferramentas-e-studio.md) | Ghidra/JDK/REA, scripts, editor e Cube Baby Studio, compilador ARM, `patch.js`, testes automatizados | `studio/docs/studio-e-ferramentas.md`, `firmware-novo/docs/plano-firmware-novo.md`, `firmware-novo/docs/volume-master.md` |
+| [11-ferramentas-e-studio.md](descobertas/11-ferramentas-e-studio.md) | Ghidra/JDK/REA, scripts, editor e Cube Baby Studio, compilador ARM, `patch.js`, testes automatizados | `studio/docs/studio-e-ferramentas.md`, `firmware-novo/docs/plano-firmware-novo.md`, `firmware-novo/docs/cubebaby-plus-200.md` (Master/`MV01`; o antigo `volume-master.md` foi removido no commit `1fb03c2`) |
 | [12-validacao-dupla.md](descobertas/12-validacao-dupla.md) | rodadas de validação dupla dos dumps | — |
 | [13-conclusoes-superadas.md](descobertas/13-conclusoes-superadas.md) | conclusões que deixaram de valer (**não usar**) e o que as substituiu | — |
 | [14-documentacao.md](descobertas/14-documentacao.md) | reorganizações da documentação e decisões de Gabriel sobre o plano | `AGENTS.md` |
@@ -48,4 +48,4 @@ A afirmação, o rótulo e a fonte são os da data indicada; o "Estado" é atual
 
 ## Histórico deste registro
 - Versão cronológica antiga: `docs/historico/HISTORICO-FINDINGS.md`.
-- Arquivo único por assunto (antes da divisão de 2026-11-29): `backup\docs\FINDINGS-antes-divisao-20261129.md`; em tabelas (antes da formatação em lista): `backup\docs\FINDINGS-antes-formatacao-20261129.md`.
+- Arquivo único por assunto (antes da divisão de 2026-11-29) e versão em tabelas: estavam em `backup\docs\`, removidos de `backup/` no commit `51b0fae` (02/12); ler com `git show 51b0fae^:backup/docs/FINDINGS-antes-divisao-20261129.md` (ou `...-antes-formatacao-...`).

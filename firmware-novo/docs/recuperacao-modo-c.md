@@ -1,6 +1,6 @@
 # Recuperação do firmware de fábrica (modo C, ROM)
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `CLAUDE.md` na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `CLAUDE.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original (removido de `backup/` no commit `51b0fae`; ler com `git show 51b0fae^:backup/docs/pre-reorganizacao-20261129/CLAUDE.md`)). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `AGENTS.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
 
 ## Recuperação do firmware de fábrica (modo C = modo de gravação da ROM)
 **Situação:** gravação pela ROM provada em um setor de dados e um de código, com o mesmo conteúdo, e em 30/11 a restauração da área de código no pedal (patch do contador desfeito). **Não provados no pedal, prova dispensada por Gabriel em 01/12:** regravação completa, setor 0 e recuperação a partir de um firmware realmente estragado.

@@ -1,14 +1,14 @@
 # REA Cube Baby Workspace
 
 Repositório de trabalho do projeto de engenharia reversa e firmware novo do pedal Cuvave/M-VAVE Cube Baby (versão normal, firmware `cubebaby_A_20220706.up`).
-Contém o projeto inteiro: backups, dumps do pedal, firmwares e programas da fabricante e decompilados (pode ser tornado público por Gabriel quando o código estiver estável).
+Contém o projeto inteiro: backups, dumps do pedal, firmwares e programas da fabricante (a decompilação fica no repositório `REA_Cubebaby_Original`). Visibilidade: decisão de Gabriel (`AGENTS.md`, regra 7).
 
 Documentação: [AGENTS.md](AGENTS.md) (manual central para qualquer ferramenta de IA: regras, decisões, estado atual e índice), `docs/` dentro de cada área (`referencia/docs/`, `firmware-novo/docs/`, `studio/docs/`) e o registro datado das descobertas em [docs/FINDINGS.md](docs/FINDINGS.md). Versões antigas, com conclusões depois corrigidas: [docs/historico/](docs/historico/).
 Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação atual
 
-Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Especificação técnica do firmware 2.0 (pronto offline): [Cube Baby Plus 2.0](firmware-novo/docs/cubebaby-plus-200.md).
+Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Especificação técnica do firmware 2.0 (pronto offline; no pedal ainda em diagnóstico de CPU): [Cube Baby Plus 2.0](firmware-novo/docs/cubebaby-plus-200.md).
 
 ## Cube Baby Studio
 
