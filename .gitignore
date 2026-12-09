@@ -1,6 +1,6 @@
-# Repositório PRIVADO de trabalho (REA_Cubebaby_Workspace): entra o projeto inteiro,
-# inclusive backups, dumps, .up/.bin da fabricante e decompilados (decisão de Gabriel, 01/12/2026).
-# NUNCA tornar este repositório público. O firmware para publicar vai num repositório separado e limpo.
+# Repositório de trabalho (REA_Cubebaby_Workspace): entra o projeto inteiro, inclusive backups, dumps e
+# .up/.bin da fabricante (decisão de Gabriel, 01/12/2026). Visibilidade: só Gabriel decide (AGENTS.md, regra 7);
+# em 09/12/2026 o GitHub o mostrava PÚBLICO. A decompilação fica no REA_Cubebaby_Original.
 # Fica de fora só lixo do sistema e de ferramentas:
 desktop.ini
 Thumbs.db

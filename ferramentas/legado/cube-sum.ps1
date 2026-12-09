@@ -77,13 +77,15 @@ public static class MidiList {
   public static string[] Outs() { var l = new List<string>(); for (uint i = 0; i < midiOutGetNumDevs(); i++) { OUTCAPS c; midiOutGetDevCaps((UIntPtr)i, out c, (uint)Marshal.SizeOf(typeof(OUTCAPS))); l.Add(c.name); } return l.ToArray(); }
 }
 "@
-# Soma de 16 bits (0x24) de regioes. SEM -Send: so mostra os bytes do quadro (nao abre a porta MIDI, nao envia nada). COM -Send: envia SOMENTE 0x24.
+# Soma de 16 bits (0x24) de regioes. SEM -Send: so mostra os bytes do quadro (nao abre a porta MIDI, nao envia nada). -Send: DESATIVADO (09/12/2026).
 foreach ($r in ($Ranges -join ',' -split ',' | Where-Object { $_ })) {
   $addr = [Convert]::ToUInt32(($r -split ':')[0], 16); $len = [uint32](($r -split ':')[1])
   $fr = [CubeRO]::Frame24(0, $addr, $len)
   "pedido 0x24 mem 00 @0x{0:x8} tam {1}: {2}" -f $addr, $len, (($fr | % { $_.ToString('x2') }) -join ' ')
 }
-if ($Send) {
+# 09/12/2026: envio desativado de vez (0x24 e PROIBIDO pelo AGENTS.md). O script so mostra os quadros.
+if ($Send) { throw '0x24 e PROIBIDO (AGENTS.md): -Send foi desativado neste script legado. Nada foi enviado.' }
+if ($false) {
   $ins = [MidiList]::Ins(); $outs = [MidiList]::Outs()
   $in = [Array]::FindIndex($ins, [Predicate[string]]{ param($n) $n -match $Match }); $po = [Array]::FindIndex($outs, [Predicate[string]]{ param($n) $n -match $Match })
   if ($in -lt 0 -or $po -lt 0) { throw "Pedal nao encontrado. Nada enviado." }

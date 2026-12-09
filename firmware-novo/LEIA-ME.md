@@ -18,9 +18,12 @@ firmware-novo/
     reverb/      reverb_orig.{h,c}: Room, Hall, Plate, Spring, Cloud + modulação na cauda
     saida/       saida_cb2.{h,c}: volume do preset e ganho MV01 sem clique
   sistema/base/  cb2_proto.h, cadeia.{h,c} (minimax N0/N1), presets_ext.{h,c} (0x5F000),
-                 ram_trampoline.c (0x80BC80), saida_estereo.{h,c} (DAC 0x46480), ganchos_200.c
+                 ram_trampoline.c (0x80BC80), saida_estereo.{h,c} (DAC 0x46480), ganchos_200.c,
+                 ram_xip_lock.c (mutex XIP 0x80BF50) e diag_200.h (diagnóstico de CPU, desligado na produção)
   versoes/       cubebaby_plus_200/ (projeto.json, construir.js, ram_trampoline_bin.h gerado)
-  saidas/        cubebaby_plus_200/ (firmware.up, 7 setores .bin e relatorio.txt)
+                 e diag200-construir.js (diag200_fusivel / --espera = diag200_espera)
+  saidas/        cubebaby_plus_200/ e diag200_fusivel/ (firmware.up, 7 setores .bin, gravacao/ e relatorio.txt)
+  legado/        linhagem 101..105 encerrada em 07/12 (só registro; ver legado/LEIA-ME.md)
   testes/        teste-arquitetura.js, teste-patch.js, teste-gravar-patch.js,
                  teste-restaurar.js e teste-cubebaby_plus_200.js
   docs/          cubebaby-plus-200.md, plano-firmware-novo.md, recuperacao-modo-c.md

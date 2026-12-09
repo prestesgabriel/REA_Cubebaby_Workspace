@@ -1,8 +1,8 @@
 # Plano do firmware novo: lacunas, etapas, testes e recursos
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (reorganização do projeto; original em `backup\docs\pre-reorganizacao-20261129\CLAUDE.md`). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `AGENTS.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
+> Parte do `CLAUDE.md` movida em 2026-11-29 (reorganização do projeto; original (removido de `backup/` no commit `51b0fae`; ler com `git show 51b0fae^:backup/docs/pre-reorganizacao-20261129/CLAUDE.md`)). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `AGENTS.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
 
-## Ajustes no firmware atual (congelados em 2026-11-29)
+## Ajustes no firmware atual (congelados em 2026-11-29; Fase 6 cancelada: "falta testar" abaixo é só registro, não pendência)
 
 | Item | Como | Situação |
 |---|---|---|
@@ -53,7 +53,7 @@ Comando único: `node ferramentas\testes\rodar-todos.js` (`--rapido` pula a muta
 
 > **Decisão de 07/12:** a arquitetura experimental `101..105` / Twin / motor v2 foi encerrada e substituída pela geração **Cube Baby Plus 2.0**, construída **100% sobre os blocos DSP originais**. Especificação detalhada em [cubebaby-plus-200.md](cubebaby-plus-200.md).
 
-| # | Recurso | Situação em 07/12 | Resumo |
+| # | Recurso | Situação em 07/12 (offline; no pedal, em diagnóstico de CPU desde 08/12: `17-plus-200-cpu-xip.md`) | Resumo |
 |---|---|---|---|
 | 1 | **Amp (9 originais) + EQ 3 bandas / Tone / Master** | **Pronto offline** | Gain (`0..100`), modo EQ 3 bandas (±12 dB) ou Tone fábrica (`0xC488C0`, 16 pos.), Master (`-24..+12 dB`) e mapa knob `TONE` (`dsp/amp/amp_orig.c`) |
 | 2 | **Volume geral (`MV01`)** | **Pronto offline** | `0x80BF40` (`versao = 0x00020000`) + gancho de saída `0x46480` com rampa sem clique (`dsp/saida/saida_cb2.c`) |

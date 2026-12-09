@@ -11,7 +11,7 @@ $BASE = [uint32]0x834660
 function Off([uint32]$a) { return [uint32](([int64]$a - [int64]$BASE + 4294967296) % 4294967296) }
 function Hex($d) { return (($d | ForEach-Object { ([byte]$_).ToString('X2') }) -join ' ') }
 function Txt([uint32]$v) { if ($v -eq 0) { return '0' }; $b = [BitConverter]::GetBytes($v); if (($b | Where-Object { $_ -lt 32 -or $_ -gt 126 }).Count) { return ('0x{0:X8}' -f $v) }; return ([Text.Encoding]::ASCII.GetString($b)) }
-$src = Get-Content (Join-Path $PSScriptRoot 'cube-read.ps1') -Raw -Encoding UTF8
+$src = Get-Content (Join-Path $PSScriptRoot '..\cube-read.ps1') -Raw -Encoding UTF8
 $cs = [regex]::Match($src, '(?s)Add-Type -TypeDefinition @"\r?\n(.*?)\r?\n"@').Groups[1].Value
 Add-Type -TypeDefinition $cs
 $ins = [MidiList]::Ins(); $outs = [MidiList]::Outs()

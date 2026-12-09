@@ -9,6 +9,8 @@
 # Ações: mostrar (padrão; nada é enviado) | conferir | ler (só leitura) | ligar -Confirmar "LIGAR TWIN" | passo -Passo N | desligar | testar-travas
 param([ValidateSet('mostrar', 'conferir', 'ler', 'ligar', 'passo', 'desligar', 'testar-travas')][string]$Acao = 'mostrar', [ValidateSet(0, 6)][int]$Passo = 6, [string]$Confirmar = '', [string]$Match = 'USB-Midi')
 $ErrorActionPreference = 'Stop'
+# 09/12/2026: INUTILIZAVEL. O patch firmware-novo\prototipos\saidas\motor-leve e a pasta prototipos\leve foram removidos em 07/12; fica so como registro.
+throw 'LEGADO: cube-twin-ram.ps1 nao funciona mais (prototipos\motor-leve removido em 07/12/2026). Nada foi enviado.'
 $PONT = [uint32]0x825ED8; $ORIG = [uint32]0x00809E81; $EMB_PONT = [uint32]0x0080BC81
 $BYTE = [uint32]0x825ED9; $B_ORIG = [byte]0x9E; $B_EMB = [byte]0xBC
 $TRAMP = [uint32]0x80BC80; $COD = [uint32]0x8359C0; $AREA = [uint32]0x8358A4; $AREA_FIM = [uint32]0x836000
