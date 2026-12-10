@@ -19,6 +19,13 @@ void cb2_cadeia_iniciar(cb2_dsp_est_t *est)
     est->init = 1u;
 }
 
+/* Bit "estéreo" de DLY/REV: do preset; na versão de diagnóstico com CB2_DIAG_MONO = 1, sempre mono. */
+#if CB2_DIAG && CB2_DIAG_MONO
+#define CB2_DIAG_ESTEREO(flags) ((void)(flags), 0u)
+#else
+#define CB2_DIAG_ESTEREO(flags) (((flags) & 1u) ? 1u : 0u)
+#endif
+
 static inline void colapsar_mono(float *bufL, float *bufR, int *is_stereo, int n)
 {
     if (*is_stereo) {
@@ -49,7 +56,13 @@ void cb2_cadeia_rodar_fatia(
     for (int pos = ini; pos < fim; pos++) {
         uint8_t blk = ord[pos];
         int on = (p->ativos & (1u << blk)) ? 1 : 0;
-#if CB2_DIAG
+#if CB2_DIAG && CB2_DIAG_ATIVOS
+        /* Teste B (variações): só DLY, só REV ou só DLY + REV; os outros blocos desligados */
+        on = (CB2_DIAG_ATIVOS == 1) ? (blk == CB2_BLK_DLY)
+           : (CB2_DIAG_ATIVOS == 2) ? (blk == CB2_BLK_REV)
+           : (blk == CB2_BLK_DLY || blk == CB2_BLK_REV);
+#endif
+#if CB2_DIAG && !CB2_DIAG_TRECHOS
         uint32_t tb0 = cb2_diag_marca();
 #endif
 
@@ -79,21 +92,21 @@ void cb2_cadeia_rodar_fatia(
         case CB2_BLK_DLY:
             cb2_delay_processar(
                 &est->dly, bufL, bufR, is_stereo, n, on,
-                p->dly_tipo, (p->dly_flags & 1u) ? 1u : 0u, dly_tam,
+                p->dly_tipo, CB2_DIAG_ESTEREO(p->dly_flags), dly_tam,
                 p->dly_fb, p->dly_mix, p->dly_mod_rate, p->dly_mod_depth);
             break;
 
         case CB2_BLK_REV:
             cb2_reverb_processar(
                 &est->rev, bufL, bufR, is_stereo, n, on,
-                p->rev_tipo, (p->rev_flags & 1u) ? 1u : 0u, p->rev_decay,
+                p->rev_tipo, CB2_DIAG_ESTEREO(p->rev_flags), p->rev_decay,
                 p->rev_mix, p->rev_tone, p->rev_mod);
             break;
 
         default:
             break;
         }
-#if CB2_DIAG
+#if CB2_DIAG && !CB2_DIAG_TRECHOS
         cb2_diag_bloco(blk, cb2_diag_desde(tb0));
 #endif
     }

@@ -82,3 +82,6 @@ Mantidas para registro; **não usar**. A coluna "Substituída por" diz o que val
 - **07/12** · `SUPERADO 07/12` · Linha experimental `cubebaby_plus_101..105`, motor Twin/motor v2 no slot 1, EQ 4 bandas nos bytes 13–15 originais e perfis sintéticos (`prototipos/`, `perfis-de-amp.md`, `eq-4-bandas.md`)
   - *Fonte:* decisão de Gabriel (07/12) de reconstruir o firmware exclusivamente sobre os blocos DSP originais do `.up` A
   - *Substituída por:* **Cube Baby Plus 2.0 (`cubebaby_plus_200`)** — 9 amps originais com Gain/EQ3/Tone/Master, cadeia livre 5 blocos minimax (`N0`/`N1`), DAC estéreo `0x46480`, 6 modulações + 3 delays + 5 reverbs mono/estéreo e log flash `0x5F000` (`firmware-novo/docs/cubebaby-plus-200.md`)
+- **10/12** · `SUPERADO 10/12` · Variação `--trechos` do Teste B medindo CICLOS pelo contador DWT `CYCCNT` de cada núcleo (entrada de 09/12 em `17-plus-200-cpu-xip.md`)
+  - *Fonte:* `docs/descobertas/08-cpu-e-ram.md` (28/11): `DWT_CTRL = 0x4F000000`, bit `NOCYCCNT` = 1
+  - *Substituída por:* tempo por trecho em microssegundos pelo SysTick de 1 MHz (`cb2_diag_marca()`/`cb2_diag_delta()` em `diag_200.h`)

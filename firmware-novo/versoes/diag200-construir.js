@@ -2,7 +2,13 @@
 //   diag200_fusivel = Plus 2.0 inteiro (mesmas fontes e ganchos da receita cubebaby_plus_200) compilado com
 //   CB2_DIAG = 1 (sistema/base/diag_200.h): contadores uint32_t em 0x835F90 (tempo de no17/no13/saída, de cada
 //   bloco e intervalo entre blocos) e fusível que volta ao som de fábrica se no17 ou no13 passar de 2.600 us.
-// Uso: node diag200-construir.js [--espera] [pasta de saída]   (padrão: firmware-novo/saidas/diag200_fusivel)
+//   Variações do Teste B (09/12, valem com ou sem --espera; cada combinação gera uma pasta com sufixo):
+//     --ativos=dly|rev|dlyrev  só DLY, só REV ou só DLY + REV ligados (AMP/IR/MOD desligados): isola o bloco lento
+//     --mono                   DLY e REV em mono (ignora o estéreo do preset): mostra se o estéreo pesa
+//     --trechos                tempo em µs por trecho dentro de DLY e REV (o chip não tem contador de ciclos) (exige --ativos; ver diag_200.h)
+//   Exemplo: node diag200-construir.js --espera --ativos=dlyrev --trechos   -> saidas/diag200_espera_dlyrev_trechos
+// Uso: node diag200-construir.js [--espera] [--ativos=dly|rev|dlyrev] [--mono] [--trechos] [pasta de saída]
+//   (padrão: firmware-novo/saidas/diag200_fusivel ou diag200_espera[_sufixo])
 //   --espera (09/12, "Teste B"): gera diag200_espera = a mesma versão + (1) Núcleo 0 espera o mutex XIP dormindo (WFE)
 //   em vez de girar no laço (ram_xip_lock.c com CB2_XIP_WFE=1) e (2) relógio exato do N1 (SysTick dele, sem interrupção).
 //   Pergunta que responde: DLY/REV (~45/87 ms) ficam lentos porque o N0 gira esperando o mutex enquanto o N1 roda da flash?
@@ -18,8 +24,18 @@ const RECEITA = path.join(__dirname, 'cubebaby_plus_200');
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex').toUpperCase();
 const hex = (v) => '0x' + (v >>> 0).toString(16).toUpperCase();
 
-function construir(saidaArg, espera = false) {
-  const nome = espera ? NOME_ESPERA : NOME;
+const ATIVOS = { dly: 1, rev: 2, dlyrev: 3 };
+
+function construir(saidaArg, espera = false, op = {}) {
+  const ativos = op.ativos ? ATIVOS[op.ativos] : 0;
+  if (op.ativos && !ativos) throw new Error('--ativos deve ser dly, rev ou dlyrev');
+  if (op.trechos && !ativos) throw new Error('--trechos exige --ativos=dly|rev|dlyrev');
+  const sufixo = (ativos ? '_' + op.ativos : '') + (op.mono ? '_mono' : '') + (op.trechos ? '_trechos' : '');
+  const nome = (espera ? NOME_ESPERA : NOME) + sufixo;
+  const defVar = [];
+  if (ativos) defVar.push('CB2_DIAG_ATIVOS=' + ativos);
+  if (op.mono) defVar.push('CB2_DIAG_MONO=1');
+  if (op.trechos) defVar.push('CB2_DIAG_TRECHOS=1');
   if (!externas.armBin()) throw new Error(externas.ARM_FALTA);
   if (!fs.existsSync(path.join(RECEITA, 'ram_trampoline_bin.h'))) throw new Error('falta ram_trampoline_bin.h: rode antes versoes/cubebaby_plus_200/construir.js');
   const base = JSON.parse(fs.readFileSync(path.join(RECEITA, 'projeto.json'), 'utf8'));
@@ -55,9 +71,10 @@ function construir(saidaArg, espera = false) {
     const abs = (f) => path.resolve(RECEITA, f);
     const proj = {
       ...base,
-      nome: espera ? 'DIAGNOSTICO de CPU do Plus 2.0 - Teste B: N0 espera com WFE + relogio exato do N1 (fusivel 2.600 us)'
-                   : 'DIAGNOSTICO de CPU do Plus 2.0 (contadores em 0x835F90 + fusivel 2.600 us)',
-      defines: espera ? ['CB2_DIAG=1', 'CB2_XIP_WFE=1', 'CB2_XIP_SEV=' + sev] : ['CB2_DIAG=1'],
+      nome: (espera ? 'DIAGNOSTICO de CPU do Plus 2.0 - Teste B: N0 espera com WFE + relogio exato do N1 (fusivel 2.600 us)'
+                   : 'DIAGNOSTICO de CPU do Plus 2.0 (contadores em 0x835F90 + fusivel 2.600 us)') +
+            (sufixo ? ' [variacao' + sufixo + ']' : ''),
+      defines: (espera ? ['CB2_DIAG=1', 'CB2_XIP_WFE=1', 'CB2_XIP_SEV=' + sev] : ['CB2_DIAG=1']).concat(defVar),
       incluir: espera ? [tmp, ...base.incluir.map(abs)] : base.incluir.map(abs),
       fontes: base.fontes.map((f) => path.relative(tmp, abs(f))),
     };
@@ -80,5 +97,8 @@ module.exports = { construir, NOME, NOME_ESPERA };
 if (require.main === module) {
   const args = process.argv.slice(2);
   const espera = args.includes('--espera');
-  try { construir(args.filter((a) => a !== '--espera')[0], espera); } catch (e) { console.error('ERRO: ' + e.message); process.exit(1); }
+  const ativosArg = args.find((a) => a.startsWith('--ativos='));
+  const op = { ativos: ativosArg ? ativosArg.slice(9) : '', mono: args.includes('--mono'), trechos: args.includes('--trechos') };
+  const pastas = args.filter((a) => !a.startsWith('--'));
+  try { construir(pastas[0], espera, op); } catch (e) { console.error('ERRO: ' + e.message); process.exit(1); }
 }
