@@ -403,7 +403,7 @@
     b[25] = clampInt(p.revKnobMap, 0, 3);
     b[26] = clampInt(p.presetVol, 0, 127);
     b[27] = clampInt(p.modLfoForma != null ? p.modLfoForma : (((p.modFlags >> 1) & 3) * 50), 0, 100);
-    const ms = clampInt(p.dlyTimeMs, 20, 682);
+    const ms = clampInt(p.dlyTimeMs, 20, 511); // 20..511 ms desde 10/12 (linha do Delay de 12.288 amostras)
     const bpm = clampInt(p.dlyBpm, 40, 240);
     b[28] = ms & 0xff; b[29] = (ms >> 8) & 0xff;
     b[30] = bpm & 0xff; b[31] = (bpm >> 8) & 0xff;
@@ -456,7 +456,7 @@
       revKnobMap: Math.min(3, b[25]),
       presetVol: Math.min(127, b[26]),
       modLfoForma: Math.min(100, b[27]),
-      dlyTimeMs: clampInt(b[28] | (b[29] << 8), 20, 682),
+      dlyTimeMs: clampInt(b[28] | (b[29] << 8), 20, 511),
       dlyBpm: clampInt(b[30] | (b[31] << 8), 40, 240),
       dlyTipo: Math.min(2, b[32]),
       dlyFlags: b[33] & 3,
@@ -476,15 +476,15 @@
   }
 
   function cb2DelayEffectiveMs(p) {
-    let brutoMs = clampInt(p.dlyTimeMs, 20, 682);
+    let brutoMs = clampInt(p.dlyTimeMs, 20, 511);
     if (p.dlyFlags & 2) {
       const bpm = clampInt(p.dlyBpm, 40, 240);
       const fig = CB2_DLY_FIGS[clampInt(p.dlyFigura, 0, 4)];
       brutoMs = Math.floor((fig.num + (bpm >> 1)) / bpm);
     }
     const pingPong = !!(p.dlyFlags & 1);
-    const tetoSamp = pingPong ? 8191 : 16383;
-    const tetoMs = pingPong ? 341 : 682;
+    const tetoSamp = pingPong ? 6143 : 12287; // igual a cb2_delay_amostras (cb2_proto.h, 10/12)
+    const tetoMs = pingPong ? 255 : 511;
     const sampBruto = brutoMs * 24;
     const amostras = Math.max(24, Math.min(tetoSamp, sampBruto));
     return {

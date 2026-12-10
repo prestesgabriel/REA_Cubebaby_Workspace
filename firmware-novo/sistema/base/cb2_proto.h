@@ -126,7 +126,7 @@ typedef struct {
     uint8_t  preset_vol;   /* 0..127 */
     uint8_t  mod_lfo_forma; /* 0..100: 0=Seno, 50=Triangulo, 100=Serra (morph continuo) */
     /* 28..39 */
-    uint16_t dly_time_ms;  /* 20..682 ms */
+    uint16_t dly_time_ms;  /* 20..511 ms (até 09/12: 682; linha encurtada em 10/12) */
     uint16_t dly_bpm;      /* 40..240 BPM */
     uint8_t  dly_tipo;     /* 0=Digital, 1=Analog, 2=Tape */
     uint8_t  dly_flags;    /* bit0=Estereo(Ping-Pong), bit1=Modo BPM ativo */
@@ -310,7 +310,8 @@ static inline void cb2_preset_padrao(cb2_preset_t *p, int slot)
     p->nome[7] = (char)('A' + s);
 }
 
-/* Converte o preset em amostras a 24 kHz respeitando modo livre/BPM+figura e teto (16383 Mono, 8191 Ping-Pong). */
+/* Converte o preset em amostras a 24 kHz respeitando modo livre/BPM+figura e teto (12287 Mono ~512 ms,
+ * 6143 Ping-Pong ~256 ms: a linha do Delay tem 12.288 amostras desde 10/12, ver delay_orig.h). */
 static inline uint16_t cb2_delay_amostras(const cb2_preset_t *p)
 {
     uint32_t ms = p->dly_time_ms;
@@ -322,7 +323,7 @@ static inline uint16_t cb2_delay_amostras(const cb2_preset_t *p)
         uint8_t fig = (p->dly_figura < CB2_FIG_N) ? p->dly_figura : 0u;
         ms = (uint32_t)((NUM[fig] + (bpm >> 1)) / bpm);
     }
-    uint32_t max_samp = (p->dly_flags & 1u) ? 8191u : 16383u;
+    uint32_t max_samp = (p->dly_flags & 1u) ? 6143u : 12287u;
     uint32_t samp = ms * 24u;
     if (samp < 24u) samp = 24u;
     if (samp > max_samp) samp = max_samp;

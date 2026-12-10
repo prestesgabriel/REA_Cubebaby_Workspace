@@ -12,6 +12,7 @@
     "../../dsp/delay/delay_orig.c",
     "../../dsp/reverb/reverb_orig.c",
     "../../dsp/saida/saida_cb2.c",
+    "../../sistema/base/ram_dsp_ponte.c",
     "../../sistema/base/cadeia.c",
     "../../sistema/base/presets_ext.c",
     "../../sistema/base/saida_estereo.c",

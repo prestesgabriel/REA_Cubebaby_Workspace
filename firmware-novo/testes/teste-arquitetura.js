@@ -1,5 +1,5 @@
 // Arquitetura modular do firmware-novo (Cube Baby Plus 2.0), offline e sem compilador ARM: confere as regras de dependência
-//   versoes/<v>/ = só receita (projeto.json, construir.js, ram_trampoline_bin.h gerado, obj/); fontes vêm de dsp/ e sistema/;
+//   versoes/<v>/ = só receita (projeto.json, construir.js, ram_trampoline_bin.h e ram_dsp_bin.h gerados, obj/); fontes vêm de dsp/ e sistema/;
 //   nada de produção (dsp/, sistema/) inclui ou compila arquivo de versoes/;
 //   todos os #include resolvem (gcc -E do host com o -I de cada versão).
 // Uso: node teste-arquitetura.js
@@ -32,8 +32,9 @@ const versoes = fs.readdirSync(VERSOES, { withFileTypes: true }).filter((e) => e
 conf(versoes.join(',') === 'cubebaby_plus_200', 'versões: ' + versoes.join(', '));
 const cVersoes = listar(VERSOES, (p) => /\.c$/.test(p));
 conf(cVersoes.length === 0, 'nenhum .c em versoes/ (fora obj/)' + (cVersoes.length ? ': ' + cVersoes.map(rel).join(', ') : ''));
-const hVersoes = listar(VERSOES, (p) => /\.h$/.test(p)).filter((p) => path.basename(p) !== 'ram_trampoline_bin.h');
-conf(hVersoes.length === 0, 'único .h em versoes/ = ram_trampoline_bin.h gerado' + (hVersoes.length ? ': ' + hVersoes.map(rel).join(', ') : ''));
+const GERADOS = ['ram_trampoline_bin.h', 'ram_dsp_bin.h']; // cabeçalhos que o construir.js gera (ram_dsp_bin.h desde 10/12, fora do git)
+const hVersoes = listar(VERSOES, (p) => /\.h$/.test(p)).filter((p) => !GERADOS.includes(path.basename(p)));
+conf(hVersoes.length === 0, 'únicos .h em versoes/ = ram_trampoline_bin.h e ram_dsp_bin.h gerados' + (hVersoes.length ? ': ' + hVersoes.map(rel).join(', ') : ''));
 
 const gccOk = spawnSync('gcc', ['--version'], { encoding: 'utf8' }).status === 0;
 const preproc = (fonte, extra) => spawnSync('gcc', ['-E', '-P', '-DRAM_INICIO=0x8358A4u', '-DRAM_TAMANHO=1884u', ...extra, fonte, '-o', process.platform === 'win32' ? 'NUL' : '/dev/null'], { encoding: 'utf8' });
@@ -45,24 +46,33 @@ for (const v of versoes) {
   conf(JSON.stringify(proj.incluir) === '["."]' && fs.existsSync(path.join(dv, 'ram_trampoline_bin.h')), v + ': "incluir": ["."] e ram_trampoline_bin.h gerado');
   conf(fs.existsSync(path.join(dv, 'construir.js')), v + ': construir.js presente');
   if (gccOk) {
-    const ruins = fontes.map((f) => [f, preproc(f, ['-I' + dv])]).filter(([, r]) => r.status !== 0);
+    /* ram_dsp_bin.h só existe depois do construir.js (fora do git): sem ele, um substituto vazio numa pasta temporária */
+    const extra = ['-I' + dv];
+    let stub = null;
+    if (!fs.existsSync(path.join(dv, 'ram_dsp_bin.h'))) {
+      stub = fs.mkdtempSync(path.join(require('os').tmpdir(), 'arq_'));
+      fs.writeFileSync(path.join(stub, 'ram_dsp_bin.h'), '#define RAM_DSP_ENTRADA_OFF 0u\nstatic const unsigned char RAM_DSP_BIN[4] = {0};\n');
+      extra.push('-I' + stub);
+    }
+    const ruins = fontes.map((f) => [f, preproc(f, extra)]).filter(([, r]) => r.status !== 0);
+    if (stub) fs.rmSync(stub, { recursive: true, force: true });
     conf(ruins.length === 0, v + ': todos os #include resolvem (gcc -E -I versoes/' + v + ')' + (ruins.length ? ': ' + ruins.map(([f, r]) => rel(f) + ' ' + (r.stderr || '').split('\n')[0]).join(' | ') : ''));
   }
 }
 
-// 3. includes de dsp/ e sistema/: nunca versoes/; ram_trampoline_bin.h só por "incluir"
+// 3. includes de dsp/ e sistema/: nunca versoes/; ram_trampoline_bin.h e ram_dsp_bin.h só por "incluir"
 const prod = [...listar(CAM.DSP, ehC), ...listar(CAM.SISTEMA, ehC)].filter((p) => !/[\\/]pc[\\/]/.test(p));
 const proibidos = [];
 for (const f of prod) {
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*#\s*include\s+"([^"]+)"/gm)) {
     const alvo = path.resolve(path.dirname(f), m[1]);
     if (dentro(alvo, VERSOES) || /versoes|prototipos/.test(m[1])) proibidos.push(rel(f) + ' -> ' + m[1]);
-    else if (m[1] !== 'ram_trampoline_bin.h' && !fs.existsSync(alvo)) proibidos.push(rel(f) + ' -> ' + m[1] + ' (não existe)');
+    else if (!GERADOS.includes(m[1]) && !fs.existsSync(alvo)) proibidos.push(rel(f) + ' -> ' + m[1] + ' (não existe)');
   }
 }
 conf(prod.length > 0 && proibidos.length === 0, prod.length + ' .c/.h de dsp/ e sistema/ sem include de versoes/' + (proibidos.length ? ': ' + proibidos.join(', ') : ''));
-conf(!fs.existsSync(path.join(CAM.DSP_AMP, 'ram_trampoline_bin.h')) && !fs.existsSync(path.join(CAM.SISTEMA_BASE, 'ram_trampoline_bin.h')),
-  'nenhum ram_trampoline_bin.h em dsp/ ou sistema/ (cada versão gera o seu)');
+conf(GERADOS.every((h) => !fs.existsSync(path.join(CAM.DSP_AMP, h)) && !fs.existsSync(path.join(CAM.SISTEMA_BASE, h))),
+  'nenhum ram_trampoline_bin.h / ram_dsp_bin.h em dsp/ ou sistema/ (cada versão gera o seu)');
 
 console.log(falhas ? falhas + ' falha(s)' : 'TODOS OK');
 process.exit(falhas ? 1 : 0);

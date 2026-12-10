@@ -1,6 +1,11 @@
 #include "reverb_orig.h"
 #include "../../sistema/base/diag_200.h"
 #include "../../sistema/base/cb2_proto.h"
+#include "../../sistema/base/ram_dsp.h"
+
+/* Desde 10/12 o corpo roda da RAM: entra no blob de ram_dsp.c (e no teste do PC); na flash ficam só as pontes de
+ * ram_dsp_ponte.c com os mesmos nomes. CB2_RAMDSP=0 volta ao corpo na flash. */
+#if CB2_DSP_CORPO
 
 #ifdef HOST_TEST
 #define REV_POOL(e)     ((e)->pool)
@@ -294,3 +299,5 @@ void cb2_reverb_processar(
     CB2_TR_GRAVAR(4, 5);
     REV_PRE_POS(e) = pre_pos;
 }
+
+#endif /* CB2_DSP_CORPO */

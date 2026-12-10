@@ -293,20 +293,24 @@ static void testar_modulacoes(void) {
 }
 
 static void testar_delays(void) {
-    /* Verifica BPM + figuras e limites 682/341 ms */
+    /* Verifica BPM + figuras e limites 511/255 ms (linha de 12.288 amostras desde 10/12) */
     cb2_preset_t px;
     cb2_preset_padrao(&px, 0);
     px.dly_flags = 2u; px.dly_bpm = 120u; px.dly_figura = CB2_FIG_1_4;
     check(cb2_delay_amostras(&px) == 500u * 24u, "120 BPM 1/4 deve dar 500 ms = 12000 amostras");
-    px.dly_flags = 3u; /* Ping-Pong ativa teto 8191 (~341 ms) */
-    check(cb2_delay_amostras(&px) == 8191u, "Ping-Pong 500 ms deve limitar em 8191 amostras");
+    px.dly_flags = 3u; /* Ping-Pong ativa teto 6143 (~256 ms) */
+    check(cb2_delay_amostras(&px) == 6143u, "Ping-Pong 500 ms deve limitar em 6143 amostras");
     px.dly_figura = CB2_FIG_1_8D;
     check(cb2_delay_amostras(&px) == 375u * 24u ? 0 : 1, "check 375 ms clamped in Ping-Pong");
-    check(cb2_delay_amostras(&px) == 8191u, "120 BPM colcheia pontuada = 375 ms, clamped a 8191 em Ping-Pong");
+    check(cb2_delay_amostras(&px) == 6143u, "120 BPM colcheia pontuada = 375 ms, clamped a 6143 em Ping-Pong");
+    px.dly_flags = 0u; px.dly_time_ms = 682u; /* preset antigo (até 09/12 o teto era 682 ms) */
+    check(cb2_delay_amostras(&px) == 12287u, "Mono 682 ms (preset antigo) deve limitar em 12287 amostras");
+    px.dly_time_ms = 511u;
+    check(cb2_delay_amostras(&px) == 511u * 24u, "Mono 511 ms deve dar 12264 amostras");
     px.dly_flags = 2u; px.dly_figura = CB2_FIG_1_16;
     check(cb2_delay_amostras(&px) == 125u * 24u, "120 BPM semicolcheia deve dar 125 ms");
 
-    /* Verifica Ping-Pong alternando L -> R -> L e teto Mono ~682 ms */
+    /* Verifica Ping-Pong alternando L -> R -> L e teto Mono ~511 ms */
     const int N = 48000;
     float *in = (float *)calloc((size_t)N, sizeof(float));
     float *outL = (float *)calloc((size_t)N, sizeof(float));
@@ -350,12 +354,25 @@ static void testar_delays(void) {
     check(eco_hf[0] > eco_hf[1] * 2.0f, "Analog delay deve filtrar agudos mais que Digital");
     check(eco_hf[0] > eco_hf[2] * 1.4f, "Tape delay deve filtrar agudos mais que Digital");
 
-    /* Verifica teto Mono 682 ms (16383 amostras) e modulacao Rate/Depth no Delay */
+    /* Verifica teto Mono 511 ms (12264 amostras), ecos atravessando a volta do anel de 12.288 e mod Rate/Depth */
     cb2_preset_padrao(&p, 0);
     p.ativos = (1u << CB2_BLK_DLY);
-    p.dly_tipo = CB2_DLY_TAPE; p.dly_flags = 0u; p.dly_time_ms = 682u; p.dly_fb = 85u; p.dly_mix = 50u;
+    p.dly_tipo = CB2_DLY_TAPE; p.dly_flags = 0u; p.dly_time_ms = 511u; p.dly_fb = 85u; p.dly_mix = 50u;
     cb2_cadeia_iniciar(&g_est);
     processar_blocos(&g_est, &p, in, outL, outR, N, 0, NULL);
+    check(rms_buf(outL + 24300, 600) > 0.01f, "Mono 511 ms: 1o eco deve sair em ~24.528 amostras (48 kHz)");
+    cb2_preset_padrao(&p, 0);
+    p.ativos = (1u << CB2_BLK_DLY);
+    p.dly_tipo = CB2_DLY_DIGITAL; p.dly_flags = 0u; p.dly_time_ms = 300u; p.dly_fb = 70u; p.dly_mix = 50u;
+    cb2_cadeia_iniciar(&g_est);
+    processar_blocos(&g_est, &p, in, outL, outR, N, 0, NULL);
+    {
+        /* ecos em 14.400, 28.800 e 43.200 (48 kHz); o anel volta a cada 24.576: o 2o e o 3o cruzam a volta */
+        float w1 = rms_buf(outL + 14300, 600), w2 = rms_buf(outL + 28700, 600), w3 = rms_buf(outL + 43100, 600);
+        float g1 = rms_buf(outL + 20000, 600), g2 = rms_buf(outL + 25000, 600), g3 = rms_buf(outL + 36000, 600);
+        check(w1 > 0.01f && w2 > w1 * 0.3f && w3 > w2 * 0.3f && w2 < w1 && w3 < w2, "ecos de 300 ms devem decair e atravessar a volta do anel");
+        check(g1 < w3 * 0.1f && g2 < w3 * 0.1f && g3 < w3 * 0.1f, "entre os ecos (inclusive na volta do anel) nao pode haver estalo nem eco fantasma");
+    }
 
     float *m0L = (float *)calloc((size_t)N, sizeof(float));
     cb2_preset_padrao(&p, 0);

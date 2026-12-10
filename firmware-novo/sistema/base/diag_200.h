@@ -245,7 +245,7 @@ static inline uint32_t cb2_diag_delta(uint32_t ini, uint32_t fim)
 }
 
 /* Grava n slots a partir de `base` nos 10 campos blk_ult/blk_max (+0x40..+0x67). */
-static inline void cb2_diag_trechos_gravar(unsigned base, const uint32_t *acc, unsigned n)
+static __attribute__((noinline, unused)) void cb2_diag_trechos_gravar(unsigned base, const uint32_t *acc, unsigned n)
 {
     volatile cb2_diag_t *d = cb2_diag();
     if (d->magic != CB2_DIAG_MAGIC) return;
@@ -260,7 +260,14 @@ static inline void cb2_diag_trechos_gravar(unsigned base, const uint32_t *acc, u
 #define CB2_TR_DECL(n)      uint32_t tr_acc[n]; uint32_t tr_t; \
                             for (unsigned tr_i = 0; tr_i < (n); tr_i++) tr_acc[tr_i] = 0u; \
                             tr_t = cb2_diag_marca()
-#define CB2_TR_MARCA(i)     do { uint32_t tr_n = cb2_diag_marca(); tr_acc[i] += cb2_diag_delta(tr_t, tr_n); tr_t = tr_n; } while (0)
+/* noinline (10/12): com o DLY/REV no blob da RAM (8.180 B, ram_dsp.h) a marca expandida em cada ponto não cabia */
+static __attribute__((noinline, unused)) void cb2_tr_marca(uint32_t *acc, uint32_t *t)
+{
+    uint32_t tr_n = cb2_diag_marca();
+    *acc += cb2_diag_delta(*t, tr_n);
+    *t = tr_n;
+}
+#define CB2_TR_MARCA(i)     cb2_tr_marca(&tr_acc[i], &tr_t)
 #define CB2_TR_GRAVAR(b, n) cb2_diag_trechos_gravar((b), tr_acc, (n))
 #else
 #define CB2_TR_DECL(n)

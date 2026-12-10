@@ -1,5 +1,6 @@
 // Constrói o firmware Cube Baby Plus 2.0:
 //  1) Compila ram_trampoline.c em 0x80BC80 e gera ram_trampoline_bin.h (<= 112 B);
+//  1b) Compila o blob do DLY/REV (ram_dsp.c + delay/reverb/math) em 0x81528C e gera ram_dsp_bin.h (<= 8.180 B, 10/12);
 //  2) Executa firmware-novo/patch.js gerando firmware-novo/saidas/cubebaby_plus_200/firmware.up;
 //  3) Valida limites de código (<= 61440 B), setor 0x5F000 zerado no .up, zero .data/.bss e -fstack-usage.
 'use strict';
@@ -16,6 +17,15 @@ const SAIDA = path.join(CAM.FIRMWARE_NOVO, 'saidas', 'cubebaby_plus_200');
 const TRAMP_SRC = path.join(CAM.SISTEMA_BASE, 'ram_trampoline.c');
 const XIP_SRC = path.join(CAM.SISTEMA_BASE, 'ram_xip_lock.c');
 const TRAMP_HDR = path.join(DIR, 'ram_trampoline_bin.h');
+const RAMDSP_HDR = path.join(DIR, 'ram_dsp_bin.h');
+const RAMDSP_FONTES = [
+  path.join(CAM.SISTEMA_BASE, 'ram_dsp.c'),
+  path.join(CAM.DSP, 'delay', 'delay_orig.c'),
+  path.join(CAM.DSP, 'reverb', 'reverb_orig.c'),
+  path.join(CAM.DSP, 'comum', 'math_cb2.c'),
+];
+const RAMDSP_BASE = 0x0081528C;
+const RAMDSP_MAX = 0x00817280 - RAMDSP_BASE; // 8.180 B: magic/flags em 0x817280..0x817289
 const PATCH_JS = path.join(CAM.FIRMWARE_NOVO, 'patch.js');
 
 const OPCOES_BASE = [
@@ -149,6 +159,80 @@ function compilarTrampolim(tmp, opc = {}) {
   };
 }
 
+// Blob do DLY/REV na RAM (10/12, sistema/base/ram_dsp.h): mesmas opções da flash + -DCB2_RAMDSP_BLOB, ligado em
+// 0x81528C com --gc-sections e --no-undefined (nada fora do blob: sem chamadas para a flash nem para libgcc).
+// opc: { defines: [...] (os do projeto, ex.: CB2_DIAG=1), opcoes: ['-Oz'] (extra), cabecalho: <caminho do .h> }.
+function compilarRamDsp(tmp, opc = {}) {
+  const dir = path.join(tmp, 'ramdsp');
+  fs.mkdirSync(dir, { recursive: true });
+  const objs = [];
+  const op = [...OPCOES_BASE, ...OPCOES_FPU, ...(opc.opcoes || []), '-ffunction-sections', '-fdata-sections', '-DCB2_RAMDSP_BLOB=1',
+    ...(opc.defines || []).map((d) => '-D' + d)];
+  RAMDSP_FONTES.forEach((src, i) => {
+    const o = path.join(dir, `${i}_${path.basename(src, '.c')}.o`);
+    tool('gcc', [...op, '-c', src, '-o', o]);
+    objs.push(o);
+  });
+  const ld = path.join(dir, 'ramdsp.ld');
+  const elf = path.join(dir, 'ramdsp.elf');
+  const bin = path.join(dir, 'ramdsp.bin');
+  fs.writeFileSync(ld, [
+    'ENTRY(cb2_ramdsp_entrada)',
+    'SECTIONS {',
+    `  . = 0x${RAMDSP_BASE.toString(16).toUpperCase()};`,
+    '  .text : { KEEP(*(.text.entrada)) *(.text*) *(.rodata*) }',
+    '  .data : { *(.data*) }',
+    '  .bss : { *(.bss*) *(COMMON) }',
+    '  /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment) }',
+    '}',
+  ].join('\n'));
+  tool('ld', ['-T', ld, '--gc-sections', '--no-undefined', '-o', elf, ...objs]);
+
+  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
+  for (const col of secs) {
+    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
+      throw new Error('blob DLY/REV usa ' + col[0] + ' (só pode ter código e constantes)');
+    }
+  }
+  tool('objcopy', ['-O', 'binary', '-j', '.text', elf, bin]);
+  const bytes = fs.readFileSync(bin);
+  if (bytes.length === 0 || bytes.length > RAMDSP_MAX) {
+    throw new Error(`blob DLY/REV excedeu ${RAMDSP_MAX} B (0x81528C..0x81727F): ${bytes.length} B`);
+  }
+  const syms = {};
+  for (const l of tool('nm', [elf]).split(/\r?\n/)) {
+    const m = l.match(/^([0-9a-fA-F]{8}) [Tt] (\S+)$/);
+    if (m) syms[m[2]] = (parseInt(m[1], 16) - RAMDSP_BASE) & ~1;
+  }
+  if (!('cb2_ramdsp_entrada' in syms) || syms.cb2_ramdsp_entrada !== 0) {
+    throw new Error('cb2_ramdsp_entrada tem de ficar no início do blob (offset 0)');
+  }
+  const linhas = [];
+  for (let i = 0; i < bytes.length; i += 12) {
+    linhas.push('    ' + [...bytes.subarray(i, i + 12)].map((b) => '0x' + b.toString(16).padStart(2, '0')).join(', '));
+  }
+  const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+  const hdr = [
+    '/* Gerado por construir.js: blob do DLY/REV para a RAM em 0x81528C (sistema/base/ram_dsp.h). Não editar. */',
+    `/* ${bytes.length} B; SHA256 ${sha}; defines: ${(opc.defines || []).join(' ') || '(nenhum)'}; opções extra: ${(opc.opcoes || []).join(' ') || '(nenhuma)'} */`,
+    '#ifndef RAM_DSP_BIN_H',
+    '#define RAM_DSP_BIN_H',
+    '',
+    '#include <stdint.h>',
+    '',
+    `#define RAM_DSP_ENTRADA_OFF 0x${syms.cb2_ramdsp_entrada.toString(16)}u`,
+    '',
+    `static const uint8_t RAM_DSP_BIN[${bytes.length}] = {`,
+    linhas.join(',\n'),
+    '};',
+    '',
+    '#endif',
+    '',
+  ].join('\n');
+  fs.writeFileSync(opc.cabecalho || RAMDSP_HDR, hdr, 'utf8');
+  return { tam: bytes.length, sha };
+}
+
 function conferirStack(tmp, proj) {
   const suDir = path.join(tmp, 'su');
   fs.mkdirSync(suDir, { recursive: true });
@@ -192,6 +276,7 @@ function main() {
   try {
     const tramp = compilarTrampolim(tmp);
     const proj = JSON.parse(fs.readFileSync(PROJETO, 'utf8'));
+    const ramdsp = compilarRamDsp(tmp, { defines: proj.defines || [] });
 
     fs.rmSync(SAIDA, { recursive: true, force: true });
     execFileSync(process.execPath, [PATCH_JS, PROJETO, SAIDA], { stdio: 'inherit' });
@@ -220,6 +305,7 @@ function main() {
     console.log('\n=== CUBE BABY PLUS 2.0 - BUILD OK ===');
     console.log(`Trampolim RAM (0x80BC80): ${tramp.tam} B (park +0x${tramp.parkOff.toString(16)}, commit +0x${tramp.commitOff.toString(16)})`);
     console.log(`XIP Lock RAM (0x80BF50):  ${tramp.xipTam} B (lock +0x${tramp.lockOff.toString(16)}, unlock +0x${tramp.unlockOff.toString(16)}, call3 +0x${tramp.call3Off.toString(16)})`);
+    console.log(`DLY/REV RAM (0x81528C):   ${ramdsp.tam} B / ${RAMDSP_MAX} B (SHA256 ${ramdsp.sha.slice(0, 16)}...)`);
     console.log(`Codigo ARM (0xC50000):    ${codigo.length} B / 61440 B (livre ate 0x5F000: ${61440 - codigo.length} B)`);
     console.log('Setor 0x5F000 no .up:     100% zerado');
     console.log(`Pilha (-fstack-usage):   cb2_no17=${stacks.cb2_no17} B, cb2_no13=${stacks.cb2_no13} B, cb2_saida=${stacks.cb2_saida} B, flash_save=${stacks.cb2_flash_salvar_banco} B, flash_load=${stacks.carregar_flash_para_ctrl} B`);
@@ -232,4 +318,4 @@ function main() {
 if (require.main === module) {
   main();
 }
-module.exports = { main, compilarTrampolim };
+module.exports = { main, compilarTrampolim, compilarRamDsp };
