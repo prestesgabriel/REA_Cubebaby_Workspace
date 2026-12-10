@@ -25,15 +25,21 @@ static void config_filtros_tipo(cb2_dly_est_t *e, uint8_t tipo)
     cb2_biquad_zera(&e->filtro_r[0]); cb2_biquad_zera(&e->filtro_r[1]);
 }
 
+/* tam é sempre potência de 2 (16384 mono, 8192 por lado no Ping-Pong): o resto vira máscara (10/12).
+ * Correção de 10/12: a fração sai da parte inteira ANTES da volta no anel. Se d = -0,0003, "d + tam" arredonda
+ * para tam exato em float; antes i virava 0 e fr = d - i = tam (estalo de volume máximo). Agora fr = 0 (igual
+ * ao simulador-v2.js). */
 static float ler_anel_i16(const int16_t *lin, int pos, int tam, float atraso)
 {
+#ifdef HOST_TEST
+    if (tam <= 0 || (tam & (tam - 1)) != 0) return 0.0f; /* a máscara só vale para potência de 2 */
+#endif
     float d = (float)pos - atraso;
     while (d < 0.0f) d += (float)tam;
-    int i = (int)d;
-    if (i >= tam) i %= tam;
-    int j = i + 1;
-    if (j >= tam) j = 0;
-    float fr = d - (float)i;
+    int ii = (int)d;
+    float fr = d - (float)ii;
+    int i = ii & (tam - 1);
+    int j = (i + 1) & (tam - 1);
     float a = (float)lin[i] * 3.0517578e-05f;
     float b = (float)lin[j] * 3.0517578e-05f;
     return (1.0f - fr) * a + fr * b;
