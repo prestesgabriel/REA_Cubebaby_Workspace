@@ -1,4 +1,5 @@
 #include "delay_orig.h"
+#include "../../sistema/base/diag_200.h"
 
 #ifdef HOST_TEST
 #define DLY_LINHA(e) ((e)->linha)
@@ -82,6 +83,7 @@ void cb2_delay_processar(
     if (!ativo) return;
     if (tipo > 2u) tipo = 0u;
     stereo_on = stereo_on ? 1u : 0u;
+    CB2_TR_DECL(4);   /* só na versão de diagnóstico com CB2_DIAG_TRECHOS: slots 0..3 (diag_200.h) */
 
     uint16_t max_t = stereo_on ? 8191u : 16383u;
     if (tam_alvo < 24u) tam_alvo = 24u;
@@ -115,6 +117,7 @@ void cb2_delay_processar(
 
     int16_t *lin = DLY_LINHA(e);
     int half = n >> 1;
+    CB2_TR_MARCA(0);
 
     if (!stereo_on) {
         for (int k = 0; k < half; k++) {
@@ -135,12 +138,14 @@ void cb2_delay_processar(
                 float m = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
                 atraso = cb2_clampf(L - ex + 2.0f * ex * m, 2.0f, 16382.0f);
             }
+            CB2_TR_MARCA(1);
             float eco = ler_anel_i16(lin, e->pos_l, 16384, atraso);
             float y = cb2_biquad_step(&e->filtro_l[0], eco);
             y = cb2_biquad_step(&e->filtro_l[1], y);
             if (tipo == 1u) y = cb2_tanh_suave(y * 1.15f) * 0.87f;
             else if (tipo == 2u) y = cb2_tanh_suave(y * 1.30f) * 0.78f;
 
+            CB2_TR_MARCA(2);
             lin[e->pos_l] = cb2_cvt_q15(fb * y + x_dec);
             if (++e->pos_l >= 16384) e->pos_l = 0;
 
@@ -152,6 +157,7 @@ void cb2_delay_processar(
                 bufR[2 * k]     = ((ant + y) * 0.5f) * molhado + seco * bufR[2 * k];
                 bufR[2 * k + 1] = y * molhado + seco * bufR[2 * k + 1];
             }
+            CB2_TR_MARCA(3);
         }
     } else {
         int16_t *linL = lin;
@@ -176,6 +182,7 @@ void cb2_delay_processar(
                 atrasoL = cb2_clampf(L - ex + 2.0f * ex * mL, 2.0f, 8190.0f);
                 atrasoR = cb2_clampf(L - ex + 2.0f * ex * mR, 2.0f, 8190.0f);
             }
+            CB2_TR_MARCA(1);
             float ecoL = ler_anel_i16(linL, e->pos_l, 8192, atrasoL);
             float yL = cb2_biquad_step(&e->filtro_l[0], ecoL);
             yL = cb2_biquad_step(&e->filtro_l[1], yL);
@@ -187,6 +194,7 @@ void cb2_delay_processar(
             if (tipo == 1u) { yL = cb2_tanh_suave(yL * 1.15f) * 0.87f; yR = cb2_tanh_suave(yR * 1.15f) * 0.87f; }
             else if (tipo == 2u) { yL = cb2_tanh_suave(yL * 1.30f) * 0.78f; yR = cb2_tanh_suave(yR * 1.30f) * 0.78f; }
 
+            CB2_TR_MARCA(2);
             linL[e->pos_l] = cb2_cvt_q15(fb * yR + x_dec);
             linR[e->pos_r] = cb2_cvt_q15(yL * fb);
             if (++e->pos_l >= 8192) e->pos_l = 0;
@@ -198,6 +206,8 @@ void cb2_delay_processar(
             bufL[2 * k + 1] = yL * molhado + seco * bufL[2 * k + 1];
             bufR[2 * k]     = ((ar + yR) * 0.5f) * molhado + seco * bufR[2 * k];
             bufR[2 * k + 1] = yR * molhado + seco * bufR[2 * k + 1];
+            CB2_TR_MARCA(3);
         }
     }
+    CB2_TR_GRAVAR(0, 4);
 }

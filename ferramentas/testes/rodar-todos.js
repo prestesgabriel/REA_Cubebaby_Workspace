@@ -28,6 +28,7 @@ const suites = [
   ['INTEGRAÇÃO no pedal simulado: gravar, voltar, restaurar e falhas', [path.join(__dirname, 'teste-integracao-flash.js'), t('integracao')]],
   ['PONTA A PONTA: Studio -> servidor -> ferramenta -> pedal simulado', [path.join(__dirname, 'teste-ponte-simulador.js'), t('ponte-sim')]],
   ['Cube Baby Plus 2.0 (ARM build, DSP C, 120 cadeias, 0x5F000, hooks)', [path.join(FNT, 'teste-cubebaby_plus_200.js')]],
+  ['Cube Baby Plus 2.0 diagnóstico: trechos de DLY/REV em µs (sem CYCCNT)', [path.join(FNT, 'teste-diag200-trechos.js')]],
   ['Studio: master (protocolo, simulador, UI)', [path.join(STT, 'teste-master.js')]],
   ['Studio CB2 (protocolo 64B, simulador estéreo v2, UI/banco)', [path.join(STT, 'teste-cb2-studio.js')]],
   ['documentação dentro dos limites (checar-docs.js)', [path.join(__dirname, 'checar-docs.js'), '--so-projeto']],

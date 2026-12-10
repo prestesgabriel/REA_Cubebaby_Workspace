@@ -1,0 +1,26 @@
+Patch: DIAGNOSTICO de CPU do Plus 2.0 - Teste B: N0 espera com WFE + relogio exato do N1 (fusivel 2.600 us) [variacao_dlyrev_trechos]
+Gerado em: 2026-12-10T00:06:19.551Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\referencia\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 56d81013779f361976b35978a742a213134490a046d6f0d6818cda57c851e96c
+Código: 21060 B em 0xC50000 (arquivo 0x50100), SHA256 f476d9ce067ed582
+Símbolos: ap_mod.constprop.0 = 0xC528B6, banda_coef = 0xC50E24, bq_step_4 = 0xC50D2E, carregar_flash_para_ctrl.constprop.0 = 0xC539E4, cb2_amp_iniciar = 0xC507D6, cb2_amp_processar = 0xC50870, cb2_biquad_identidade = 0xC5024A, cb2_biquad_step = 0xC52864, cb2_biquad_zera = 0xC5023E, cb2_cadeia_iniciar = 0xC5352C, cb2_cadeia_rodar_fatia = 0xC53578, cb2_calcular_corte = 0xC53856, cb2_checar_pausa_core1 = 0xC53C5C, cb2_copiar_preset = 0xC537D4, cb2_cos_ciclo = 0xC5009E, cb2_cos_rad = 0xC500B8, cb2_crc16.constprop.0 = 0xC539A4, cb2_ctrl_iniciar = 0xC53DBC, cb2_ctrl_ptr = 0xC53BAC, cb2_cvt_q15 = 0xC51E7A, cb2_cvt_s32 = 0xC54614, cb2_db_lin = 0xC501E8, cb2_decimar_2x = 0xC50718, cb2_delay_iniciar = 0xC51F5C, cb2_delay_processar = 0xC51FAC, cb2_diag_chamada = 0xC5465C, cb2_diag_ciclos_iniciar = 0xC546EC, cb2_diag_par = 0xC546CC, cb2_diag_us = 0xC542B4, cb2_exp2f = 0xC5012C, cb2_flash_salvar_banco = 0xC53C88, cb2_ir_iniciar = 0xC50C40, cb2_ir_processar = 0xC50C70, cb2_master_ctrl_ptr = 0xC53BB4, cb2_mod_iniciar = 0xC50FA8, cb2_mod_processar = 0xC51020, cb2_no13 = 0xC54B48, cb2_no17 = 0xC5477C, cb2_preset_ativo = 0xC53E84, cb2_rbj_bandpass = 0xC50674, cb2_rbj_highpass = 0xC505D0, cb2_rbj_highshelf = 0xC50424, cb2_rbj_lowpass = 0xC5052C, cb2_rbj_lowshelf = 0xC5025C, cb2_rbj_peaking = 0xC50364, cb2_reverb_forcar_reinit = 0xC529B8, cb2_reverb_iniciar = 0xC5296C, cb2_reverb_processar = 0xC529BE, cb2_saida = 0xC542F0, cb2_saida_finalizar = 0xC53324, cb2_saida_iniciar = 0xC53314, cb2_sanitizar_ordem = 0xC53818, cb2_sin_ciclo = 0xC5009C, cb2_sin_rad = 0xC500A8, cb2_sync_controls = 0xC53EAC, cb2_tan_rad = 0xC500D0, cb2_tanh_suave = 0xC501F8, cb2_xip_acquire = 0xC53BBC, cb2_xip_call_ram3 = 0xC53C08, cb2_xip_release = 0xC53BE8, cb2_xip_wfe_ok = 0xC537E8, instalar_trampolim_ram = 0xC53910, interp_seno01 = 0xC50000, ler_anel = 0xC50D80, ler_anel_i16 = 0xC51ED4, lfo_forma = 0xC50EE0, lfo_oposto = 0xC50F90, meter_atualizar = 0xC545B0, phaser_b1 = 0xC50DEE, tempo_us = 0xC54574
+Ganchos:
+  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C5477D (cb2_no17)
+  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C54B49 (cb2_no13)
+  saida: arquivo 0x46480 (CPU 0xC46380) 0x00809CE1 -> 0x00C542F1 (cb2_saida)
+CRC CONFIG (0x14): 0xACDE -> 0xBFFA
+Bytes mudados: 19983 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (8):
+  flash 0x46000: setor_46000.bin  CRC-16 0xBADE  SHA256 2ff009dd070f3b4a
+  flash 0x49000: setor_49000.bin  CRC-16 0xD5E7  SHA256 33720bf6ceaaed45
+  flash 0x50000: setor_50000.bin  CRC-16 0x4A1B  SHA256 96439dc2edabcd2a
+  flash 0x51000: setor_51000.bin  CRC-16 0x6E60  SHA256 8dbf6cb603304976
+  flash 0x52000: setor_52000.bin  CRC-16 0xEF91  SHA256 8b2032e22dff96a7
+  flash 0x53000: setor_53000.bin  CRC-16 0x2F54  SHA256 02f115bdcd76be92
+  flash 0x54000: setor_54000.bin  CRC-16 0xB79A  SHA256 06cb75ae99602da0
+  flash 0x55000: setor_55000.bin  CRC-16 0x8406  SHA256 908452704fbef0e8
+RAM do código: 0x8358A4 a 0x835FFF (1884 B)
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A4u -DRAM_TAMANHO=1884u -DCB2_DIAG=1 -DCB2_XIP_WFE=1 -DCB2_XIP_SEV=0 -DCB2_DIAG_ATIVOS=3 -DCB2_DIAG_TRECHOS=1
+Pastas de include (-I): ., ..\..\..\..\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-novo\versoes\cubebaby_plus_200

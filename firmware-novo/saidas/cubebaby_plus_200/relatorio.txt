@@ -1,5 +1,5 @@
 Patch: Cube Baby Plus 2.0 (base 100% DSP original, cadeia livre, stereo/mono)
-Gerado em: 2026-12-09T02:06:53.862Z
+Gerado em: 2026-12-10T00:28:40.017Z
 .up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\referencia\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
   SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
 .up gerado: firmware.up

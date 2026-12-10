@@ -1,4 +1,5 @@
 #include "reverb_orig.h"
+#include "../../sistema/base/diag_200.h"
 #include "../../sistema/base/cb2_proto.h"
 
 #ifdef HOST_TEST
@@ -148,6 +149,7 @@ void cb2_reverb_processar(
     if (!ativo) return;
     if (tipo >= CB2_REV_N) tipo = CB2_REV_PLATE;
     stereo_on = stereo_on ? 1u : 0u;
+    CB2_TR_DECL(5);   /* só na versão de diagnóstico com CB2_DIAG_TRECHOS: slots 4..8 (diag_200.h) */
 
     if (e->tipo_atual != tipo || e->est_atual != stereo_on) {
         montar_pool(e, tipo, e->tipo_atual != 0xFEu);
@@ -212,6 +214,7 @@ void cb2_reverb_processar(
     int16_t pre_pos = REV_PRE_POS(e);
 
     int half = n >> 1;
+    CB2_TR_MARCA(0);
     for (int i = 0; i < half; i++) {
         float v0 = st_in ? (bufL[2 * i] + bufR[2 * i]) * 0.5f : bufL[2 * i];
         float v1 = st_in ? (bufL[2 * i + 1] + bufR[2 * i + 1]) * 0.5f : bufL[2 * i + 1];
@@ -232,6 +235,7 @@ void cb2_reverb_processar(
             if (++pre_pos >= pf->pre_tam) pre_pos = 0;
         }
 
+        CB2_TR_MARCA(1);
         int accL = 0, accR = 0;
         for (int k = 0; k < 6; k++) {
             uint32_t off = cini[k] + 2u * (uint32_t)cpos[k];
@@ -246,6 +250,7 @@ void cb2_reverb_processar(
             if (++cpos[k] >= pf->comb_tam[k]) cpos[k] = 0;
         }
 
+        CB2_TR_MARCA(2);
         if (stereo_on) {
             float sL = cb2_clampf((float)(accL * 2 + x) / 32768.0f, -1.0f, 0.9999f);
             float sR = cb2_clampf((float)(accR * 2 + x) / 32768.0f, -1.0f, 0.9999f);
@@ -253,6 +258,7 @@ void cb2_reverb_processar(
             sR = ap_mod(pool, aini[1], &apos[1], pf->ap_tam[1], pf->ap_g, m_r, sR);
             sL = cb2_biquad_step(&e->tone_l, sL);
             sR = cb2_biquad_step(&e->tone_r, sR);
+            CB2_TR_MARCA(3);
             float antl = e->ant_l, antr = e->ant_r;
             e->ant_l = sL; e->ant_r = sR;
             bufL[2 * i]     = bufL[2 * i] * seco + ((sL + antl) * 0.5f) * molh;
@@ -264,6 +270,7 @@ void cb2_reverb_processar(
             s = ap_mod(pool, aini[0], &apos[0], pf->ap_tam[0], pf->ap_g, m_l, s);
             s = ap_mod(pool, aini[1], &apos[1], pf->ap_tam[1], pf->ap_g, m_r, s);
             s = cb2_biquad_step(&e->tone_l, s);
+            CB2_TR_MARCA(3);
             float ant = e->ant_l;
             e->ant_l = s;
             bufL[2 * i]     = bufL[2 * i] * seco + ((s + ant) * 0.5f) * molh;
@@ -273,6 +280,8 @@ void cb2_reverb_processar(
                 bufR[2 * i + 1] = bufR[2 * i + 1] * seco + s * molh;
             }
         }
+        CB2_TR_MARCA(4);
     }
+    CB2_TR_GRAVAR(4, 5);
     REV_PRE_POS(e) = pre_pos;
 }
