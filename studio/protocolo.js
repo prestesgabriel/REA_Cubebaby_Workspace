@@ -483,7 +483,7 @@
       brutoMs = Math.floor((fig.num + (bpm >> 1)) / bpm);
     }
     const pingPong = !!(p.dlyFlags & 1);
-    const tetoSamp = pingPong ? 6143 : 12287; // igual a cb2_delay_amostras (cb2_proto.h, 10/12)
+    const tetoSamp = pingPong ? 6120 : 12264; // 255 / 511 ms exatos, igual a cb2_delay_amostras (cb2_proto.h, 10/12)
     const tetoMs = pingPong ? 255 : 511;
     const sampBruto = brutoMs * 24;
     const amostras = Math.max(24, Math.min(tetoSamp, sampBruto));

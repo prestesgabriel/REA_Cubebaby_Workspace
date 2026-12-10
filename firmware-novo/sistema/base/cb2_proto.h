@@ -310,8 +310,8 @@ static inline void cb2_preset_padrao(cb2_preset_t *p, int slot)
     p->nome[7] = (char)('A' + s);
 }
 
-/* Converte o preset em amostras a 24 kHz respeitando modo livre/BPM+figura e teto (12287 Mono ~512 ms,
- * 6143 Ping-Pong ~256 ms: a linha do Delay tem 12.288 amostras desde 10/12, ver delay_orig.h). */
+/* Converte o preset em amostras a 24 kHz respeitando modo livre/BPM+figura e teto em ms inteiros (12264 = 511 ms
+ * Mono, 6120 = 255 ms Ping-Pong: a linha do Delay tem 12.288 amostras desde 10/12, ver delay_orig.h). */
 static inline uint16_t cb2_delay_amostras(const cb2_preset_t *p)
 {
     uint32_t ms = p->dly_time_ms;
@@ -323,7 +323,7 @@ static inline uint16_t cb2_delay_amostras(const cb2_preset_t *p)
         uint8_t fig = (p->dly_figura < CB2_FIG_N) ? p->dly_figura : 0u;
         ms = (uint32_t)((NUM[fig] + (bpm >> 1)) / bpm);
     }
-    uint32_t max_samp = (p->dly_flags & 1u) ? 6143u : 12287u;
+    uint32_t max_samp = (p->dly_flags & 1u) ? 6120u : 12264u;
     uint32_t samp = ms * 24u;
     if (samp < 24u) samp = 24u;
     if (samp > max_samp) samp = max_samp;

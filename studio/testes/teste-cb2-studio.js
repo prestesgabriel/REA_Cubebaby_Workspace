@@ -112,8 +112,8 @@ function testarProtocolo() {
   const dMono = P.cb2DelayEffectiveMs({ dlyTimeMs: 500, dlyBpm: 120, dlyFlags: 0, dlyFigura: 0 });
   const dBpmMono = P.cb2DelayEffectiveMs({ dlyTimeMs: 320, dlyBpm: 120, dlyFlags: 2, dlyFigura: 0 });
   const dBpmPp = P.cb2DelayEffectiveMs({ dlyTimeMs: 320, dlyBpm: 120, dlyFlags: 3, dlyFigura: 0 });
-  ok(dMono.ms === 500 && !dMono.capado && dBpmMono.ms === 500 && dBpmPp.capado && dBpmPp.tetoMs === 255 && Math.abs(dBpmPp.ms - 256.0) < 0.2,
-    'cb2DelayEffectiveMs: 500 ms mono, BPM 120 1/4 = 500 ms, Ping-Pong limita em 255 ms (6143 amostras)');
+  ok(dMono.ms === 500 && !dMono.capado && dBpmMono.ms === 500 && dBpmPp.capado && dBpmPp.tetoMs === 255 && dBpmPp.ms === 255 && dBpmPp.amostras === 6120,
+    'cb2DelayEffectiveMs: 500 ms mono, BPM 120 1/4 = 500 ms, Ping-Pong limita em 255 ms (6120 amostras)');
   const dVelho = P.cb2DelayEffectiveMs({ dlyTimeMs: 682, dlyBpm: 120, dlyFlags: 0, dlyFigura: 0 });
   ok(dVelho.amostras === 511 * 24 && dVelho.tetoMs === 511,
     'cb2DelayEffectiveMs: preset antigo de 682 ms cai para 511 ms (12264 amostras)');

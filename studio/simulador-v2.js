@@ -338,7 +338,7 @@
     const tipo = clamp(p.dlyTipo, 0, 2);
     const stOut = !!(p.dlyFlags & 1), stIn = state.isStereo;
     if (stOut && !stIn) { bufR.set(bufL); state.isStereo = true; }
-    const eff = P ? P.cb2DelayEffectiveMs(p) : { amostras: clamp(p.dlyTimeMs * 24, 24, stOut ? 6143 : 12287) };
+    const eff = P ? P.cb2DelayEffectiveMs(p) : { amostras: clamp(p.dlyTimeMs * 24, 24, stOut ? 6120 : 12264) };
     const tamAlvo = eff.amostras;
     const fb = clamp(p.dlyFb * 0.0095, 0, 0.95), mix = clamp(p.dlyMix * 0.01, 0, 1);
     const seco = mix >= 0.5 ? -mix * 2 + 2 : 1, molh = mix >= 0.5 ? 1 : mix * 2;
