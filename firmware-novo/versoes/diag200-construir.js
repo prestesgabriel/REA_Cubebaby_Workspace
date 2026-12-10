@@ -5,7 +5,7 @@
 //   Variações do Teste B (09/12, valem com ou sem --espera; cada combinação gera uma pasta com sufixo):
 //     --ativos=dly|rev|dlyrev  só DLY, só REV ou só DLY + REV ligados (AMP/IR/MOD desligados): isola o bloco lento
 //     --mono                   DLY e REV em mono (ignora o estéreo do preset): mostra se o estéreo pesa
-//     --trechos                contadores de CICLOS por trecho dentro de DLY e REV (exige --ativos; ver diag_200.h)
+//     --trechos                tempo em µs por trecho dentro de DLY e REV (o chip não tem contador de ciclos) (exige --ativos; ver diag_200.h)
 //   Exemplo: node diag200-construir.js --espera --ativos=dlyrev --trechos   -> saidas/diag200_espera_dlyrev_trechos
 // Uso: node diag200-construir.js [--espera] [--ativos=dly|rev|dlyrev] [--mono] [--trechos] [pasta de saída]
 //   (padrão: firmware-novo/saidas/diag200_fusivel ou diag200_espera[_sufixo])
