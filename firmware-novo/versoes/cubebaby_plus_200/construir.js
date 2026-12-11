@@ -43,6 +43,16 @@ function tool(nome, args) {
   return execFileSync(exe, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+// Lança erro se o ELF tem seções .data ou .bss com tamanho > 0 (só código e constantes são permitidos).
+function semDadosBss(elf, nome) {
+  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
+  for (const col of secs) {
+    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
+      throw new Error(nome + ' usa ' + col[0]);
+    }
+  }
+}
+
 // opc (09/12, versões de diagnóstico): { definesXip: ['CB2_XIP_WFE=1'], opcoesXip: ['-Oz'], cabecalho: <caminho do .h> }.
 // Sem opc = build normal (bytes iguais aos de antes).
 function compilarTrampolim(tmp, opc = {}) {
@@ -60,12 +70,7 @@ function compilarTrampolim(tmp, opc = {}) {
   ].join('\n'));
   tool('ld', ['-T', ld, '--no-undefined', '-o', elf, obj]);
 
-  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
-  for (const col of secs) {
-    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
-      throw new Error('ram_trampoline usa ' + col[0]);
-    }
-  }
+  semDadosBss(elf, 'ram_trampoline');
 
   tool('objcopy', ['-O', 'binary', '-j', '.text', elf, bin]);
   const bytes = fs.readFileSync(bin);
@@ -97,12 +102,7 @@ function compilarTrampolim(tmp, opc = {}) {
   ].join('\n'));
   tool('ld', ['-T', xLd, '--no-undefined', '-o', xElf, xObj]);
 
-  const xSecs = tool('size', ['-A', '-x', xElf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
-  for (const col of xSecs) {
-    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
-      throw new Error('ram_xip_lock usa ' + col[0]);
-    }
-  }
+  semDadosBss(xElf, 'ram_xip_lock');
 
   tool('objcopy', ['-O', 'binary', '-j', '.text', xElf, xBin]);
   const xBytes = fs.readFileSync(xBin);
@@ -188,12 +188,7 @@ function compilarRamDsp(tmp, opc = {}) {
   ].join('\n'));
   tool('ld', ['-T', ld, '--gc-sections', '--no-undefined', '-o', elf, ...objs]);
 
-  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
-  for (const col of secs) {
-    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
-      throw new Error('blob DLY/REV usa ' + col[0] + ' (só pode ter código e constantes)');
-    }
-  }
+  semDadosBss(elf, 'blob DLY/REV');
   tool('objcopy', ['-O', 'binary', '-j', '.text', elf, bin]);
   const bytes = fs.readFileSync(bin);
   if (bytes.length === 0 || bytes.length > RAMDSP_MAX) {

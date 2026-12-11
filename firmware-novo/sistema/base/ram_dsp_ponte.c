@@ -51,13 +51,16 @@ int cb2_ramdsp_liberar_original(int forcar)
 /* Com o mutex pego. Devolve 1 se o blob está pronto para ser chamado. */
 static int ramdsp_garantir(void)
 {
-    if (RAMDSP_MAGIC == CB2_MAGIC) return 1;
+    static uint32_t falhas = 0u;
+    if (RAMDSP_MAGIC == CB2_MAGIC) { falhas = 0u; return 1; }
     if (RAMDSP_N1 != 1u) return 0;
+    if (falhas >= 3u) return 0;  /* RAM com defeito: desiste de copiar o blob, DLY/REV em bypass */
     volatile uint8_t *dst = (volatile uint8_t *)CB2_RAMDSP_CODE_ADDR;
     for (unsigned i = 0; i < (unsigned)sizeof(RAM_DSP_BIN); i++) dst[i] = RAM_DSP_BIN[i];
     for (unsigned i = 0; i < (unsigned)sizeof(RAM_DSP_BIN); i++) {
-        if (dst[i] != RAM_DSP_BIN[i]) return 0;
+        if (dst[i] != RAM_DSP_BIN[i]) { falhas++; return 0; }
     }
+    falhas = 0u;
     __asm volatile("dsb\n\tisb" ::: "memory");
     RAMDSP_MAGIC = CB2_MAGIC;
     __asm volatile("dsb" ::: "memory");

@@ -67,12 +67,17 @@ for (const f of prod) {
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*#\s*include\s+"([^"]+)"/gm)) {
     const alvo = path.resolve(path.dirname(f), m[1]);
     if (dentro(alvo, VERSOES) || /versoes|prototipos/.test(m[1])) proibidos.push(rel(f) + ' -> ' + m[1]);
-    else if (!GERADOS.includes(m[1]) && !fs.existsSync(alvo)) proibidos.push(rel(f) + ' -> ' + m[1] + ' (não existe)');
+    else if (GERADOS.includes(m[1])) {
+      const esperado = { 'ram_dsp_bin.h': 'ram_dsp_ponte.c', 'ram_trampoline_bin.h': 'presets_ext.c' }[m[1]];
+      if (path.basename(f) !== esperado) proibidos.push(rel(f) + ' -> ' + m[1] + ' (gerado, só permitido em ' + esperado + ')');
+    } else if (!fs.existsSync(alvo)) proibidos.push(rel(f) + ' -> ' + m[1] + ' (não existe)');
   }
 }
 conf(prod.length > 0 && proibidos.length === 0, prod.length + ' .c/.h de dsp/ e sistema/ sem include de versoes/' + (proibidos.length ? ': ' + proibidos.join(', ') : ''));
-conf(GERADOS.every((h) => !fs.existsSync(path.join(CAM.DSP_AMP, h)) && !fs.existsSync(path.join(CAM.SISTEMA_BASE, h))),
-  'nenhum ram_trampoline_bin.h / ram_dsp_bin.h em dsp/ ou sistema/ (cada versão gera o seu)');
+
+const geradosEmProd = [];
+for (const f of prod) if (GERADOS.includes(path.basename(f))) geradosEmProd.push(rel(f));
+conf(geradosEmProd.length === 0, 'nenhum ' + GERADOS.join(' / ') + ' em dsp/ ou sistema/ (cada versão gera o seu)' + (geradosEmProd.length ? ': ' + geradosEmProd.join(', ') : ''));
 
 console.log(falhas ? falhas + ' falha(s)' : 'TODOS OK');
 process.exit(falhas ? 1 : 0);
