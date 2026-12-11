@@ -33,6 +33,8 @@ conf(versoes.join(',') === 'cubebaby_plus_200', 'versões: ' + versoes.join(', '
 const cVersoes = listar(VERSOES, (p) => /\.c$/.test(p));
 conf(cVersoes.length === 0, 'nenhum .c em versoes/ (fora obj/)' + (cVersoes.length ? ': ' + cVersoes.map(rel).join(', ') : ''));
 const GERADOS = ['ram_trampoline_bin.h', 'ram_dsp_bin.h']; // cabeçalhos que o construir.js gera (ram_dsp_bin.h desde 10/12, fora do git)
+// único arquivo de dsp/ ou sistema/ que pode incluir cada cabeçalho gerado (vem do "incluir" da versão)
+const GERADO_EM = { 'ram_trampoline_bin.h': 'sistema/base/presets_ext.c', 'ram_dsp_bin.h': 'sistema/base/ram_dsp_ponte.c' };
 const hVersoes = listar(VERSOES, (p) => /\.h$/.test(p)).filter((p) => !GERADOS.includes(path.basename(p)));
 conf(hVersoes.length === 0, 'únicos .h em versoes/ = ram_trampoline_bin.h e ram_dsp_bin.h gerados' + (hVersoes.length ? ': ' + hVersoes.map(rel).join(', ') : ''));
 
@@ -67,12 +69,15 @@ for (const f of prod) {
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\s*#\s*include\s+"([^"]+)"/gm)) {
     const alvo = path.resolve(path.dirname(f), m[1]);
     if (dentro(alvo, VERSOES) || /versoes|prototipos/.test(m[1])) proibidos.push(rel(f) + ' -> ' + m[1]);
-    else if (!GERADOS.includes(m[1]) && !fs.existsSync(alvo)) proibidos.push(rel(f) + ' -> ' + m[1] + ' (não existe)');
+    else if (GERADOS.includes(m[1])) {
+      if (path.relative(CAM.FIRMWARE_NOVO, f).split(path.sep).join('/') !== GERADO_EM[m[1]]) proibidos.push(rel(f) + ' -> ' + m[1] + ' (só ' + GERADO_EM[m[1]] + ' pode incluir)');
+    } else if (!fs.existsSync(alvo)) proibidos.push(rel(f) + ' -> ' + m[1] + ' (não existe)');
   }
 }
 conf(prod.length > 0 && proibidos.length === 0, prod.length + ' .c/.h de dsp/ e sistema/ sem include de versoes/' + (proibidos.length ? ': ' + proibidos.join(', ') : ''));
-conf(GERADOS.every((h) => !fs.existsSync(path.join(CAM.DSP_AMP, h)) && !fs.existsSync(path.join(CAM.SISTEMA_BASE, h))),
-  'nenhum ram_trampoline_bin.h / ram_dsp_bin.h em dsp/ ou sistema/ (cada versão gera o seu)');
+const geradosSoltos = [...listar(CAM.DSP, (p) => GERADOS.includes(path.basename(p))), ...listar(CAM.SISTEMA, (p) => GERADOS.includes(path.basename(p)))];
+conf(geradosSoltos.length === 0,
+  'nenhum ram_trampoline_bin.h / ram_dsp_bin.h em dsp/ ou sistema/ (cada versão gera o seu)' + (geradosSoltos.length ? ': ' + geradosSoltos.map(rel).join(', ') : ''));
 
 console.log(falhas ? falhas + ' falha(s)' : 'TODOS OK');
 process.exit(falhas ? 1 : 0);

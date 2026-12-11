@@ -301,7 +301,6 @@ static void testar_delays(void) {
     px.dly_flags = 3u; /* Ping-Pong ativa teto 6120 (255 ms) */
     check(cb2_delay_amostras(&px) == 6120u, "Ping-Pong 500 ms deve limitar em 6120 amostras (255 ms)");
     px.dly_figura = CB2_FIG_1_8D;
-    check(cb2_delay_amostras(&px) == 375u * 24u ? 0 : 1, "check 375 ms clamped in Ping-Pong");
     check(cb2_delay_amostras(&px) == 6120u, "120 BPM colcheia pontuada = 375 ms, clamped a 6120 em Ping-Pong");
     px.dly_flags = 0u; px.dly_time_ms = 682u; /* preset antigo (até 09/12 o teto era 682 ms) */
     check(cb2_delay_amostras(&px) == 12264u, "Mono 682 ms (preset antigo) deve limitar em 12264 amostras (511 ms)");

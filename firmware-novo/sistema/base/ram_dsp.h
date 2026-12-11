@@ -9,6 +9,7 @@
  *   0x81528C..0x81727F  código do blob (ram_dsp.c + delay_orig.c + reverb_orig.c + math_cb2.c), <= 8.180 B;
  *   0x817280            magic do blob (CB2_MAGIC = instalado e íntegro);
  *   0x817284            n1_plus: 1 depois que o N1 rodou o caminho do Plus (o Delay de fábrica do N1 já não roda);
+ *                       "FALH" se a cópia do blob não conferiu (não recopia até a próxima queda no original);
  *   0x817288 / 0x817289 ocupado N0 / N1: 1 enquanto aquele núcleo está dentro do blob (o estado do Delay de fábrica
  *                       começa em 0x81728A).
  * Nenhum literal do .up A aponta para 0x815000..0x817288 (varredura de 10/12). O único código de fábrica que escreve

@@ -43,6 +43,16 @@ function tool(nome, args) {
   return execFileSync(exe, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+// Código copiado para a RAM (trampolim, blob DLY/REV) não pode ter .data/.bss: só o .text é copiado.
+function exigirSoTexto(elf, nome) {
+  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
+  for (const col of secs) {
+    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
+      throw new Error(nome + ' usa ' + col[0] + ' (só pode ter código e constantes)');
+    }
+  }
+}
+
 // opc (09/12, versões de diagnóstico): { definesXip: ['CB2_XIP_WFE=1'], opcoesXip: ['-Oz'], cabecalho: <caminho do .h> }.
 // Sem opc = build normal (bytes iguais aos de antes).
 function compilarTrampolim(tmp, opc = {}) {
@@ -60,12 +70,7 @@ function compilarTrampolim(tmp, opc = {}) {
   ].join('\n'));
   tool('ld', ['-T', ld, '--no-undefined', '-o', elf, obj]);
 
-  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
-  for (const col of secs) {
-    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
-      throw new Error('ram_trampoline usa ' + col[0]);
-    }
-  }
+  exigirSoTexto(elf, 'ram_trampoline');
 
   tool('objcopy', ['-O', 'binary', '-j', '.text', elf, bin]);
   const bytes = fs.readFileSync(bin);
@@ -188,12 +193,7 @@ function compilarRamDsp(tmp, opc = {}) {
   ].join('\n'));
   tool('ld', ['-T', ld, '--gc-sections', '--no-undefined', '-o', elf, ...objs]);
 
-  const secs = tool('size', ['-A', '-x', elf]).split(/\r?\n/).map((l) => l.trim().split(/\s+/));
-  for (const col of secs) {
-    if (col.length >= 3 && /^\.(data|bss)/.test(col[0]) && parseInt(col[1], 16) > 0) {
-      throw new Error('blob DLY/REV usa ' + col[0] + ' (só pode ter código e constantes)');
-    }
-  }
+  exigirSoTexto(elf, 'blob DLY/REV');
   tool('objcopy', ['-O', 'binary', '-j', '.text', elf, bin]);
   const bytes = fs.readFileSync(bin);
   if (bytes.length === 0 || bytes.length > RAMDSP_MAX) {

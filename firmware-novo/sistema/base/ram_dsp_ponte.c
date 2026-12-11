@@ -5,6 +5,7 @@
  *  - instalação: copia RAM_DSP_BIN da flash para 0x81528C, confere byte a byte, dsb/isb e só então grava o magic.
  *    Só instala depois que o N1 rodou o caminho do Plus uma vez (cb2_ramdsp_n1_entrou): antes disso o cb2_no13 ainda
  *    pode estar no Delay de fábrica, que escreve na mesma RAM. Até instalar, DLY/REV ficam em bypass (poucos blocos).
+ *    Se a conferência falhar, marca RAMDSP_N1_FALHOU e não tenta mais até a próxima queda no original.
  *  - processamento: cb2_xip_call_ram3 solta o mutex enquanto o blob roda e pega de novo na volta.
  *  - iniciar: não toca na RAM; zera e->init para o blob se iniciar sozinho na primeira chamada (zera linha/pool lá). */
 #include "ram_dsp.h"
@@ -22,6 +23,9 @@ _Static_assert(RAM_DSP_ENTRADA_OFF == 0u, "cb2_ramdsp_entrada tem de ser a prime
 
 #define RAMDSP_MAGIC (*(volatile uint32_t *)CB2_RAMDSP_MAGIC_ADDR)
 #define RAMDSP_N1    (*(volatile uint32_t *)CB2_RAMDSP_N1_ADDR)
+/* Valor de RAMDSP_N1 depois de uma cópia que não conferiu: não tenta de novo a cada bloco (8 KB com o mutex pego).
+ * Só cb2_ramdsp_liberar_original (queda no nó 13 de fábrica) zera e permite uma nova tentativa. */
+#define RAMDSP_N1_FALHOU 0x484C4146u /* "FALH" */
 
 #define RAMDSP_OCUP   ((volatile uint8_t *)CB2_RAMDSP_OCUP_ADDR)
 
@@ -34,7 +38,8 @@ static inline uint32_t nucleo_atual(void)
 
 void cb2_ramdsp_n1_entrou(void)
 {
-    if (RAMDSP_N1 != 1u) RAMDSP_N1 = 1u;
+    uint32_t v = RAMDSP_N1;
+    if (v != 1u && v != RAMDSP_N1_FALHOU) RAMDSP_N1 = 1u;
 }
 
 int cb2_ramdsp_liberar_original(int forcar)
@@ -56,7 +61,10 @@ static int ramdsp_garantir(void)
     volatile uint8_t *dst = (volatile uint8_t *)CB2_RAMDSP_CODE_ADDR;
     for (unsigned i = 0; i < (unsigned)sizeof(RAM_DSP_BIN); i++) dst[i] = RAM_DSP_BIN[i];
     for (unsigned i = 0; i < (unsigned)sizeof(RAM_DSP_BIN); i++) {
-        if (dst[i] != RAM_DSP_BIN[i]) return 0;
+        if (dst[i] != RAM_DSP_BIN[i]) {
+            RAMDSP_N1 = RAMDSP_N1_FALHOU; /* DLY/REV ficam em bypass, sem recopiar a cada bloco */
+            return 0;
+        }
     }
     __asm volatile("dsb\n\tisb" ::: "memory");
     RAMDSP_MAGIC = CB2_MAGIC;
