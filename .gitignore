@@ -10,3 +10,5 @@ Thumbs.db
 node_modules/
 # Preferências locais do Claude Code (só desta máquina):
 .claude/settings.local.json
+# Blob do DLY/REV na RAM: gerado pelo construir.js a cada build (10/12/2026), com o gcc ARM do PC de Gabriel:
+firmware-novo/versoes/*/ram_dsp_bin.h

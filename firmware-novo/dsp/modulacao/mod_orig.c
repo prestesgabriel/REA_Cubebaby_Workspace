@@ -53,10 +53,10 @@ static float ler_anel(const float *linha, int pos, int tam, float atraso)
     float d = (float)pos - atraso;
     while (d < 0.0f) d += (float)tam;
     int i = (int)d;
+    float fr = d - (float)i; /* 10/12: fração antes da volta (d arredondado para tam dava fr = tam) */
     if (i >= tam) i %= tam;
     int j = i + 1;
     if (j >= tam) j = 0;
-    float fr = d - (float)i;
     return (1.0f - fr) * linha[i] + fr * linha[j];
 }
 

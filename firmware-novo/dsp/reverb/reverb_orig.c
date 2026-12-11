@@ -1,6 +1,11 @@
 #include "reverb_orig.h"
 #include "../../sistema/base/diag_200.h"
 #include "../../sistema/base/cb2_proto.h"
+#include "../../sistema/base/ram_dsp.h"
+
+/* Desde 10/12 o corpo roda da RAM: entra no blob de ram_dsp.c (e no teste do PC); na flash ficam só as pontes de
+ * ram_dsp_ponte.c com os mesmos nomes. CB2_RAMDSP=0 volta ao corpo na flash. */
+#if CB2_DSP_CORPO
 
 #ifdef HOST_TEST
 #define REV_POOL(e)     ((e)->pool)
@@ -91,9 +96,9 @@ static float ap_mod(uint8_t *pool, uint32_t ini, int16_t *pos_p, int tam, float 
     float d = (float)p - ((float)tam - 18.0f + mod_samp);
     while (d < 0.0f) d += (float)tam;
     int i = (int)d;
+    float fr = d - (float)i; /* 10/12: fração antes da volta (d arredondado para tam dava fr = tam) */
     if (i >= tam) i %= tam;
     int j = i + 1; if (j >= tam) j = 0;
-    float fr = d - (float)i;
     float buf_out = (1.0f - fr) * rdf(pool, ini + 4u * (uint32_t)i) + fr * rdf(pool, ini + 4u * (uint32_t)j);
     float vn = x + g * buf_out;
     float y = buf_out - g * vn;
@@ -213,6 +218,15 @@ void cb2_reverb_processar(
     uint32_t pre_ini = REV_PRE_INI(e);
     int16_t pre_pos = REV_PRE_POS(e);
 
+    /* 10/12: copia do perfil para variáveis locais (pilha/registradores, na RAM). Antes o laço relia
+     * REV_PERFIS (na flash 0xC5xxxx) ~10 vezes por amostra: comb_tam[6], pre_tam, ap_tam[2] e ap_g.
+     * Mesmo resultado bit a bit; só tira leituras de dados da flash do laço quente. */
+    int c_tam[6];
+    for (int k = 0; k < 6; k++) c_tam[k] = pf->comb_tam[k];
+    const int pre_tam = pf->pre_tam;
+    const int ap_tam0 = pf->ap_tam[0], ap_tam1 = pf->ap_tam[1];
+    const float ap_g = pf->ap_g;
+
     int half = n >> 1;
     CB2_TR_MARCA(0);
     for (int i = 0; i < half; i++) {
@@ -226,13 +240,13 @@ void cb2_reverb_processar(
         float m_r = -m_l; /* seno defasado meio ciclo = o L com sinal trocado */
 
         int x;
-        if (pf->pre_tam <= 0) {
+        if (pre_tam <= 0) {
             x = cb2_cvt_q15(x_dec * 0.25f);
         } else {
             uint32_t off = pre_ini + 2u * (uint32_t)pre_pos;
             x = rd16(pool, off);
             wr16(pool, off, cb2_cvt_q15(x_dec * 0.25f));
-            if (++pre_pos >= pf->pre_tam) pre_pos = 0;
+            if (++pre_pos >= pre_tam) pre_pos = 0;
         }
 
         CB2_TR_MARCA(1);
@@ -247,15 +261,15 @@ void cb2_reverb_processar(
             if (v > 32767) v = 32767;
             else if (v < -32768) v = -32768;
             wr16(pool, off, (int16_t)v);
-            if (++cpos[k] >= pf->comb_tam[k]) cpos[k] = 0;
+            if (++cpos[k] >= c_tam[k]) cpos[k] = 0;
         }
 
         CB2_TR_MARCA(2);
         if (stereo_on) {
             float sL = cb2_clampf((float)(accL * 2 + x) / 32768.0f, -1.0f, 0.9999f);
             float sR = cb2_clampf((float)(accR * 2 + x) / 32768.0f, -1.0f, 0.9999f);
-            sL = ap_mod(pool, aini[0], &apos[0], pf->ap_tam[0], pf->ap_g, m_l, sL);
-            sR = ap_mod(pool, aini[1], &apos[1], pf->ap_tam[1], pf->ap_g, m_r, sR);
+            sL = ap_mod(pool, aini[0], &apos[0], ap_tam0, ap_g, m_l, sL);
+            sR = ap_mod(pool, aini[1], &apos[1], ap_tam1, ap_g, m_r, sR);
             sL = cb2_biquad_step(&e->tone_l, sL);
             sR = cb2_biquad_step(&e->tone_r, sR);
             CB2_TR_MARCA(3);
@@ -267,8 +281,8 @@ void cb2_reverb_processar(
             bufR[2 * i + 1] = bufR[2 * i + 1] * seco + sR * molh;
         } else {
             float s = cb2_clampf((float)(accL + accR + x) / 32768.0f, -1.0f, 0.9999f);
-            s = ap_mod(pool, aini[0], &apos[0], pf->ap_tam[0], pf->ap_g, m_l, s);
-            s = ap_mod(pool, aini[1], &apos[1], pf->ap_tam[1], pf->ap_g, m_r, s);
+            s = ap_mod(pool, aini[0], &apos[0], ap_tam0, ap_g, m_l, s);
+            s = ap_mod(pool, aini[1], &apos[1], ap_tam1, ap_g, m_r, s);
             s = cb2_biquad_step(&e->tone_l, s);
             CB2_TR_MARCA(3);
             float ant = e->ant_l;
@@ -285,3 +299,5 @@ void cb2_reverb_processar(
     CB2_TR_GRAVAR(4, 5);
     REV_PRE_POS(e) = pre_pos;
 }
+
+#endif /* CB2_DSP_CORPO */

@@ -6,6 +6,7 @@
 #include "presets_ext.h"
 #include "saida_estereo.h"
 #include "diag_200.h"
+#include "ram_dsp.h"
 
 #if CB2_DIAG
 _Static_assert(CB2_DSP_EST_ADDR + sizeof(cb2_dsp_est_t) <= CB2_DIAG_ADDR, "cb2_dsp_est_t invadiria o bloco de diagnostico");
@@ -212,19 +213,37 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     return n;
 }
 
+/* Nó 13 de fábrica. No MODO_DSP 2 ele roda o Delay de fábrica, que escreve na RAM onde está o blob do DLY/REV
+ * (ram_dsp.h): com o blob instalado, passa o áudio direto; com o fusível do diagnóstico queimado, desinstala o blob
+ * (se nenhum núcleo estiver nele) e deixa o som de fábrica voltar. Fora do modo 2 o original não roda o Delay. */
+static uint32_t no13_original(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n, int forcar)
+{
+#if CB2_RAMDSP
+    if (MODO_DSP == 2u) {
+        cb2_xip_acquire(1u);
+        int pode = cb2_ramdsp_liberar_original(forcar);
+        cb2_xip_release(1u);
+        if (!pode) return n;
+    }
+#else
+    (void)forcar;
+#endif
+    return NO13_ORIG(a, buf_u32, c, n);
+}
+
 uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
     cb2_checar_pausa_core1();
 #if CB2_DIAG
-    if (cb2_diag()->magic != CB2_DIAG_MAGIC || cb2_diag_fundido()) return NO13_ORIG(a, buf_u32, c, n);
+    if (cb2_diag()->magic != CB2_DIAG_MAGIC || cb2_diag_fundido()) return no13_original(a, buf_u32, c, n, cb2_diag_fundido());
 #endif
 
     cb2_dsp_est_t *est = dsp_est();
     if (est->magic != CB2_MAGIC || !est->init || cb2_ctrl_ptr()->magic != CB2_MAGIC) {
-        return NO13_ORIG(a, buf_u32, c, n);
+        return no13_original(a, buf_u32, c, n, 0);
     }
     if (MODO_DSP != 2u || n != 128u || buf_u32 == 0u) {
-        return NO13_ORIG(a, buf_u32, c, n);
+        return no13_original(a, buf_u32, c, n, 0);
     }
 
 #if CB2_DIAG
@@ -233,6 +252,9 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #endif
     uint32_t t0 = tempo_us();
     cb2_xip_acquire(1u);
+#if CB2_RAMDSP
+    cb2_ramdsp_n1_entrou(); /* daqui em diante o N1 não roda o Delay de fábrica: o blob pode ser instalado */
+#endif
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
     const cb2_preset_t *p = cb2_preset_ativo();
     uint8_t corte = ctrl->corte;

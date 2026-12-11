@@ -15,7 +15,7 @@ Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PA
 Editor do pedal no navegador, feito neste projeto. Ele se comunica com o Cube Baby pelo cabo USB (Web MIDI com SysEx, no Chrome ou Edge) e permite editar a cadeia livre dos 5 blocos (**AMP**, **IR CAB**, **MOD**, **DELAY**, **REVERB** em qualquer ordem) além da audição estéreo offline em 48 kHz (`simulador-v2.js`).
 O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido no pedal, sem usar código de terceiros.
 
-![Visão geral: cadeia de efeitos e painel do amp](studio/imagens/studio-visao-geral.png)
+![Visão geral: cadeia livre de 5 blocos e painel do Amp (Gain, EQ 3 bandas, Master)](studio/imagens/studio-visao-geral.png)
 
 **O que ele faz:**
 - **Cube Baby Plus 2.0 (cadeia livre + estéreo/mono):** autodetectado ao conectar; reorganiza blocos (`◀`/`▶` ou arrastar) com divisão minimax entre os 2 núcleos (`N0`/`N1`) e alerta `#stereoWarn` antes de blocos mono; alterna **Estéreo / Mono** em Mod, Delay (Ping-Pong) e Reverb + chave global `Saída: Estéreo/Mono`.
@@ -23,22 +23,62 @@ O visual segue o design de Gabriel; o protocolo foi lido no firmware e conferido
 - **Audição estéreo offline e banco JSON:** modal *Ouvir Estéreo…* (Web Audio 48 kHz com riff interno ou WAV) e exportar/importar banco `.json`.
 - **Firmware do pedal e recuperação:** backup completo da flash (512 KB pelo modo C), gravação de patch do firmware novo e restauração de fábrica (toda gravação lê 2x antes, guarda cópia e relê 2x depois).
 
-![Curva de distorção (tracejado = fábrica, laranja = nova)](studio/imagens/studio-amp-curva-ganho.png)
+| Modulação | Delay |
+|---|---|
+| ![Painel de modulação: 7 tipos, Mono/Estéreo e forma do LFO](studio/imagens/studio-mod.png) | ![Painel do delay: Digital/Analog/Tape, Normal/Ping-Pong e Tap Tempo](studio/imagens/studio-delay.png) |
+| **Reverb** | **IR Cab** |
+| ![Painel do reverb: Room/Hall/Plate/Spring/Cloud, Decay, Mix, Tone e Modulação](studio/imagens/studio-reverb.png) | ![Painel do IR: importar WAV, Distance, cortes e volume](studio/imagens/studio-ir.png) |
 
-![Painel do reverb com o ajuste fino](studio/imagens/studio-reverb.png)
-
-![Painel do IR: importar WAV, cortes, Distance, forma e resposta em frequência](studio/imagens/studio-ir.png)
+Capturas do Studio 2.0 aberto sem pedal (10/12/2026); com o Plus 2.0 conectado, os medidores mostram o uso real dos 2 núcleos.
 
 **Como abrir:** com o Node.js instalado, rode `node studio/servidor.js "referencia/fabrica/10. Firmwares 7.6.22 (A, B and C)/cubebaby_A_20220706.up"` e acesse http://localhost:8765/studio.html no Chrome (o servidor só atende este computador; o `.up` é usado pelos botões "de fábrica").
 
-## O que há aqui
+## Organização das pastas
 
-Duas áreas, cada uma com um `LEIA-ME.md`, e o que elas usam em comum na raiz:
+Duas áreas (firmware novo e Studio), cada uma com `LEIA-ME.md` e `AGENTS.md` (regras da pasta), mais o que elas usam em comum:
 
-- `referencia/`: cópia mínima e só leitura do que vem do firmware original (`.up` A/B/C da fabricante, referência Java do simulador, analisador de pilha e os documentos de estado). **O estudo do firmware original (decompilação e reescrita) mora no repositório público `REA_Cubebaby_Original`**; este repositório é independente dele (como consultar: `AGENTS.md`, seção "Consultar o Original").
-- `firmware-novo/`: `patch.js`, `dsp/` (1 pasta por bloco: `comum/`, `amp/`, `ir/`, `modulacao/`, `delay/`, `reverb/`, `saida/`), `sistema/` (`base/`: ganchos, saída estéreo, cadeia minimax e log flash `0x5F000`), `versoes/cubebaby_plus_200/`, `saidas/cubebaby_plus_200/` e `testes/`. Mapa em [firmware-novo/LEIA-ME.md](firmware-novo/LEIA-ME.md).
-- `studio/`: Studio (`studio.html`), editor técnico (`index.html`), ponte `servidor.js`, protocolo (`protocolo.js`), simuladores (`simulador.js` e `simulador-v2.js`) e testes offline; versões antigas em `antigos/`.
-- Comum: `AGENTS.md` (manual central para todas as ferramentas de IA), `CLAUDE.md` (só importa o `AGENTS.md`), um `AGENTS.md` por pasta, `.githooks/` (pre-commit com `checar-docs.js`), `.claude/`, `docs/` (`FINDINGS.md`, `docs/descobertas/`, `docs/historico/`), `ferramentas/` (`cube-*.ps1`, `caminhos.js`, `externas.js`, `testes/`) e `backup/` (**só leitura**).
+```text
+REA_Cubebaby_Workspace/
+├── AGENTS.md                  manual central para qualquer IA (regras, decisões, plano, estado)
+├── CLAUDE.md                  só importa o AGENTS.md (Claude Code)
+├── README.md                  esta página
+│
+├── firmware-novo/             firmware Cube Baby Plus 2.0 (LEIA-ME.md tem o mapa)
+│   ├── dsp/                   áudio, 1 pasta por bloco da cadeia
+│   │   ├── comum/             matemática (biquad, seno, conversões)
+│   │   ├── amp/  ir/          os 9 amps e o IR de fábrica, chamados na RAM
+│   │   ├── modulacao/         7 modulações
+│   │   ├── delay/  reverb/    3 delays e 5 reverbs (rodam da RAM desde 10/12)
+│   │   └── saida/             volume, Master e Saída Mono
+│   ├── sistema/base/          ganchos dos 2 núcleos, cadeia livre, presets 0x5F000, DAC estéreo, blobs da RAM
+│   ├── versoes/               receitas de build (cubebaby_plus_200/, diag200-construir.js)
+│   ├── saidas/                firmwares gerados (.up e setores)
+│   ├── testes/                testes offline do firmware
+│   ├── docs/                  especificação, plano e recuperação pelo modo C
+│   └── patch.js               junta o código novo ao .up de fábrica, com travas
+│
+├── studio/                    Cube Baby Studio (editor no navegador)
+│   ├── studio.html            Studio 2.0
+│   ├── index.html             editor técnico (antigo)
+│   ├── protocolo.js           SysEx do pedal, com travas de escrita
+│   ├── servidor.js            ponte local para ler/gravar firmware
+│   ├── simulador-v2.js        audição estéreo offline 48 kHz
+│   ├── imagens/               capturas usadas neste README
+│   └── testes/  docs/  antigos/
+│
+├── referencia/                cópia mínima, só leitura, do firmware original
+│   ├── fabrica/               .up A/B/C da fabricante
+│   ├── docs/                  8 documentos de estado (memória, USB/SysEx, DSP, CPU, Bluetooth...)
+│   ├── dsp/  sistema/         referência dos amps e lista de funções
+│   └── gravacao-teste/        binários usados pelos testes
+│
+├── docs/                      FINDINGS.md, descobertas/ (registro datado) e historico/
+├── ferramentas/               scripts do pedal (cube-*.ps1), caminhos.js e testes/
+├── backup/                    dumps e leituras do pedal: SÓ LEITURA
+└── .githooks/  .claude/       checagem dos .md no commit e configuração do Claude Code
+```
+
+A decompilação e a reescrita do firmware de fábrica moram no repositório público `REA_Cubebaby_Original`; este não depende dele (como consultar: `AGENTS.md`, seção "Consultar o Original").
 
 ## Trabalho online (Codespaces, outras ferramentas e LLMs)
 

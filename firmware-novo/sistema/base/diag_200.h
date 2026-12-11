@@ -18,8 +18,9 @@
 /* 09/12 (Teste B, variações; só valem com CB2_DIAG = 1; na produção nenhum byte muda):
  *   CB2_DIAG_ATIVOS: 0 = blocos do preset; 1 = só DLY; 2 = só REV; 3 = só DLY + REV (os outros blocos desligados).
  *   CB2_DIAG_MONO:   1 = DLY e REV em mono (ignora o estéreo do preset).
- *   CB2_DIAG_TRECHOS: 1 = tempo em µs por trecho dentro de DLY e REV (cb2_diag_marca/desde: SysTick exato no N1,
- *     cb2_diag_us no N0; o chip não tem o contador de ciclos CYCCNT, conferido no pedal em 09/12).
+ *   CB2_DIAG_TRECHOS: 1 = tempo em µs por trecho dentro de DLY e REV (soma, na última chamada, dos intervalos medidos
+ *     com o mesmo relógio de cb2_diag_marca(): SysTick de 1 MHz; no N1 só é exato se n1_relogio = 2, senão 1 ms).
+ *     10/12: antes contava CICLOS pelo DWT CYCCNT, mas este chip NÃO tem CYCCNT (NOCYCCNT, 28/11): trocado por µs.
  *     Os 10 campos blk_ult[5] + blk_max[5] (+0x40..+0x67) viram 10 "slots" de µs da ÚLTIMA chamada:
  *       DLY: 0 antes do laço | 1 decimar + atraso + LFO | 2 leitura + filtros + saturação | 3 escrita + mistura
  *       REV: 4 antes do laço | 5 decimar + LFO + pré-atraso | 6 os 6 ecos (combs) | 7 all-pass + tom | 8 mistura | 9 livre
@@ -93,8 +94,9 @@ typedef struct {
     uint32_t n1_ref;       /* +0xA0 valor do SysTick do N1 logo depois de ligar (para a conferência) */
     uint32_t n13_ult_n1;   /* +0xA4 us da chamada inteira de no13 pelo relógio do N1 (exato se n1_relogio = 2) */
     uint32_t n13_max_n1;   /* +0xA8 */
-    /* 09/12 (variações do Teste B): bits 0-15 = contador de ciclos de N0/N1 (só na 56D81013; hoje sempre 0);
-     * bits 16-17 = CB2_DIAG_ATIVOS, bit 18 = CB2_DIAG_MONO, bit 19 = CB2_DIAG_TRECHOS, bit 20 = trechos em µs */
+    /* 09/12 (variações do Teste B; 10/12: bits 0-15 sem uso, sempre 0; bit 31 = marca de que este campo existe):
+     * bits 16-17 = CB2_DIAG_ATIVOS, bit 18 = CB2_DIAG_MONO, bit 19 = CB2_DIAG_TRECHOS, bit 31 = 1 (layout de 176 B).
+     * Regravado a cada partida, mesmo se a RAM sobreviveu a uma regravação (diagnóstico antigo na RAM). */
     uint32_t modo_diag;    /* +0xAC */
 } cb2_diag_t;              /* 44 x 4 = 176 B */
 
@@ -172,7 +174,10 @@ static inline uint32_t cb2_diag_desde(uint32_t m)
 static inline void cb2_diag_iniciar(void)
 {
     volatile cb2_diag_t *d = cb2_diag();
-    if (d->magic == CB2_DIAG_MAGIC) return;
+    const uint32_t modo = 0x80000000u | ((uint32_t)CB2_DIAG_ATIVOS << 16) | ((uint32_t)(CB2_DIAG_MONO ? 1u : 0u) << 18) |
+                          ((uint32_t)(CB2_DIAG_TRECHOS ? 1u : 0u) << 19);
+    /* A RAM pode sobreviver a uma regravação: o campo de variante é sempre o da versão que está rodando agora. */
+    if (d->magic == CB2_DIAG_MAGIC) { d->modo_diag = modo; return; }
     volatile uint32_t *w = (volatile uint32_t *)CB2_DIAG_ADDR;
     for (unsigned i = 0; i < sizeof(cb2_diag_t) / 4u; i++) w[i] = 0u;
 #if CB2_AMP_RAM
@@ -180,8 +185,7 @@ static inline void cb2_diag_iniciar(void)
 #else
     d->amp_ram = 0u;
 #endif
-    d->modo_diag = ((uint32_t)CB2_DIAG_ATIVOS << 16) | ((uint32_t)(CB2_DIAG_MONO ? 1u : 0u) << 18) |
-                   ((uint32_t)(CB2_DIAG_TRECHOS ? 1u : 0u) << 19) | ((uint32_t)(CB2_DIAG_TRECHOS ? 1u : 0u) << 20);
+    d->modo_diag = modo;
     __asm volatile("dmb" ::: "memory");
     d->magic = CB2_DIAG_MAGIC;
 }
@@ -233,8 +237,15 @@ static inline void cb2_diag_bloco(unsigned blk, uint32_t us)
 }
 
 #if CB2_DIAG_TRECHOS
+/* Diferença em µs entre duas marcas de cb2_diag_marca() do MESMO núcleo (o SysTick do N1 tem 24 bits). */
+static inline uint32_t cb2_diag_delta(uint32_t ini, uint32_t fim)
+{
+    uint32_t r = fim - ini;
+    return cb2_diag_n1_exato() ? (r & 0x00FFFFFFu) : r;
+}
+
 /* Grava n slots a partir de `base` nos 10 campos blk_ult/blk_max (+0x40..+0x67). */
-static inline void cb2_diag_trechos_gravar(unsigned base, const uint32_t *acc, unsigned n)
+static __attribute__((noinline, unused)) void cb2_diag_trechos_gravar(unsigned base, const uint32_t *acc, unsigned n)
 {
     volatile cb2_diag_t *d = cb2_diag();
     if (d->magic != CB2_DIAG_MAGIC) return;
@@ -249,7 +260,14 @@ static inline void cb2_diag_trechos_gravar(unsigned base, const uint32_t *acc, u
 #define CB2_TR_DECL(n)      uint32_t tr_acc[n]; uint32_t tr_t; \
                             for (unsigned tr_i = 0; tr_i < (n); tr_i++) tr_acc[tr_i] = 0u; \
                             tr_t = cb2_diag_marca()
-#define CB2_TR_MARCA(i)     do { tr_acc[i] += cb2_diag_desde(tr_t); tr_t = cb2_diag_marca(); } while (0)
+/* noinline (10/12): com o DLY/REV no blob da RAM (8.180 B, ram_dsp.h) a marca expandida em cada ponto não cabia */
+static __attribute__((noinline, unused)) void cb2_tr_marca(uint32_t *acc, uint32_t *t)
+{
+    uint32_t tr_n = cb2_diag_marca();
+    *acc += cb2_diag_delta(*t, tr_n);
+    *t = tr_n;
+}
+#define CB2_TR_MARCA(i)     cb2_tr_marca(&tr_acc[i], &tr_t)
 #define CB2_TR_GRAVAR(b, n) cb2_diag_trechos_gravar((b), tr_acc, (n))
 #else
 #define CB2_TR_DECL(n)

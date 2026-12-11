@@ -18,6 +18,7 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
   - `0x80BF30..0x80BF37` (`8 B`): telemetria ao vivo `cb2_meter_t` (picos `IN/L/R` 0..255 + `corte` + `cpu_n0_us/cpu_n1_us`).
   - `0x80BF40..0x80BF4F` (`16 B`): controle `MV01` (`Volume geral` global via SysEx, versão `0x00020000`).
   - `0x8358A4..0x835FFF` (`1.884 B`): estado DSP contínuo em tempo real (`est`).
+  - `0x81528C..0x817289` (10/12): código do DLY/REV copiado da flash (`sistema/base/ram_dsp.h`) + magic e flags; a linha do Delay ficou `0x80F28A..0x815289` (12.288 amostras).
 - **Pilha estática (`-fstack-usage`):** `cb2_no17 = 88 B`, `cb2_no13 = 88 B`, `cb2_saida = 48 B`, `flash_save = 48 B`, `flash_load = 48 B` (~376 B no pior caso para pilha de 1 KB).
 
 ## Saída DAC estéreo (`sistema/base/saida_estereo.c`) [VERIFICADO no binário]
@@ -38,7 +39,7 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
 | **Amp** | `dsp/amp/amp_orig.c` | 9 modelos do `.up` | `Gain (0..100)`, `EQ 3 bandas` padrão (120/750/3k Hz ±12 dB), `Master (-24..+12 dB)`, mapa knob `TONE` (`Bass/Middle/Treble/Master`) |
 | **IR Cab** | `dsp/ir/ir_orig.c` | Slots `1..8` | Convolução 512 taps mono da flash/RAM (padrão após Amp) |
 | **Mod** | `dsp/modulacao/mod_orig.c` | 7 (`Flanger`, `Tremolo/Pan`, `Phaser`, `Auto-Wah`, `Filtro Varrido`, `Chorus`, `Dimension`) | `Mono/Estéreo` (Chorus L/R 180°), `Rate`, `Depth`, `Mix`, `Feedback`, knob LFO contínuo (`Seno` 0 → `Tri` 50 → `Serra` 100), `Freq Mín/Máx`, `Estágios`, mapa knob `MOD`. **Dimension** (estilo Boss Dimension C): só `Mix` e 4 botões de modo (`modFlags` bits 4..5); 2 linhas de ~5,5 ms em oposição de fase, cruzadas L/R com passa-altas ~250 Hz; taxa 0,35/0,45/0,55/0,70 Hz e swing 10/19/34/53 amostras por modo = **SUPOSIÇÃO** (ajustar de ouvido) |
-| **Delay** | `dsp/delay/delay_orig.c` | 3 (`Digital`, `Analog`, `Tape`) | `Normal (~682 ms)` / `Ping-Pong (~341 ms/canal)`, `Normal (ms)` / `Tap Tempo` (`BPM 40..240` + botões `1/4..1/16`), `Feedback`, `Mix`, modulação `Rate`/`Depth` |
+| **Delay** | `dsp/delay/delay_orig.c` | 3 (`Digital`, `Analog`, `Tape`) | `Normal (~511 ms)` / `Ping-Pong (~255 ms/canal)` (até 09/12: 682/341; a linha encolheu para o código ir à RAM), `Normal (ms)` / `Tap Tempo` (`BPM 40..240` + botões `1/4..1/16`), `Feedback`, `Mix`, modulação `Rate`/`Depth` |
 | **Reverb** | `dsp/reverb/reverb_orig.c` | 5 (`Room`, `Hall`, `Plate`, `Spring`, `Cloud`) | `Mono/Estéreo`, `Decay`, `Mix` (0–75% sobe cauda mantendo seco; 75–100% crossfade), `Tone`, `Modulação` na cauda, mapa knob `REVERB` |
 
 ## Persistência em flash `0x5F000` (`sistema/base/presets_ext.c`)

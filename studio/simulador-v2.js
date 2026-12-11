@@ -338,7 +338,7 @@
     const tipo = clamp(p.dlyTipo, 0, 2);
     const stOut = !!(p.dlyFlags & 1), stIn = state.isStereo;
     if (stOut && !stIn) { bufR.set(bufL); state.isStereo = true; }
-    const eff = P ? P.cb2DelayEffectiveMs(p) : { amostras: clamp(p.dlyTimeMs * 24, 24, stOut ? 8191 : 16383) };
+    const eff = P ? P.cb2DelayEffectiveMs(p) : { amostras: clamp(p.dlyTimeMs * 24, 24, stOut ? 6120 : 12264) };
     const tamAlvo = eff.amostras;
     const fb = clamp(p.dlyFb * 0.0095, 0, 0.95), mix = clamp(p.dlyMix * 0.01, 0, 1);
     const seco = mix >= 0.5 ? -mix * 2 + 2 : 1, molh = mix >= 0.5 ? 1 : mix * 2;
@@ -352,7 +352,8 @@
       else { rbjHighPass(f[0], 170, 0.8, 24000); rbjLowPass(f[1], 3600, 0.9, 24000); }
     };
     cfg(fL); cfg(fR);
-    const linL = new Float64Array(stOut ? 8192 : 16384), linR = stOut ? new Float64Array(8192) : null;
+    // linha do Delay igual à do firmware desde 10/12: 12.288 mono, 6.144 por lado no Ping-Pong (delay_orig.h)
+    const linL = new Float64Array(stOut ? 6144 : 12288), linR = stOut ? new Float64Array(6144) : null;
     const dec = [0, 0, 0];
     let pL = 0, pR = 0, aL = 0, aR = 0, wob = 0;
 
@@ -366,30 +367,30 @@
         const ex = Math.min(wobAmp, tamAlvo * 0.35);
         const mL = lfoForma(0, wob);
         const mR = lfoForma(0, wob + 0.5);
-        const teto = stOut ? 8190 : 16382;
+        const teto = stOut ? 6142 : 12286;
         atrL = clamp(tamAlvo - ex + 2 * ex * mL, 2, teto);
         atrR = clamp(tamAlvo - ex + 2 * ex * mR, 2, teto);
       }
 
       if (!stOut) {
-        let y = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 16384, atrL)));
+        let y = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 12288, atrL)));
         if (tipo === 1) y = tanhSuave(y * 1.15) * 0.87;
         else if (tipo === 2) y = tanhSuave(y * 1.3) * 0.78;
         linL[pL] = clamp(fb * y + xd, -1, 1);
-        if (++pL >= 16384) pL = 0;
+        if (++pL >= 12288) pL = 0;
         const ant = aL; aL = y;
         bufL[k] = ((ant + y) * 0.5) * molh + seco * bufL[k];
         bufL[k + 1] = y * molh + seco * bufL[k + 1];
         if (stIn) { bufR[k] = ((ant + y) * 0.5) * molh + seco * bufR[k]; bufR[k + 1] = y * molh + seco * bufR[k + 1]; }
       } else {
-        let yL = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 8192, atrL)));
-        let yR = bqStep(fR[1], bqStep(fR[0], lerAnel(linR, pR, 8192, atrR)));
+        let yL = bqStep(fL[1], bqStep(fL[0], lerAnel(linL, pL, 6144, atrL)));
+        let yR = bqStep(fR[1], bqStep(fR[0], lerAnel(linR, pR, 6144, atrR)));
         if (tipo === 1) { yL = tanhSuave(yL * 1.15) * 0.87; yR = tanhSuave(yR * 1.15) * 0.87; }
         else if (tipo === 2) { yL = tanhSuave(yL * 1.3) * 0.78; yR = tanhSuave(yR * 1.3) * 0.78; }
         linL[pL] = clamp(fb * yR + xd, -1, 1);
         linR[pR] = clamp(fb * yL, -1, 1);
-        if (++pL >= 8192) pL = 0;
-        if (++pR >= 8192) pR = 0;
+        if (++pL >= 6144) pL = 0;
+        if (++pR >= 6144) pR = 0;
         const al = aL, ar = aR; aL = yL; aR = yR;
         bufL[k] = ((al + yL) * 0.5) * molh + seco * bufL[k];
         bufL[k + 1] = yL * molh + seco * bufL[k + 1];

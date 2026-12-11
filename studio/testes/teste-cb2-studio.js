@@ -108,12 +108,15 @@ function testarProtocolo() {
     ok(jogou, 'trava CB2 recusa: ' + desc);
   }
 
-  // Delay efetivo (Livre, BPM, Ping-Pong cap 341 ms)
+  // Delay efetivo (Livre, BPM, Ping-Pong cap 255 ms; mono 511 ms desde 10/12)
   const dMono = P.cb2DelayEffectiveMs({ dlyTimeMs: 500, dlyBpm: 120, dlyFlags: 0, dlyFigura: 0 });
   const dBpmMono = P.cb2DelayEffectiveMs({ dlyTimeMs: 320, dlyBpm: 120, dlyFlags: 2, dlyFigura: 0 });
   const dBpmPp = P.cb2DelayEffectiveMs({ dlyTimeMs: 320, dlyBpm: 120, dlyFlags: 3, dlyFigura: 0 });
-  ok(dMono.ms === 500 && !dMono.capado && dBpmMono.ms === 500 && dBpmPp.capado && dBpmPp.tetoMs === 341 && Math.abs(dBpmPp.ms - 341.3) < 0.2,
-    'cb2DelayEffectiveMs: 500 ms mono, BPM 120 1/4 = 500 ms, Ping-Pong limita em 341 ms');
+  ok(dMono.ms === 500 && !dMono.capado && dBpmMono.ms === 500 && dBpmPp.capado && dBpmPp.tetoMs === 255 && dBpmPp.ms === 255 && dBpmPp.amostras === 6120,
+    'cb2DelayEffectiveMs: 500 ms mono, BPM 120 1/4 = 500 ms, Ping-Pong limita em 255 ms (6120 amostras)');
+  const dVelho = P.cb2DelayEffectiveMs({ dlyTimeMs: 682, dlyBpm: 120, dlyFlags: 0, dlyFigura: 0 });
+  ok(dVelho.amostras === 511 * 24 && dVelho.tetoMs === 511,
+    'cb2DelayEffectiveMs: preset antigo de 682 ms cai para 511 ms (12264 amostras)');
 
   // 120 permutações da cadeia livre: Amp (0) e IR (1) sempre em núcleos opostos
   const perms = [];

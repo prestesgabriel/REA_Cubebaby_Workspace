@@ -1,6 +1,7 @@
-/* Bloco de Delay baseado em REA_Cubebaby_Original/dsp/delay/delay.c (24 kHz, linha 16.384 int16).
+/* Bloco de Delay baseado em REA_Cubebaby_Original/dsp/delay/delay.c (24 kHz; linha do original 16.384 int16,
+ * aqui encurtada para 12.288 em 10/12: os 8 KB do fim viram código do DLY/REV na RAM, ver ram_dsp.c).
  * Tipos: Digital (0), Analog (1), Tape (2).
- * Modos: Mono (linha 16384 = ~682 ms) ou Estereo Ping-Pong (2x 8192 = ~341 ms por lado).
+ * Modos: Mono (linha 12288 = ~512 ms) ou Estereo Ping-Pong (2x 6144 = ~256 ms por lado).
  * Corrige o bug da amostra par no upsampling 24 -> 48 kHz em float. */
 #ifndef CB2_DELAY_ORIG_H
 #define CB2_DELAY_ORIG_H
@@ -8,7 +9,8 @@
 #include <stdint.h>
 #include "../comum/math_cb2.h"
 
-#define CB2_DELAY_LINHA 16384u
+#define CB2_DELAY_LINHA 12288u            /* 0x80F28A..0x81528A (24.576 B) */
+#define CB2_DELAY_LADO  (CB2_DELAY_LINHA / 2u) /* Ping-Pong: 6144 por lado */
 
 typedef struct {
     uint8_t  tipo_atual;

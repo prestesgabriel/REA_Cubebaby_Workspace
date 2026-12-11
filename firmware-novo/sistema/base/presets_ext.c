@@ -482,7 +482,7 @@ void cb2_sync_controls(void)
                     if (p->dly_flags & 2u) {
                         p->dly_bpm = (uint16_t)(40u + ((uint32_t)cru * 200u + 63u) / 127u);
                     } else {
-                        p->dly_time_ms = (uint16_t)(20u + ((uint32_t)cru * 662u + 63u) / 127u);
+                        p->dly_time_ms = (uint16_t)(20u + ((uint32_t)cru * 491u + 63u) / 127u); /* 20..511 ms */
                     }
                     break;
                 case 7:
