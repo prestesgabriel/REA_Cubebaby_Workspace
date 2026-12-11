@@ -1,5 +1,10 @@
 #include "delay_orig.h"
 #include "../../sistema/base/diag_200.h"
+#include "../../sistema/base/ram_dsp.h"
+
+/* Desde 10/12 o corpo roda da RAM: entra no blob de ram_dsp.c (e no teste do PC); na flash ficam só as pontes de
+ * ram_dsp_ponte.c com os mesmos nomes. CB2_RAMDSP=0 volta ao corpo na flash. */
+#if CB2_DSP_CORPO
 
 #ifdef HOST_TEST
 #define DLY_LINHA(e) ((e)->linha)
@@ -25,15 +30,20 @@ static void config_filtros_tipo(cb2_dly_est_t *e, uint8_t tipo)
     cb2_biquad_zera(&e->filtro_r[0]); cb2_biquad_zera(&e->filtro_r[1]);
 }
 
+/* Linha encurtada em 10/12 (12.288 mono, 6.144 por lado no Ping-Pong) para liberar 8 KB de RAM para o código do
+ * DLY/REV (ram_dsp.c): tam deixou de ser potência de 2, então a volta no anel é por comparação (sem máscara).
+ * Correção de 10/12: a fração sai da parte inteira ANTES da volta no anel. Se d = -0,0003, "d + tam" arredonda
+ * para tam exato em float; antes i virava 0 e fr = d - i = tam (estalo de volume máximo). Agora fr = 0 (igual
+ * ao simulador-v2.js). Com i = tam (esse caso), a comparação devolve i = 0. */
 static float ler_anel_i16(const int16_t *lin, int pos, int tam, float atraso)
 {
     float d = (float)pos - atraso;
     while (d < 0.0f) d += (float)tam;
     int i = (int)d;
-    if (i >= tam) i %= tam;
+    float fr = d - (float)i;
+    while (i >= tam) i -= tam;
     int j = i + 1;
     if (j >= tam) j = 0;
-    float fr = d - (float)i;
     float a = (float)lin[i] * 3.0517578e-05f;
     float b = (float)lin[j] * 3.0517578e-05f;
     return (1.0f - fr) * a + fr * b;
@@ -85,7 +95,7 @@ void cb2_delay_processar(
     stereo_on = stereo_on ? 1u : 0u;
     CB2_TR_DECL(4);   /* só na versão de diagnóstico com CB2_DIAG_TRECHOS: slots 0..3 (diag_200.h) */
 
-    uint16_t max_t = stereo_on ? 8191u : 16383u;
+    uint16_t max_t = stereo_on ? (uint16_t)(CB2_DELAY_LADO - 1u) : (uint16_t)(CB2_DELAY_LINHA - 1u);
     if (tam_alvo < 24u) tam_alvo = 24u;
     if (tam_alvo > max_t) tam_alvo = max_t;
 
@@ -136,10 +146,10 @@ void cb2_delay_processar(
                 float max_ex = L * 0.35f;
                 float ex = (wob_amp < max_ex) ? wob_amp : max_ex;
                 float m = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
-                atraso = cb2_clampf(L - ex + 2.0f * ex * m, 2.0f, 16382.0f);
+                atraso = cb2_clampf(L - ex + 2.0f * ex * m, 2.0f, (float)(CB2_DELAY_LINHA - 2u));
             }
             CB2_TR_MARCA(1);
-            float eco = ler_anel_i16(lin, e->pos_l, 16384, atraso);
+            float eco = ler_anel_i16(lin, e->pos_l, (int)CB2_DELAY_LINHA, atraso);
             float y = cb2_biquad_step(&e->filtro_l[0], eco);
             y = cb2_biquad_step(&e->filtro_l[1], y);
             if (tipo == 1u) y = cb2_tanh_suave(y * 1.15f) * 0.87f;
@@ -147,7 +157,7 @@ void cb2_delay_processar(
 
             CB2_TR_MARCA(2);
             lin[e->pos_l] = cb2_cvt_q15(fb * y + x_dec);
-            if (++e->pos_l >= 16384) e->pos_l = 0;
+            if (++e->pos_l >= (int)CB2_DELAY_LINHA) e->pos_l = 0;
 
             float ant = e->ant_l;
             e->ant_l = y;
@@ -161,7 +171,7 @@ void cb2_delay_processar(
         }
     } else {
         int16_t *linL = lin;
-        int16_t *linR = lin + 8192;
+        int16_t *linR = lin + CB2_DELAY_LADO;
         for (int k = 0; k < half; k++) {
             float v0 = st_in ? (bufL[2 * k] + bufR[2 * k]) * 0.5f : bufL[2 * k];
             float v1 = st_in ? (bufL[2 * k + 1] + bufR[2 * k + 1]) * 0.5f : bufL[2 * k + 1];
@@ -179,15 +189,15 @@ void cb2_delay_processar(
                 float ex = (wob_amp < max_ex) ? wob_amp : max_ex;
                 float mL = (cb2_sin_ciclo(e->fase_wob + 0.75f) + 1.0f) * 0.5f;
                 float mR = 1.0f - mL; /* seno defasado meio ciclo = espelho exato do L */
-                atrasoL = cb2_clampf(L - ex + 2.0f * ex * mL, 2.0f, 8190.0f);
-                atrasoR = cb2_clampf(L - ex + 2.0f * ex * mR, 2.0f, 8190.0f);
+                atrasoL = cb2_clampf(L - ex + 2.0f * ex * mL, 2.0f, (float)(CB2_DELAY_LADO - 2u));
+                atrasoR = cb2_clampf(L - ex + 2.0f * ex * mR, 2.0f, (float)(CB2_DELAY_LADO - 2u));
             }
             CB2_TR_MARCA(1);
-            float ecoL = ler_anel_i16(linL, e->pos_l, 8192, atrasoL);
+            float ecoL = ler_anel_i16(linL, e->pos_l, (int)CB2_DELAY_LADO, atrasoL);
             float yL = cb2_biquad_step(&e->filtro_l[0], ecoL);
             yL = cb2_biquad_step(&e->filtro_l[1], yL);
 
-            float ecoR = ler_anel_i16(linR, e->pos_r, 8192, atrasoR);
+            float ecoR = ler_anel_i16(linR, e->pos_r, (int)CB2_DELAY_LADO, atrasoR);
             float yR = cb2_biquad_step(&e->filtro_r[0], ecoR);
             yR = cb2_biquad_step(&e->filtro_r[1], yR);
 
@@ -197,8 +207,8 @@ void cb2_delay_processar(
             CB2_TR_MARCA(2);
             linL[e->pos_l] = cb2_cvt_q15(fb * yR + x_dec);
             linR[e->pos_r] = cb2_cvt_q15(yL * fb);
-            if (++e->pos_l >= 8192) e->pos_l = 0;
-            if (++e->pos_r >= 8192) e->pos_r = 0;
+            if (++e->pos_l >= (int)CB2_DELAY_LADO) e->pos_l = 0;
+            if (++e->pos_r >= (int)CB2_DELAY_LADO) e->pos_r = 0;
 
             float al = e->ant_l, ar = e->ant_r;
             e->ant_l = yL; e->ant_r = yR;
@@ -211,3 +221,5 @@ void cb2_delay_processar(
     }
     CB2_TR_GRAVAR(0, 4);
 }
+
+#endif /* CB2_DSP_CORPO */

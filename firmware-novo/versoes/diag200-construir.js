@@ -13,6 +13,8 @@
 //   em vez de girar no laço (ram_xip_lock.c com CB2_XIP_WFE=1) e (2) relógio exato do N1 (SysTick dele, sem interrupção).
 //   Pergunta que responde: DLY/REV (~45/87 ms) ficam lentos porque o N0 gira esperando o mutex enquanto o N1 roda da flash?
 // Precisa do ram_trampoline_bin.h gerado pelo construir.js da cubebaby_plus_200 (rodar aquele antes).
+// 10/12: cada versão gera o seu blob do DLY/REV na RAM (ram_dsp_bin.h, ver sistema/base/ram_dsp.h) com os mesmos defines;
+//   se não couber em 8.180 B (só com --trechos), compila o blob com -Oz e avisa no console.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const { gerar } = require('../patch.js');
@@ -68,14 +70,29 @@ function construir(saidaArg, espera = false, op = {}) {
       }
       if (!r) throw erro;
     }
+    /* blob do DLY/REV na RAM com os mesmos defines desta versão (CB2_DIAG, trechos...), num ram_dsp_bin.h só dela */
+    const defines = (espera ? ['CB2_DIAG=1', 'CB2_XIP_WFE=1', 'CB2_XIP_SEV=' + sev] : ['CB2_DIAG=1']).concat(defVar);
+    const { compilarRamDsp } = require(path.join(RECEITA, 'construir.js'));
+    /* com --trechos a instrumentação pode não caber em 8.180 B com -Os: tenta -Oz (como o mutex acima) */
+    let rd = null, opRd = [];
+    for (const extra of [[], ['-Oz']]) {
+      try {
+        rd = compilarRamDsp(path.join(tmp, 'blobdsp'), { defines, opcoes: extra, cabecalho: path.join(tmp, 'ram_dsp_bin.h') });
+        opRd = extra;
+        break;
+      } catch (e) {
+        if (!/excedeu/.test(e.message) || extra.length) throw e;
+      }
+    }
+    console.log('DLY/REV RAM (0x81528C): ' + rd.tam + ' B' + (opRd.length ? ' (' + opRd.join(' ') + ')' : ''));
     const abs = (f) => path.resolve(RECEITA, f);
     const proj = {
       ...base,
       nome: (espera ? 'DIAGNOSTICO de CPU do Plus 2.0 - Teste B: N0 espera com WFE + relogio exato do N1 (fusivel 2.600 us)'
                    : 'DIAGNOSTICO de CPU do Plus 2.0 (contadores em 0x835F90 + fusivel 2.600 us)') +
             (sufixo ? ' [variacao' + sufixo + ']' : ''),
-      defines: (espera ? ['CB2_DIAG=1', 'CB2_XIP_WFE=1', 'CB2_XIP_SEV=' + sev] : ['CB2_DIAG=1']).concat(defVar),
-      incluir: espera ? [tmp, ...base.incluir.map(abs)] : base.incluir.map(abs),
+      defines,
+      incluir: [tmp, ...base.incluir.map(abs)], /* tmp primeiro: ram_dsp_bin.h (e, no Teste B, ram_trampoline_bin.h) desta versão */
       fontes: base.fontes.map((f) => path.relative(tmp, abs(f))),
     };
     const projPath = path.join(tmp, 'projeto.json');

@@ -85,3 +85,6 @@ Mantidas para registro; **não usar**. A coluna "Substituída por" diz o que val
 - **10/12** · `SUPERADO 10/12` · Variação `--trechos` do Teste B medindo CICLOS pelo contador DWT `CYCCNT` de cada núcleo (entrada de 09/12 em `17-plus-200-cpu-xip.md`)
   - *Fonte:* `docs/descobertas/08-cpu-e-ram.md` (28/11): `DWT_CTRL = 0x4F000000`, bit `NOCYCCNT` = 1
   - *Substituída por:* tempo por trecho em microssegundos pelo SysTick de 1 MHz (`cb2_diag_marca()`/`cb2_diag_delta()` em `diag_200.h`)
+- **10/12** · `SUPERADO 10/12` · Teto do Delay do Plus 2.0: Mono ~682 ms (16.383 amostras) e Ping-Pong ~341 ms (8.191)
+  - *Fonte:* `cb2_proto.h`/`protocolo.js` até 09/12
+  - *Substituída por:* Mono 511 ms (12.264 amostras) e Ping-Pong 255 ms (6.120): os 8 KB do fim da linha viram o código do DLY/REV na RAM (`17-plus-200-cpu-xip.md`, 10/12)
