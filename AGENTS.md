@@ -2,7 +2,20 @@
 
 **Manual central do projeto para qualquer agente de IA** (Claude, Codex etc.); o `CLAUDE.md` só importa este arquivo. Até 02/12/2026 este texto ficava no `CLAUDE.md`: nos registros datados e no histórico, "CLAUDE.md" quer dizer este manual. Valem para qualquer tarefa sobre o pedal, arquivos .up, CubeSuite, SysEx, presets, IRs ou firmware. **Reorganizado em 2026-11-29; estado atualizado até 2026-12-10** (carregado em toda sessão: regras, decisões e estado; detalhes técnicos em `docs/` de cada área e em `docs/descobertas/`). Registro das descobertas: `docs/FINDINGS.md` e `docs/descobertas/`. Histórico (só consulta): `docs/historico/`.
 
-A cada descoberta (data, afirmação, rótulo, fonte e como validar): (1) acrescentar no fim do arquivo do assunto em `docs/descobertas/` (ver `docs/FINDINGS.md`); (2) se mudar o estado atual, atualizar o `docs/` da área; (3) atualizar este arquivo só se mudar regra, decisão, roteiro ou pendência, mantendo-o curto. **Limites de todo .md: só em `ferramentas/testes/checar-docs.js`**; após editar qualquer .md, rodar `C:\Users\prest\tools\node\node.exe ferramentas\testes\checar-docs.js`. Ao mudar decisão, corrigir no lugar e registrar a superada em `13-conclusoes-superadas.md`. Ler só o arquivo do assunto.
+### Registro de descobertas e documentação
+
+Para cada descoberta, registre **data, afirmação, rótulo, fonte e forma de validação**:
+
+1. Acrescente-a ao fim do arquivo correspondente em `docs/descobertas/` (consulte `docs/FINDINGS.md`).
+2. Se a descoberta mudar o estado atual, atualize o documento da área em `docs/`.
+3. Atualize este arquivo somente se houver mudança em regra, decisão, roteiro ou pendência; mantenha-o curto.
+
+### Regras para editar documentos
+
+- O único local autorizado para definir limites de arquivos `.md` é `ferramentas/testes/checar-docs.js`.
+- Após editar qualquer arquivo `.md`, execute: ```C:\Users\prest\tools\node\node.exe ferramentas\testes\checar-docs.js``` 
+- Ao mudar uma decisão, atualize-a no local correspondente e registre a decisão superada em 13-conclusoes-superadas.md.
+- Leia somente o arquivo relacionado ao assunto.
 
 ## Objetivo e usuário
 - Melhorar timbres, efeitos e roteamento do Cube Baby com firmware próprio no estilo do UltraRig.
