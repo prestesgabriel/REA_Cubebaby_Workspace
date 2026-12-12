@@ -42,6 +42,29 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
 | **Delay** | `dsp/delay/delay_orig.c` | 3 (`Digital`, `Analog`, `Tape`) | `Normal (~511 ms)` / `Ping-Pong (~255 ms/canal)` (até 09/12: 682/341; a linha encolheu para o código ir à RAM), `Normal (ms)` / `Tap Tempo` (`BPM 40..240` + botões `1/4..1/16`), `Feedback`, `Mix`, modulação `Rate`/`Depth` |
 | **Reverb** | `dsp/reverb/reverb_orig.c` | 5 (`Room`, `Hall`, `Plate`, `Spring`, `Cloud`) | `Mono/Estéreo`, `Decay`, `Mix` (0–75% sobe cauda mantendo seco; 75–100% crossfade), `Tone`, `Modulação` na cauda, mapa knob `REVERB` |
 
+### Fechamento offline Amp/IR/Modulação (2026-12-12)
+
+- **F03 · Amp/EQ/Tone/Master [VERIFICADO no código e no binário]**
+  - As 9 curvas usam `amp_processar` da fábrica via `0x008328F1`: passa-alta 20 Hz, ganho, 10 biquads de entrada/saída, decimação e mix continuam os mesmos blocos originais.
+  - `Gain` 0..100 interpola continuamente as 8 posições originais de pré-ganho e pós-curva; não substitui nem renomeia os 9 amps.
+  - `EQ 3 bandas` é uma extensão RBJ: Bass 120 Hz, Middle 750 Hz, Treble 3000 Hz, ±12 dB. Ela troca o par de Tone quando ativa.
+  - `Tone` usa a tabela fábrica de 16 conjuntos de 2 biquads em `0x00C488C0`, mantida como alternativa à EQ.
+  - `Master` é uma extensão própria de -24..+12 dB com rampa suave por bloco e limite de segurança.
+  - O som real ainda não foi fechado por ouvido no pedal. \[SUPOSIÇÃO: a resposta dos extras, principalmente EQ e Master, coincide com o objetivo previsto\]
+
+- **F04 · IR e posição na cadeia [VERIFICADO no código e nos testes host]**
+  - IR usa 512 taps, o mesmo ganho `(1 − ganho)` e a mesma convolução direta do firmware original. `cab_slot=0` é bypass; slots 1..8 carregam os dados de fábrica do bloco.
+  - Diferente da cadeia original fixa, o Plus 2.0 permite 120 permutações. IR é mono e, se houver estéreo antes dele, a cadeia soma L/R como `(L+R)*0.5f`.
+  - A posição não é fixa: ela pode ocupar qualquer um dos cinco blocos da permutação. A divisão minimax mantém AMP e IR em núcleos opostos.
+  - A sequência de ganho/limite do bloco é fechada offline; a diferença entre slots reais e a memória dos aparelhos continua sem comparação auditiva.
+
+- **F05 · 7 modulações [VERIFICADO no código; cobertura host parcial]**
+  - São fechados: Flanger, Tremolo/Auto-Pan, Phaser 1..3 estágios, Auto-Wah, Filtro Varrido, Chorus e Dimension.
+  - Flanger/Chorus usam linhas de atraso; Tremolo usa ganho e pode virar pan em estéreo; Phaser, Wah e Filtro usam filtros varridos; Mono/Estéreo, Rate, Depth, Mix, Feedback, forma do LFO e faixa de frequência seguem a API do preset.
+  - Chorus usa duas vozes defasadas em 180° em estéreo; Flanger/Tremolo/Phaser/Wah/Filtro seguem defasagem L/R compatível com o bloco original ou com a extensão estéreo do Plus.
+  - Os seis tipos derivados do original têm estrutura confirmada no código; os parâmetros internos exatos e o som não são considerados confirmados até o teste auditivo no pedal.
+  - Dimension é uma extensão própria: 4 modos, duas linhas curtas em oposição de fase e passagem de graves. Taxas, swings e resposta cruzada estão marcados como \[SUPOSIÇÃO\] na especificação e dependem de ajuste de ouvido.
+
 ## Persistência em flash `0x5F000` (`sistema/base/presets_ext.c`)
 
 - Registro circular de **16 × 256 B** (`0x5F000..0x5FFFF`) com magic, sequência monotônica, `globalFlags`, `BANCO[3]` (192 B) e CRC-16, evitando desgaste de setor.
@@ -55,3 +78,5 @@ node firmware-novo/testes/teste-cubebaby_plus_200.js
 node studio/testes/teste-cb2-studio.js
 ```
 *(No Linux com GCC ARM instalado fora do caminho padrão Windows, prefixar com `CUBE_ARM_BIN=/usr/bin`.)*
+
+**Build de 2026-12-12 (gcc 15.3.rel2, DLY/REV na RAM) [VERIFICADO: 2 builds do Plus com SHA256 igual, testes host OK]:** Plus 21.080 B, SHA256 `b06430c2126db057b02e4ec49a1c6f62d993c3fdc73f75d47ec8cea09a1e2c16`; blob DLY/REV 6.276 B de 8.180 B (`0x81528C`); Teste B (`diag200_espera`) 22.444 B, SHA256 `37EAF64A1B8248343474990E95BAD13758B02FD09C086AC9CF267A23A1D66495`. Execução em `0x815xxx` e tempos < 2600 µs seguem [SUPOSIÇÃO] até P01/P02. Nada gravado no pedal.
