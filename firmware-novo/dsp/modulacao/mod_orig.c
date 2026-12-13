@@ -48,7 +48,7 @@ static float bq_step_4(float x, const float co[5], float *st)
     return y;
 }
 
-static float ler_anel(const float *linha, int pos, int tam, float atraso)
+static inline float ler_anel(const float *linha, int pos, int tam, float atraso)
 {
     float d = (float)pos - atraso;
     while (d < 0.0f) d += (float)tam;
@@ -69,6 +69,7 @@ static float phaser_b1(float fmin, float span, float lfo, float um_a)
 
 /* Os 3 coeficientes do passa-banda (Auto-Wah e Filtro Varrido) que mudam com o LFO:
  * b0 (e -b0 no 3o termo), c3 (= a1) e c4 (= a2). O 2o termo e sempre 0. */
+#if !defined(CB2_RAMDSP_BLOB)
 typedef struct { float b0, c3, c4; } mod_banda_t;
 
 static mod_banda_t banda_coef(uint8_t tipo, float fmin, float span, float qmul, float lfo)
@@ -93,6 +94,7 @@ static mod_banda_t banda_coef(uint8_t tipo, float fmin, float span, float qmul, 
     }
     return r;
 }
+#endif
 
 void cb2_mod_iniciar(cb2_mod_est_t *e)
 {
@@ -170,41 +172,60 @@ void cb2_mod_processar(
 
     if (tipo == 5u) {
         /* CHORUS: 2 vozes defasadas em 180 deg (corrige bug das 2 vozes identicas do original).
-         * Se entrada ja estereo (dupla linha), divide 900 -> 450 L + 450 R. */
+         * Se entrada ja estereo (dupla linha), divide 900 -> 450 L + 450 R.
+         * LFO calculado a cada MOD_GRUPO amostras (como Phaser/Wah) para cortar 8x as chamadas de seno. */
         int tam = (st_out && st_in) ? 450 : 900;
         float centro = (tam == 450) ? 180.0f : 380.0f;
         float swing  = (tam == 450) ? (depth * 240.0f) : (depth * 480.0f);
         int pos = (int)MOD_POS(e);
         if (pos >= tam) pos = 0;
+        float pg = ph;
+        float l0 = lfo_forma(lfo_f, pg);
 
-        for (int i = 0; i < n; i++) {
-            ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float l1 = lfo_forma(lfo_f, ph);
-            float l2 = lfo_oposto(lfo_f, l1, ph);
-            float xl = bufL[i];
-            float xr = st_in ? bufR[i] : xl;
-            if (st_out) {
-                float wl = ler_anel(lin, pos, tam, centro + l1 * swing);
-                float wr = ler_anel(lin + ((tam == 450) ? 450 : 0), pos, tam, centro + l2 * swing);
-                wl = cb2_biquad_step(&e->pre_l[0], wl);
-                wr = cb2_biquad_step(&e->pre_r[0], wr);
-                lin[pos] = xl + fb * wl;
-                if (tam == 450) lin[450 + pos] = xr + fb * wr;
-                bufL[i] = mix * wl + (1.0f - mix) * xl;
-                bufR[i] = mix * wr + (1.0f - mix) * xr;
-            } else {
-                float r1 = ler_anel(lin, pos, tam, centro + l1 * swing);
-                float r2 = ler_anel(lin, pos, tam, centro + l2 * swing);
-                float w = cb2_biquad_step(&e->pre_l[0], (r1 + r2) * 0.5f);
-                lin[pos] = xl + fb * w;
-                bufL[i] = mix * w + (1.0f - mix) * xl;
-                if (st_in) {
-                    float w2 = cb2_biquad_step(&e->pre_r[0], r2);
-                    bufR[i] = mix * w2 + (1.0f - mix) * xr;
+        for (int i0 = 0; i0 < n; i0 += MOD_GRUPO) {
+            int m = (n - i0 < MOD_GRUPO) ? (n - i0) : MOD_GRUPO;
+            float pf = pg;
+            for (int j = 0; j < m; j++) { pf += passo; if (pf >= 1.0f) pf -= 1.0f; }
+            float l_end = lfo_forma(lfo_f, pf);
+            float dl = (l_end - l0) * (1.0f / (float)m);
+            float l1 = l0;
+            int exato = (lfo_f > 0u) && ((int)(pg * 2.0f) != (int)(pf * 2.0f));
+            float pj = pg;
+            for (int i = i0; i < i0 + m; i++) {
+                if (exato) {
+                    pj += passo; if (pj >= 1.0f) pj -= 1.0f;
+                    l1 = lfo_forma(lfo_f, pj);
+                } else {
+                    l1 += dl;
                 }
+                float l2 = lfo_oposto(lfo_f, l1, exato ? pj : pf);
+                float xl = bufL[i];
+                float xr = st_in ? bufR[i] : xl;
+                if (st_out) {
+                    float wl = ler_anel(lin, pos, tam, centro + l1 * swing);
+                    float wr = ler_anel(lin + ((tam == 450) ? 450 : 0), pos, tam, centro + l2 * swing);
+                    wl = cb2_biquad_step(&e->pre_l[0], wl);
+                    wr = cb2_biquad_step(&e->pre_r[0], wr);
+                    lin[pos] = xl + fb * wl;
+                    if (tam == 450) lin[450 + pos] = xr + fb * wr;
+                    bufL[i] = mix * wl + (1.0f - mix) * xl;
+                    bufR[i] = mix * wr + (1.0f - mix) * xr;
+                } else {
+                    float r1 = ler_anel(lin, pos, tam, centro + l1 * swing);
+                    float r2 = ler_anel(lin, pos, tam, centro + l2 * swing);
+                    float w = cb2_biquad_step(&e->pre_l[0], (r1 + r2) * 0.5f);
+                    lin[pos] = xl + fb * w;
+                    bufL[i] = mix * w + (1.0f - mix) * xl;
+                    if (st_in) {
+                        float w2 = cb2_biquad_step(&e->pre_r[0], r2);
+                        bufR[i] = mix * w2 + (1.0f - mix) * xr;
+                    }
+                }
+                if (++pos >= tam) pos = 0;
             }
-            if (++pos >= tam) pos = 0;
+            pg = pf; l0 = l_end;
         }
+        ph = pg;
         MOD_POS(e) = (int16_t)pos;
     } else if (tipo == 0u) {
         /* FLANGER: 1..15 ms com feedback; em estereo L/R defasados em 180 deg */
@@ -212,42 +233,78 @@ void cb2_mod_processar(
         float swing = depth * ((tam == 450) ? 400.0f : 800.0f);
         int pos = (int)MOD_POS(e);
         if (pos >= tam) pos = 0;
-        for (int i = 0; i < n; i++) {
-            ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float l1 = lfo_forma(lfo_f, ph);
-            float l2 = lfo_oposto(lfo_f, l1, ph);
-            float xl = bufL[i];
-            float xr = st_in ? bufR[i] : xl;
-            float wl = ler_anel(lin, pos, tam, 4.0f + l1 * swing);
-            wl = cb2_biquad_step(&e->pre_l[0], wl);
-            lin[pos] = xl + fb * wl;
-            bufL[i] = mix * wl + (1.0f - mix) * xl;
-            if (st_out) {
-                float wr = ler_anel(lin + ((tam == 450) ? 450 : 0), pos, tam, 4.0f + l2 * swing);
-                wr = cb2_biquad_step(&e->pre_r[0], wr);
-                if (tam == 450) lin[450 + pos] = xr + fb * wr;
-                bufR[i] = mix * wr + (1.0f - mix) * xr;
-            } else if (st_in) {
-                bufR[i] = mix * wl + (1.0f - mix) * xr;
+        float pg = ph;
+        float l0 = lfo_forma(lfo_f, pg);
+        for (int i0 = 0; i0 < n; i0 += MOD_GRUPO) {
+            int m = (n - i0 < MOD_GRUPO) ? (n - i0) : MOD_GRUPO;
+            float pf = pg;
+            for (int j = 0; j < m; j++) { pf += passo; if (pf >= 1.0f) pf -= 1.0f; }
+            float l_end = lfo_forma(lfo_f, pf);
+            float dl = (l_end - l0) * (1.0f / (float)m);
+            float l1 = l0;
+            int exato = (lfo_f > 0u) && ((int)(pg * 2.0f) != (int)(pf * 2.0f));
+            float pj = pg;
+            for (int i = i0; i < i0 + m; i++) {
+                if (exato) {
+                    pj += passo; if (pj >= 1.0f) pj -= 1.0f;
+                    l1 = lfo_forma(lfo_f, pj);
+                } else {
+                    l1 += dl;
+                }
+                float l2 = lfo_oposto(lfo_f, l1, exato ? pj : pf);
+                float xl = bufL[i];
+                float xr = st_in ? bufR[i] : xl;
+                float wl = ler_anel(lin, pos, tam, 4.0f + l1 * swing);
+                wl = cb2_biquad_step(&e->pre_l[0], wl);
+                lin[pos] = xl + fb * wl;
+                bufL[i] = mix * wl + (1.0f - mix) * xl;
+                if (st_out) {
+                    float wr = ler_anel(lin + ((tam == 450) ? 450 : 0), pos, tam, 4.0f + l2 * swing);
+                    wr = cb2_biquad_step(&e->pre_r[0], wr);
+                    if (tam == 450) lin[450 + pos] = xr + fb * wr;
+                    bufR[i] = mix * wr + (1.0f - mix) * xr;
+                } else if (st_in) {
+                    bufR[i] = mix * wl + (1.0f - mix) * xr;
+                }
+                if (++pos >= tam) pos = 0;
             }
-            if (++pos >= tam) pos = 0;
+            pg = pf; l0 = l_end;
         }
+        ph = pg;
         MOD_POS(e) = (int16_t)pos;
     } else if (tipo == 1u) {
         /* TREMOLO / AUTO-PAN: modulo original corrigido + Auto-Pan quando Estereo ativo */
         float eff_d = depth * mix;
-        for (int i = 0; i < n; i++) {
-            ph += passo; if (ph >= 1.0f) ph -= 1.0f;
-            float l1 = lfo_forma(lfo_f, ph);
-            float gl = 1.0f - l1 * eff_d;
-            bufL[i] *= gl;
-            if (st_out) {
-                float gr = 1.0f - lfo_oposto(lfo_f, l1, ph) * eff_d;
-                bufR[i] *= gr;
-            } else if (st_in) {
-                bufR[i] *= gl;
+        float pg = ph;
+        float l0 = lfo_forma(lfo_f, pg);
+        for (int i0 = 0; i0 < n; i0 += MOD_GRUPO) {
+            int m = (n - i0 < MOD_GRUPO) ? (n - i0) : MOD_GRUPO;
+            float pf = pg;
+            for (int j = 0; j < m; j++) { pf += passo; if (pf >= 1.0f) pf -= 1.0f; }
+            float l_end = lfo_forma(lfo_f, pf);
+            float dl = (l_end - l0) * (1.0f / (float)m);
+            float l1 = l0;
+            int exato = (lfo_f > 0u) && ((int)(pg * 2.0f) != (int)(pf * 2.0f));
+            float pj = pg;
+            for (int i = i0; i < i0 + m; i++) {
+                if (exato) {
+                    pj += passo; if (pj >= 1.0f) pj -= 1.0f;
+                    l1 = lfo_forma(lfo_f, pj);
+                } else {
+                    l1 += dl;
+                }
+                float gl = 1.0f - l1 * eff_d;
+                bufL[i] *= gl;
+                if (st_out) {
+                    float gr = 1.0f - lfo_oposto(lfo_f, l1, exato ? pj : pf) * eff_d;
+                    bufR[i] *= gr;
+                } else if (st_in) {
+                    bufR[i] *= gl;
+                }
             }
+            pg = pf; l0 = l_end;
         }
+        ph = pg;
     } else if (tipo == 2u) {
         /* PHASER: ate 3 all-pass de 2a ordem varridos (equivalente ao original, c/ estereo L/R defasado).
          * So o b1 muda com o LFO: calculado a cada MOD_GRUPO amostras e interpolado entre elas. */
@@ -301,6 +358,7 @@ void cb2_mod_processar(
             pg = pf; b1L0 = b1L1; b1R0 = b1R1;
         }
         ph = pg;
+#if !defined(CB2_RAMDSP_BLOB)
     } else if (tipo == CB2_MOD_AUTOWAH || tipo == CB2_MOD_SWEEP) {
         /* AUTO-WAH (tipo 3) e FILTRO VARRIDO RESSONANTE (tipo 4): passa-banda varrido pelo LFO.
          * b0/c3/c4 calculados a cada MOD_GRUPO amostras e interpolados entre elas. */
@@ -352,7 +410,12 @@ void cb2_mod_processar(
             pg = pf; cL0 = cL1; cR0 = cR1;
         }
         ph = pg;
-    } else {
+#else
+        (void)fmin; (void)fmax; (void)bq_step_4; (void)lfo_oposto;
+#endif
+    }
+#if !defined(CB2_RAMDSP_BLOB)
+    else {
         /* DIMENSION (estilo Dimension C/D): duas linhas de atraso curtas (~5,5 ms) moduladas em
          * oposicao de fase e lentas, SEM controle de rate/depth: os 4 modos (botoes 1..4) fixam
          * taxa e profundidade. Cada linha volta ao proprio canal com sinal + e vai ao canal oposto
@@ -396,5 +459,6 @@ void cb2_mod_processar(
         apl[0] = hAx; apl[1] = hAy; apl[2] = hBx; apl[3] = hBy;
         MOD_POS(e) = (int16_t)pos;
     }
+#endif
     e->fase = ph;
 }

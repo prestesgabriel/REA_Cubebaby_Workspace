@@ -118,7 +118,7 @@ Se discordarem: parar, achar a causa e revalidar até concordarem. Nada avança 
 | 4 | Primeiro ciclo de gravação mínimo | **FEITO** (2026-11-28; `studio-e-ferramentas.md`) |
 | 5 | Editor web (Cube Baby Studio 2.0) | **FEITO offline**: cadeia livre, painéis Amp/Mod/Delay/Reverb/IR, estéreo/mono, audição em 48 kHz (`simulador-v2.js`), JSON e flash `0x5F000` |
 | 6 | Melhorias por dados no firmware original | **CANCELADA** (2026-11-29: foco 100% no firmware novo) |
-| 7 | Firmware Cube Baby Plus 2.0 | **EM DIAGNÓSTICO**: no pedal, o Plus 2.0 ficou sem som por sobrecarga de CPU; DLY e REV ainda estão lentos. Hoje o pedal roda a `diag200_fusivel` `EEE270BA` ⟨CONFIRMAR: CRC32 ou início do SHA256?⟩, com o fusível ativo (som de fábrica). Detalhes: `17-plus-200-cpu-xip.md` |
+| 7 | Firmware Cube Baby Plus 2.0 | **EM DIAGNÓSTICO**: DLY (`325 µs`) e REV (`1.130 µs`) já rodam na RAM, mas `conv13` (`11.000 µs`) e `no17` (`3.442 µs`) ainda estouram. Hoje o pedal roda a `diag200_espera` `37EAF64A` (início do SHA256), aprovada como estado seguro com fusível ativo (som de fábrica). Detalhes: `17-plus-200-cpu-xip.md` |
 
 **Lacunas** (L1–L12, em `firmware-novo/docs/plano-firmware-novo.md`): só a L5 (watchdog) está ABERTA; o hardware reinicia quando trava.
 
@@ -128,7 +128,7 @@ Se discordarem: parar, achar a causa e revalidar até concordarem. Nada avança 
 * 2026-12-10: o fusível fica fora do firmware final (recuperação = modo C). Código na RAM2 é tipo novo: exige ampliar a trava do `gravar-patch` (T9) e OK da gravação.
 * Saída estéreo, cadeia livre, efeitos e Amp: `firmware-novo/docs/cubebaby-plus-200.md`.
 
-**Próximos passos e perguntas em aberto:** backlog e ordem em `TAREFAS.md` (hoje: F01 → F02 → P01); cada gravação segue "Antes de qualquer gravação". Perguntas em aberto: `plano-firmware-novo.md`.
+**Próximos passos e perguntas em aberto:** backlog e ordem em `TAREFAS.md` (hoje: F08 → P02 → P05); cada gravação segue "Antes de qualquer gravação". Perguntas em aberto: `plano-firmware-novo.md`.
 
 ## Registro de descobertas e documentação
 

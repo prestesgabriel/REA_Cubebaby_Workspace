@@ -137,12 +137,12 @@ let r = gravarF('amp', 3, teste); ok(r.ok && r.antes.every((v, i) => v === orig[
 r = gravarF('amp', 3, orig); ok(r.ok, 'flash falsa: restaurar amp 3 e reler 2x = original');
 ok(flash.slice(0, 0x11000).every((v, i) => v === up[0x60100 + i]), 'flash falsa: 9 amps + 8 IRs iguais ao .up no fim (nada fora do setor mudou)');
 
-// 5 sintaxe dos scripts do studio.html (inclui painelTwin e gravação 16 B sem navegador)
+// 5 sintaxe dos scripts do studio.html (sem painelTwin/controlesEq4 legados; com CB2 e Master)
 {
   const vm = require('vm');
   const html = fs.readFileSync(path.join(__dirname, '..', 'studio.html'), 'utf8');
   const js = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((x) => x.slice(8, -9)).join('\n');
   let synOk = false; try { new vm.Script(js, { filename: 'studio.html' }); synOk = true; } catch (e) { console.log(e); }
-  ok(synOk && /painelTwin/.test(js) && /controlesEq4/.test(js) && /encodeTwinBytes/.test(js) && /encodeEq4Bytes/.test(js) && /masterRamWriteRequest/.test(js) && /decodeMasterCtrl/.test(js), 'studio.html: sintaxe JS OK, painelTwin, controlesEq4 e Master presentes');
+  ok(synOk && !/painelTwin|controlesEq4|editarExtraAmp/.test(js) && /painelAmpCb2/.test(js) && /masterRamWriteRequest/.test(js) && /decodeMasterCtrl/.test(js), 'studio.html: sintaxe JS OK, CB2 e Master presentes (sem Twin/EQ4 legado)');
 }
 console.log(falhas ? falhas + ' FALHA(S)' : 'TODOS OS TESTES OK'); process.exit(falhas ? 1 : 0);

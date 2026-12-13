@@ -148,6 +148,9 @@ if ($Acao -eq 'gravar-setor') {
 # 0b) gravar-patch: firmware modificado gerado pelo firmware-novo\patch.js. Tudo e conferido de novo aqui,
 #     sem confiar no relatorio: so o .up A como base; so mudancas no campo CRC (0x14), nos 3 literais dos ganchos
 #     (arquivo 0x46480, 0x49A5C, 0x49A60, apontando para o codigo novo) e na area livre (arquivo 0x50100-0x600FF = flash 0x50000-0x5FFFF).
+#     RAM2 (13/12): so arquivo 0xC284-0xC56B (CPU 0x832484-0x83276B) e 0xCFD4-0xD973 (CPU 0x8331D4-0x833B73).
+#     Ficam de fora 0x832BE0-0x832E47 (nos 0x17/0x13 de fabrica; o F10 98E0F0C4 travou no boot) e 0x833B74-0x833BF3
+#     (FIR que o afinador de fabrica 0x833DC4 chama).
 if ($Acao -eq 'gravar-patch') {
   if (-not $Pasta) { throw "informe -Pasta <saida do patch.js>. Nada foi enviado." }
   $fw = Join-Path $Pasta 'firmware.up'; if (-not (Test-Path $fw)) { throw "nao achei $fw. Nada foi enviado." }
@@ -159,14 +162,14 @@ if ($Acao -eq 'gravar-patch') {
   $LIVRE_INI = 0x50100; $LIVRE_FIM = 0x60100; $GANCHOS = @{ 0x46480 = 0x00809CE1; 0x49A5C = 0x00809E71; 0x49A60 = 0x00809E81 }
   $dif = [RomMode]::Diferencas($upB, $nv); if ($dif.Count -eq 0) { throw "firmware.up igual ao .up A: nada a gravar. Nada foi enviado." }
   foreach ($i in $dif) {
-    $okI = ($i -ge 0x14 -and $i -lt 0x18) -or ($i -ge $LIVRE_INI -and $i -lt $LIVRE_FIM) -or ($i -ge 0x46480 -and $i -lt 0x46484) -or ($i -ge 0x49A5C -and $i -lt 0x49A64)
+    $okI = ($i -ge 0x14 -and $i -lt 0x18) -or ($i -ge $LIVRE_INI -and $i -lt $LIVRE_FIM) -or ($i -ge 0x46480 -and $i -lt 0x46484) -or ($i -ge 0x49A5C -and $i -lt 0x49A64) -or ($i -ge 0xC284 -and $i -lt 0xC56C) -or ($i -ge 0xCFD4 -and $i -lt 0xD974)
     if (-not $okI) { throw ("byte mudado fora do permitido: arquivo 0x{0:x}. Nada foi enviado." -f $i) } }
   foreach ($g in ($GANCHOS.Keys | Sort-Object)) { $v = [BitConverter]::ToUInt32($nv, $g)
     if ($v -ne $GANCHOS[$g]) { $alvo = $v - 1; if (($v -band 1) -ne 1 -or $alvo -lt 0xC50000 -or $alvo -ge 0xC60000) { throw ("gancho em 0x{0:x} aponta para 0x{1:x8}, fora do codigo novo (0xC50000-0xC5FFFF, Thumb). Nada foi enviado." -f $g, $v) }
       $ga = $alvo - 0xBFFF00; if ([BitConverter]::ToUInt32($nv, $ga) -eq 0) { throw ("gancho em 0x{0:x} aponta para area vazia (0x{1:x8}). Nada foi enviado." -f $g, $v) }
       "Gancho arquivo 0x{0:x}: 0x{1:x8} -> 0x{2:x8}" -f $g, $GANCHOS[$g], $v } }
   $setores = @($dif | Where-Object { $_ -ge 0x100 } | ForEach-Object { ($_ - 0x100) -band 0xFFFFF000 } | Sort-Object -Unique)
-  foreach ($s in $setores) { if (-not ($s -eq 0x46000 -or $s -eq 0x49000 -or ($s -ge 0x50000 -and $s -lt 0x60000))) { throw ("setor 0x{0:x} fora do permitido para patch. Nada foi enviado." -f $s) } }
+  foreach ($s in $setores) { if (-not ($s -eq 0x46000 -or $s -eq 0x49000 -or $s -eq 0xC000 -or $s -eq 0xD000 -or ($s -ge 0x50000 -and $s -lt 0x60000))) { throw ("setor 0x{0:x} fora do permitido para patch. Nada foi enviado." -f $s) } }
   # ordem: codigo novo primeiro (ainda nao e chamado), setores dos ganchos por ultimo
   $ordem = @($setores | Where-Object { $_ -ne 0x46000 -and $_ -ne 0x49000 }) + @($setores | Where-Object { $_ -eq 0x46000 -or $_ -eq 0x49000 })
   $gdir = Join-Path $Pasta 'gravacao'; New-Item -ItemType Directory -Force $gdir | Out-Null

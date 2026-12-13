@@ -121,6 +121,7 @@ void cb2_rbj_highshelf(cb2_biquad_t *q, float fc, float qval, float db, float fs
         (A + 1.0f) - (A - 1.0f) * cw - two_sqA_al);
 }
 
+#if !defined(CB2_RAMDSP_BLOB) || defined(CB2_RAM2_MATH)
 void cb2_rbj_lowpass(cb2_biquad_t *q, float fc, float qval, float fs)
 {
     if (fc >= fs * 0.45f) fc = fs * 0.45f;
@@ -142,7 +143,9 @@ void cb2_rbj_highpass(cb2_biquad_t *q, float fc, float qval, float fs)
     float um_c = 1.0f + cw;
     rbj_set(q, um_c * 0.5f, -um_c, um_c * 0.5f, 1.0f + al, -2.0f * cw, 1.0f - al);
 }
+#endif
 
+#if !defined(CB2_RAMDSP_BLOB) /* 13/12: fora da RAM2 (sem chamador) */
 void cb2_rbj_bandpass(cb2_biquad_t *q, float fc, float qval, float fs)
 {
     if (fc >= fs * 0.45f) fc = fs * 0.45f;
@@ -152,6 +155,7 @@ void cb2_rbj_bandpass(cb2_biquad_t *q, float fc, float qval, float fs)
     float al = sw / (2.0f * qval);
     rbj_set(q, al, 0.0f, -al, 1.0f + al, -2.0f * cw, 1.0f - al);
 }
+#endif
 
 void cb2_decimar_2x(const float *x, float *y, int n, float *st)
 {

@@ -43,6 +43,11 @@ const OPCOES_FPU = ['-mfloat-abi=hard', '-mfpu=fpv4-sp-d16', '-fno-math-errno', 
 // 30/11: 0x805DA8-0x806000 SAIU da lista: escrever ali em funcionamento reseta o pedal (diagnóstico no pedal; fica logo abaixo da
 // pilha inicial 0x806000). Entrou 0x8358A4-0x836000 (escrita testada no pedal pela sonda e pelo Twin na RAM, 30/11).
 const RAM_LIVRE = [[0x80BC7C, 0x80C000], [0x8358A4, 0x836000]];
+// 13/12: sem 0x832BE0-0x832E47 (nós 0x17/0x13 de fábrica, chamados no boot e no afinador; o F10 98E0F0C4 travou no boot)
+// e sem 0x833B74-0x833BF3 (FIR chamado pelo afinador de fábrica 0x833DC4, nó 13 no modo 4).
+const RAM2_LIVRE = [[0x832484, 0x83276C], [0x8331D4, 0x833B74]];
+const RAM2_CPU_BASE = 0x830400;
+const RAM2_ARQ_BASE = 0xA200;
 
 function falhar(msg) { throw new Error(msg + ' Nada foi gerado.'); }
 function hex(v, n = 0) { return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(n, '0'); }
@@ -55,7 +60,8 @@ function ferramenta(nome, args) {
 }
 function acharUp(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) { const r = acharUp(p); if (r) return r; } else if (e.name === 'cubebaby_A_20220706.up') return p; } return null; }
 
-function gerar(projetoPath, saida, upPath) {
+function gerar(projetoPath, saida, upPath, opc = {}) {
+  const ram2Lista = opc.ram2 || [];
   const proj = JSON.parse(fs.readFileSync(projetoPath, 'utf8')); const dirProj = path.dirname(path.resolve(projetoPath));
   if (fs.existsSync(saida)) falhar('A pasta de saída já existe (' + saida + '); escolha outra.');
   // 1. .up de fábrica
@@ -110,6 +116,15 @@ function gerar(projetoPath, saida, upPath) {
   const novo = Buffer.from(orig); const desl = base - CPU_DESL;
   for (let i = 0; i < codigo.length; i++) if (orig[desl + i] !== 0) falhar('a área de destino não está zerada no .up original (' + hex(desl + i) + ').');
   codigo.copy(novo, desl);
+  const ram2Perm = [];
+  for (const r2 of ram2Lista) {
+    const b2 = fs.readFileSync(r2.bin);
+    if (!b2.length) falhar('binário RAM2 vazio: ' + r2.bin);
+    if (!RAM2_LIVRE.some(([a, b]) => r2.cpu >= a && r2.cpu + b2.length <= b)) falhar('RAM2 ' + hex(r2.cpu) + '+' + b2.length + ' fora das faixas livres.');
+    const a2 = RAM2_ARQ_BASE + (r2.cpu - RAM2_CPU_BASE);
+    b2.copy(novo, a2);
+    ram2Perm.push([a2, a2 + b2.length]);
+  }
   // 5. ganchos
   const trocas = [];
   for (const [k, sim] of Object.entries(ganchos)) {
@@ -121,7 +136,7 @@ function gerar(projetoPath, saida, upPath) {
   // 6. CRC do CONFIG
   const crcAnt = orig.readUInt32LE(0x14), crcNovo = crc16(novo.subarray(0x100)); novo.writeUInt32LE(crcNovo, 0x14);
   // 7. conferências
-  const permitidos = [[0x14, 0x18], [desl, desl + codigo.length], ...Object.keys(ganchos).map((k) => [GANCHOS[k].arquivo, GANCHOS[k].arquivo + 4])];
+  const permitidos = [[0x14, 0x18], [desl, desl + codigo.length], ...ram2Perm, ...Object.keys(ganchos).map((k) => [GANCHOS[k].arquivo, GANCHOS[k].arquivo + 4])];
   const mudados = []; for (let i = 0; i < orig.length; i++) if (orig[i] !== novo[i]) mudados.push(i);
   for (const i of mudados) if (!permitidos.some(([a, b]) => i >= a && i < b)) falhar('byte mudado fora do permitido: ' + hex(i) + '.');
   for (const [nome, a, b] of INTOCAVEIS) if (!orig.subarray(a, b).equals(novo.subarray(a, b))) falhar(nome + ' mudou.');
@@ -153,7 +168,14 @@ function gerar(projetoPath, saida, upPath) {
 
 module.exports = { gerar, crc16, GANCHOS, AREA_LIVRE };
 if (require.main === module) {
-  const [proj, saida, up] = process.argv.slice(2);
-  if (!proj || !saida) { console.log('uso: node patch.js <projeto.json> <pasta de saída> [caminho do .up A]'); process.exit(2); }
-  try { process.stdout.write(gerar(proj, saida, up).rel); } catch (e) { console.error('ERRO: ' + e.message); process.exit(1); }
+  const args = process.argv.slice(2), pos = [], ram2 = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--ram2' && i + 1 < args.length) {
+      const s = args[++i], idx = s.indexOf(':');
+      ram2.push({ cpu: parseInt(s.slice(0, idx), 16), bin: s.slice(idx + 1) });
+    } else pos.push(args[i]);
+  }
+  const [proj, saida, up] = pos;
+  if (!proj || !saida) { console.log('uso: node patch.js <projeto.json> <pasta de saída> [caminho do .up A] [--ram2 0xADDR:bin]'); process.exit(2); }
+  try { process.stdout.write(gerar(proj, saida, up, { ram2 }).rel); } catch (e) { console.error('ERRO: ' + e.message); process.exit(1); }
 }

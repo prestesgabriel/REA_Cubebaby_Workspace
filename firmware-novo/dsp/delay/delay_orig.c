@@ -24,10 +24,9 @@ static void config_filtros_tipo(cb2_dly_est_t *e, uint8_t tipo)
         cb2_rbj_highpass(&e->filtro_l[0], 170.0f, 0.8f, 24000.0f);
         cb2_rbj_lowpass(&e->filtro_l[1], 3600.0f, 0.9f, 24000.0f);
     }
+    cb2_biquad_zera(&e->filtro_l[0]); cb2_biquad_zera(&e->filtro_l[1]);
     cb2_copiar_biquad(&e->filtro_r[0], &e->filtro_l[0]);
     cb2_copiar_biquad(&e->filtro_r[1], &e->filtro_l[1]);
-    cb2_biquad_zera(&e->filtro_l[0]); cb2_biquad_zera(&e->filtro_l[1]);
-    cb2_biquad_zera(&e->filtro_r[0]); cb2_biquad_zera(&e->filtro_r[1]);
 }
 
 /* Linha encurtada em 10/12 (12.288 mono, 6.144 por lado no Ping-Pong) para liberar 8 KB de RAM para o código do

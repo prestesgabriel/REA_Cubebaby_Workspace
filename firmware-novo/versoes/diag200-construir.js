@@ -71,20 +71,32 @@ function construir(saidaArg, espera = false, op = {}) {
       if (!r) throw erro;
     }
     /* blob do DLY/REV na RAM com os mesmos defines desta versão (CB2_DIAG, trechos...), num ram_dsp_bin.h só dela */
-    const defines = (espera ? ['CB2_DIAG=1', 'CB2_XIP_WFE=1', 'CB2_XIP_SEV=' + sev] : ['CB2_DIAG=1']).concat(defVar);
-    const { compilarRamDsp } = require(path.join(RECEITA, 'construir.js'));
+    const defines = (espera ? ['CB2_DIAG=1', 'CB2_RAM2=1', 'CB2_XIP_WFE=1', 'CB2_XIP_SEV=' + sev] : ['CB2_DIAG=1', 'CB2_RAM2=1']).concat(defVar);
+    const { compilarRamDsp, compilarRam2Dly, compilarRam2Math } = require(path.join(RECEITA, 'construir.js'));
+    const r2m = compilarRam2Math(path.join(tmp, 'blobmath'), { defines });
+    /* 13/12: 0x832BE0..0x832E47 fica intacta (nós 0x17/0x13 de fábrica, boot e afinador); saída e biquad foram para o
+       blob da RAM1 e para 0x832484 */
+    const r2d = op.trechos ? null : compilarRam2Dly(path.join(tmp, 'blobram2'), { defines, justSyms: [r2m.elf] });
+    const fontesDsp = op.trechos ? [
+      path.join(RECEITA, '..', '..', 'sistema', 'base', 'ram_dsp.c'),
+      path.join(RECEITA, '..', '..', 'dsp', 'delay', 'delay_orig.c'),
+      path.join(RECEITA, '..', '..', 'dsp', 'reverb', 'reverb_orig.c'),
+      path.join(RECEITA, '..', '..', 'dsp', 'comum', 'math_cb2.c'),
+    ] : undefined;
+    const justSyms = op.trechos ? [r2m.elf] : [r2m.elf, r2d.elf];
     /* com --trechos a instrumentação pode não caber em 8.180 B com -Os: tenta -Oz (como o mutex acima) */
     let rd = null, opRd = [];
     for (const extra of [[], ['-Oz']]) {
       try {
-        rd = compilarRamDsp(path.join(tmp, 'blobdsp'), { defines, opcoes: extra, cabecalho: path.join(tmp, 'ram_dsp_bin.h') });
+        rd = compilarRamDsp(path.join(tmp, 'blobdsp'), { defines, opcoes: extra, fontes: fontesDsp, justSyms, cabecalho: path.join(tmp, 'ram_dsp_bin.h') });
         opRd = extra;
         break;
       } catch (e) {
         if (!/excedeu/.test(e.message) || extra.length) throw e;
       }
     }
-    console.log('DLY/REV RAM (0x81528C): ' + rd.tam + ' B' + (opRd.length ? ' (' + opRd.join(' ') + ')' : ''));
+    console.log('DLY/REV RAM (0x81528C): ' + rd.tam + ' B / 8180 B' + (opRd.length ? ' (' + opRd.join(' ') + ')' : ''));
+    if (r2d) console.log('DLY RAM2 (0x8331D4): ' + r2d.tam + ' B | Math RAM2 (0x832484): ' + r2m.tam + ' B');
     const abs = (f) => path.resolve(RECEITA, f);
     const proj = {
       ...base,
@@ -100,7 +112,13 @@ function construir(saidaArg, espera = false, op = {}) {
     const saida = saidaArg ? path.resolve(saidaArg) : path.join(__dirname, '..', 'saidas', nome);
     fs.mkdirSync(path.dirname(saida), { recursive: true });
     fs.rmSync(saida, { recursive: true, force: true });
-    const r = gerar(projPath, saida);
+    const ram2 = r2d ? [
+      { cpu: 0x008331D4, bin: r2d.bin },
+      { cpu: 0x00832484, bin: r2m.bin },
+    ] : [
+      { cpu: 0x00832484, bin: r2m.bin },
+    ];
+    const r = gerar(projPath, saida, undefined, { ram2 });
     const up = fs.readFileSync(path.join(saida, 'firmware.up'));
     console.log(nome + ': ' + r.codigo.length + ' B; setores ' + r.setores.map(hex).join(', ') + '; firmware.up SHA256 ' + sha(up) +
       '; no13 ' + hex(up.readUInt32LE(0x49A5C)) + '; no17 ' + hex(up.readUInt32LE(0x49A60)) + '; saida ' + hex(up.readUInt32LE(0x46480)));

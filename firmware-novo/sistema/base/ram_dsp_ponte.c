@@ -37,19 +37,8 @@ void cb2_ramdsp_n1_entrou(void)
     if (RAMDSP_N1 != 1u) RAMDSP_N1 = 1u;
 }
 
-int cb2_ramdsp_liberar_original(int forcar)
-{
-    if (RAMDSP_MAGIC == CB2_MAGIC) {
-        if (!forcar || RAMDSP_OCUP[0] || RAMDSP_OCUP[1]) return 0;
-        RAMDSP_MAGIC = 0u;
-    }
-    RAMDSP_N1 = 0u; /* o blob só volta a ser instalado depois de o N1 passar de novo pelo caminho do Plus */
-    __asm volatile("dsb" ::: "memory");
-    return 1;
-}
-
 /* Com o mutex pego. Devolve 1 se o blob está pronto para ser chamado. */
-static int ramdsp_garantir(void)
+int cb2_ramdsp_garantir(void)
 {
     if (RAMDSP_MAGIC == CB2_MAGIC) return 1;
     if (RAMDSP_N1 != 1u) return 0;
@@ -66,7 +55,7 @@ static int ramdsp_garantir(void)
 
 #define RAMDSP_FN ((void (*)(void *, int, const void *))(CB2_RAMDSP_CODE_ADDR + RAM_DSP_ENTRADA_OFF + 1u))
 
-static void ramdsp_chamar(cb2_ramdsp_args_t *a, int op)
+static void ramdsp_chamar(void *a, int op)
 {
     uint32_t c = nucleo_atual();
     RAMDSP_OCUP[c] = 1u;
@@ -74,6 +63,44 @@ static void ramdsp_chamar(cb2_ramdsp_args_t *a, int op)
     cb2_xip_call_ram3(RAMDSP_FN, a, op, 0);
     __asm volatile("dmb" ::: "memory");
     RAMDSP_OCUP[c] = 0u;
+}
+
+void cb2_ramdsp_no13_tudo(void *rc)
+{
+    RAMDSP_FN(rc, CB2_RAMDSP_OP_NO13_TUDO, 0);
+}
+
+void cb2_ramdsp_no17_tudo(void *rc)
+{
+    RAMDSP_FN(rc, CB2_RAMDSP_OP_NO17_TUDO, 0);
+}
+
+int cb2_ramdsp_no13_in(float *bufL, float *bufR, int is_stereo, int n)
+{
+    if (!cb2_ramdsp_garantir()) return 0;
+    cb2_ramdsp_args_t a = { 0, bufL, bufR, 0, n, is_stereo, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
+    ramdsp_chamar(&a, CB2_RAMDSP_OP_NO13_IN);
+    return 1;
+}
+
+int cb2_ramdsp_no13_out(void *saida_est, float *bufL, float *bufR, int is_stereo, int n,
+                        float vol_alvo, float master_alvo, int saida_mono, float *pk_l, float *pk_r)
+{
+    if (!cb2_ramdsp_garantir()) return 0;
+    cb2_ramdsp_no13_out_t o = { saida_est, bufL, bufR, is_stereo, n, vol_alvo, master_alvo, saida_mono, 0.0f, 0.0f };
+    ramdsp_chamar(&o, CB2_RAMDSP_OP_NO13_OUT);
+    *pk_l = o.pk_l;
+    *pk_r = o.pk_r;
+    return 1;
+}
+
+int cb2_ramdsp_amp_full(void *amp_est, const void *amp_bloco, float *buf, int n, int ativo,
+                        uint8_t eq3_on, uint8_t master_100)
+{
+    if (!cb2_ramdsp_garantir()) return 0;
+    cb2_ramdsp_amp_t am = { amp_est, amp_bloco, buf, n, ativo, eq3_on, master_100 };
+    ramdsp_chamar(&am, CB2_RAMDSP_OP_AMP_FULL);
+    return 1;
 }
 
 void cb2_delay_iniciar(cb2_dly_est_t *e)
@@ -86,12 +113,11 @@ void cb2_delay_processar(cb2_dly_est_t *e, float *bufL, float *bufR, int *is_ste
                          uint8_t mod_rate_100, uint8_t mod_depth_100)
 {
     if (!ativo && e->init) return;  /* desligado e já iniciado: o blob só voltaria na hora (sem soltar o mutex à toa) */
-    if (!ramdsp_garantir()) return; /* bypass até o blob estar instalado */
     cb2_ramdsp_args_t a = {
         e, bufL, bufR, is_stereo, n, ativo, tipo, stereo_on, tam_alvo,
         fb_100, mix_100, mod_rate_100, mod_depth_100,
     };
-    ramdsp_chamar(&a, CB2_RAMDSP_OP_DLY_PROC);
+    cb2_xip_call_ram3((void (*)(void *, int, const void *))0x008331D5u, &a, 0, 0);
 }
 
 void cb2_reverb_iniciar(cb2_rev_est_t *e)
@@ -109,7 +135,7 @@ void cb2_reverb_processar(cb2_rev_est_t *e, float *bufL, float *bufR, int *is_st
                           uint8_t mod_100)
 {
     if (!ativo && e->init) return;
-    if (!ramdsp_garantir()) return;
+    if (!cb2_ramdsp_garantir()) return;
     cb2_ramdsp_args_t a = {
         e, bufL, bufR, is_stereo, n, ativo, tipo, stereo_on, 0u,
         decay_100, mix_100, tone_100, mod_100,

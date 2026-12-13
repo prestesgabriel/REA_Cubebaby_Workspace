@@ -1,7 +1,7 @@
 // Validacao do simulador JS contra a referencia Java independente (referencia/dsp/amp/AmpRender.java).
 // Uso: node teste-simulador.js <.up> <java.exe> <pasta temporaria>
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const S = require('../simulador.js');
+const S = require('../antigos/simulador.js');
 const [upPath, java, tmp] = process.argv.slice(2);
 const up = fs.readFileSync(upPath); const ref = path.join(require('../../ferramentas/caminhos.js').REF_DSP_AMP, 'AmpRender.java');
 const fsr = 48000, entrada = S.sinalTeste(fsr, 1.5);

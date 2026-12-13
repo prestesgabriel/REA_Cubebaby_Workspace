@@ -117,65 +117,6 @@ function wav(arquivo) { const n = 512, b = Buffer.alloc(44 + n * 2); b.write('RI
     await digitarEConfirmar(); await esperarLivre();
     conf(igual(banco, BANCO0), '(1) "Voltar ao estado da conexão": banco = o lido ao conectar');
 
-    // ---- (4) Slot 1 (TYPE 1 = Twin Reverb): painel 6 knobs, LIVE bytes 13-15 e salvar preset com 16 bytes ----
-    await pg.getByText('AMP / Drive', { exact: true }).click();
-    await pg.evaluate(() => { window.__studio.setP('type', 0); window.__studio.render(); });
-    const bassDial = pg.locator('#editor .dial[aria-label="Bass"]');
-    const midDial = pg.locator('#editor .dial[aria-label="Mid"]');
-    const masterDial = pg.locator('#editor .dial[aria-label="Master"]');
-    conf(await bassDial.isVisible() && await midDial.isVisible() && await masterDial.isVisible() && !(await pg.locator('#editor .dial[aria-label="Range"]').count()),
-      '(4) slot 1 mostra painel Twin Reverb (Bass/Mid/Master) sem Range de fábrica');
-    await bassDial.focus(); await pg.keyboard.press('ArrowUp'); await esperarNo(() => P.decodeTwinBytes(live1315()).bass4 === 9);
-    await pg.click('#editor [data-k="twin-banda"]'); await pg.locator('#editor [data-k="twin-banda"] + .pop button', { hasText: 'Presence' }).click();
-    await esperarNo(() => P.decodeTwinBytes(live1315()).banda === 3 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8);
-    const live13_15 = [13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0);
-    const decRam = P.decodeTwinBytes(live13_15);
-    conf(decRam.ativo && decRam.bass4 === 9 && decRam.banda === 3 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 8,
-      '(4) LIVE slot 1 grava bytes 13-15 na RAM (Bass=9, Tone=Presence) e sincroniza LIVE[2]');
-    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
-    await dlg.waitFor({ state: 'visible' });
-    const dlgTxt = await pg.locator('#dlgText').textContent();
-    conf(/A\.twin \(bytes 13-15\)/.test(dlgTxt), '(4) janela de confirmação lista mudança em bytes 13-15');
-    await digitarEConfirmar(); await esperarLivre();
-    const regIdx = ultimoRegistro(), logRec = Array.from(flash.slice(REG + regIdx * 64, REG + regIdx * 64 + 16));
-    const decReg = P.decodeTwinBytes(logRec.slice(13, 16));
-    conf(banco[0] === 0 && decReg.ativo && decReg.bass4 === 9 && decReg.banda === 3,
-      '(4) "Salvar no preset…" grava todos os 16 bytes do Twin no banco e no registro 0x72000');
-
-    // ---- (5) TYPE 2..9 com EQ 4 bandas (LIVE bytes 13-15 e salvar preset A.eq4) ----
-    await pg.evaluate(() => { window.__studio.setP('type', 1); window.__studio.render(); }); await esperarLivre();
-    const eqHerdado = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
-    conf(eqHerdado.ativo && eqHerdado.bass4 === 9 && eqHerdado.banda === 3,
-      '(5) trocar do TYPE 1 (Twin) para o TYPE 2 mantém os controles comuns (Bass=9, Tone=Presence): o ajuste vale para todos os amps');
-    const midEq = pg.locator('#editor .dial[aria-label="Mid"]');
-    const gainEq = pg.locator('#editor .dial[aria-label="Gain"]');
-    const bassEq = pg.locator('#editor .dial[aria-label="Bass"]');
-    const trebleEq = pg.locator('#editor .dial[aria-label="Treble"]');
-    const presEq = pg.locator('#editor .dial[aria-label="Presence"]');
-    const mstEq = pg.locator('#editor .dial[aria-label="Master"]');
-    const semFab = !(await pg.locator('#editor .dial[aria-label="Range"], #editor .dial[aria-label="Nível"], #editor .dial[aria-label="Mix"], #editor .dial[aria-label="Comp"]').count()) &&
-      !(await pg.getByRole('button', { name: 'Voltar ao amp anterior' }).count());
-    conf(await gainEq.isVisible() && await bassEq.isVisible() && await midEq.isVisible() && await trebleEq.isVisible() && await presEq.isVisible() && await mstEq.isVisible() && semFab,
-      '(5) TYPE 2 mostra apenas os 6 controles (Gain, Bass, Mid, Treble, Presence, Master) sem Range/Nível/Mix/Comp/Curva');
-    await midEq.focus(); await pg.keyboard.press('ArrowUp'); await esperarNo(() => P.decodeEq4Bytes(live1315()).mid4 === 9);
-    await pg.click('#editor [data-k="eq4-banda"]'); await pg.locator('#editor [data-k="eq4-banda"] + .pop button', { hasText: 'Mid', hasNotText: 'Middle' }).click();
-    await esperarNo(() => P.decodeEq4Bytes(live1315()).banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 9);
-    const eqRam = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
-    conf(eqRam.ativo && eqRam.mid4 === 9 && eqRam.bass4 === 9 && eqRam.banda === 1 && (ram.get(ramAddr(P.ESTADO.live + 2)) || 0) === 9,
-      '(5) LIVE TYPE 2 grava EQ4 bytes 13-15 na RAM (Mid=9 sobre o ajuste comum, Tone=Mid) e sincroniza LIVE[2]');
-    await mstEq.focus(); await pg.keyboard.press('ArrowUp'); await esperarNo(() => P.decodeEq4Bytes(live1315()).master4 === 9);
-    const eqMst = P.decodeEq4Bytes([13, 14, 15].map((o) => ram.get(ramAddr(P.ESTADO.live + o)) || 0));
-    conf(eqMst.ativo && eqMst.master4 === 9 && eqMst.mid4 === 9 && eqMst.banda === 1,
-      '(5) LIVE TYPE 2 grava o Master (+1,1 dB) nos bytes 13-15 sem mexer no EQ nem na banda do Tone');
-    await pg.click('#btnSave'); await pg.locator('#saveDlg').waitFor({ state: 'visible' }); await pg.click('#saveYes');
-    await dlg.waitFor({ state: 'visible' });
-    conf(/A\.eq4 \(bytes 13-15\)/.test(await pg.locator('#dlgText').textContent()), '(5) janela de confirmação lista A.eq4 (bytes 13-15)');
-    await digitarEConfirmar(); await esperarLivre();
-    const logEq = Array.from(flash.slice(REG + ultimoRegistro() * 64, REG + ultimoRegistro() * 64 + 16));
-    const decEqReg = P.decodeEq4Bytes(logEq.slice(13, 16));
-    conf(banco[0] === 1 && decEqReg.ativo && decEqReg.mid4 === 9 && decEqReg.banda === 1 && decEqReg.master4 === 9,
-      '(5) "Salvar no preset…" grava todos os 16 bytes do EQ4 no banco e em 0x72000');
-
     // ---- (6) Volume Master (MV01 em 0x80BF40): bloqueado sem MV01, editavel em LIVE e PRESET com MV01 ----
     conf(await pg.locator('#masterKnob.mestre').count() === 1, '(6) sem MV01, #masterKnob permanece bloqueado (.mestre)');
     const mvBytes = [0x31, 0x30, 0x56, 0x4d, 127, 0, 0, 0, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00];

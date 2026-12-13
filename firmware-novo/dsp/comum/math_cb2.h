@@ -51,6 +51,9 @@ void cb2_rbj_lowpass(cb2_biquad_t *q, float fc, float qval, float fs);
 void cb2_rbj_highpass(cb2_biquad_t *q, float fc, float qval, float fs);
 void cb2_rbj_bandpass(cb2_biquad_t *q, float fc, float qval, float fs);
 
+#if defined(CB2_RAMDSP_BLOB)
+float cb2_biquad_step(cb2_biquad_t *q, float x);
+#else
 static inline float cb2_biquad_step(cb2_biquad_t *q, float x)
 {
     float y = q->b0 * x + q->b1 * q->x1 + q->b2 * q->x2 - q->a1 * q->y1 - q->a2 * q->y2;
@@ -60,8 +63,9 @@ static inline float cb2_biquad_step(cb2_biquad_t *q, float x)
     q->y1 = y;
     return y;
 }
+#endif
 
-static inline int32_t cb2_cvt_s32(float x)
+static inline __attribute__((always_inline)) int32_t cb2_cvt_s32(float x)
 {
     if (x != x) return 0;
     if (x >= 2147483648.0f) return 2147483647;

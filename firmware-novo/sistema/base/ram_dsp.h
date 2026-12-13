@@ -14,9 +14,8 @@
  * Nenhum literal do .up A aponta para 0x815000..0x817288 (varredura de 10/12). O único código de fábrica que escreve
  * nessa faixa é o Delay do nó 13 (0x832484, que escreve a linha e, no reset, zera 0x8000 B pela 0xC13BA0): ele só
  * roda no MODO_DSP 2 quando o Plus cai no original (NO13_ORIG; varredura de 10/12: só 0x832D7E, dentro do nó 13, chama
- * 0x832484, e só 0x8324AE chama 0xC13BA0). Por isso, no modo 2, cb2_no13 pede cb2_ramdsp_liberar_original antes do
- * original: com o blob instalado ele passa o áudio direto, exceto com o fusível do diagnóstico queimado (aí apaga o
- * magic, se nenhum núcleo estiver dentro do blob, e deixa o som de fábrica rodar).
+ * 0x832484, e só 0x8324AE chama 0xC13BA0). 13/12: além disso 0x832484 e 0x8331D4 agora têm o nosso
+ * código (RAM2), então no modo 2 cb2_no13 NUNCA chama o nó 13 de fábrica (no13_original devolve n; ganchos_200.c).
  * [SUPOSIÇÃO a provar no pedal] a RAM1 em 0x815xxx executa código como 0x80BC80/0x80BF50 (mesma RAM, já usada). */
 #ifndef CB2_RAM_DSP_H
 #define CB2_RAM_DSP_H
@@ -43,7 +42,35 @@
 enum {
     CB2_RAMDSP_OP_DLY_PROC = 0,
     CB2_RAMDSP_OP_REV_PROC = 1,
+    CB2_RAMDSP_OP_NO13_IN  = 2,
+    CB2_RAMDSP_OP_NO13_OUT = 3,
+    CB2_RAMDSP_OP_AMP_FULL = 4,
+    CB2_RAMDSP_OP_NO13_TUDO = 5,
+    CB2_RAMDSP_OP_NO17_TUDO = 6,
 };
+
+typedef struct {
+    void  *saida_est;
+    float *bufL;
+    float *bufR;
+    int    is_stereo;
+    int    n;
+    float  vol_alvo;
+    float  master_alvo;
+    int    saida_mono;
+    float  pk_l;
+    float  pk_r;
+} cb2_ramdsp_no13_out_t;
+
+typedef struct {
+    void       *amp_est;
+    const void *amp_bloco;
+    float      *buf;
+    int         n;
+    int         ativo;
+    uint8_t     eq3_on;
+    uint8_t     master_100;
+} cb2_ramdsp_amp_t;
 
 /* Argumentos de uma chamada (montados na pilha de quem chama, na flash). Delay: p0..p3 = fb, mix, rate, depth;
  * Reverb: p0..p3 = decay, mix, tone, mod. tam = amostras do Delay (o Reverb ignora). */
@@ -65,10 +92,15 @@ void cb2_ramdsp_entrada(void *args, int op, const void *nada);
 
 #if !defined(HOST_TEST) && !defined(CB2_RAMDSP_BLOB) && CB2_RAMDSP
 /* Ponte na flash (ram_dsp_ponte.c). */
+void cb2_ramdsp_no13_tudo(void *rc);
+void cb2_ramdsp_no17_tudo(void *rc);
+int cb2_ramdsp_garantir(void);
 void cb2_ramdsp_n1_entrou(void); /* cb2_no13 no caminho do Plus, com o mutex pego */
-/* cb2_no13, com o mutex pego, antes de chamar o nó 13 de fábrica no MODO_DSP 2. Devolve 1 se o original pode rodar
- * (blob não instalado ou, com forcar = 1, desinstalado agora); 0 = passar o áudio direto neste bloco. */
-int  cb2_ramdsp_liberar_original(int forcar);
+int  cb2_ramdsp_no13_in(float *bufL, float *bufR, int is_stereo, int n);
+int  cb2_ramdsp_no13_out(void *saida_est, float *bufL, float *bufR, int is_stereo, int n,
+                         float vol_alvo, float master_alvo, int saida_mono, float *pk_l, float *pk_r);
+int  cb2_ramdsp_amp_full(void *amp_est, const void *amp_bloco, float *buf, int n, int ativo,
+                         uint8_t eq3_on, uint8_t master_100);
 #endif
 
 #endif

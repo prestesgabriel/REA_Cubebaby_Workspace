@@ -18,23 +18,16 @@ quando uma tarefa termina, o resultado vai ao arquivo indicado na coluna `Destin
 
 | ID | Tarefa | Status | Depende de | Precisa do pedal | Destino |
 |---|---|---|---|---|---|
-| F06 | Fechar a revisão do Delay contra o original. | Em andamento | — | não | `firmware-novo/docs/cubebaby-plus-200.md` |
-| F07 | Fechar a revisão do Reverb contra o original. | Em andamento | — | não | `firmware-novo/docs/cubebaby-plus-200.md` |
-| F08 | Achar a causa de `conv13` (11 ms) e otimizar `no17`/`no13` (< 2.600 µs). | A fazer | — | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| F09 | Se necessário, compilar o diagnóstico com `-mslow-flash-data`. | Bloqueada | F08 | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| F10 | Avaliar código na RAM2; exigir trava nova e OK próprio. | Bloqueada | F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| F09 | Se necessário, compilar o diagnóstico com `-mslow-flash-data`. | Bloqueada | P02 | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | F11 | Testar o watchdog com ganchos ocupados por tempo crescente. | A fazer | P05 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | F12 | Implementar e validar a ponte Bluetooth `SL_SPP`. | A fazer | P05 | sim | `referencia/docs/bluetooth.md` |
-| F13 | Decidir se o Amp ganha Presence. | Decisão de Gabriel | — | não | `firmware-novo/docs/cubebaby-plus-200.md` |
 
 ## Testes no pedal
 
 | ID | Tarefa | Status | Depende de | Precisa do pedal | Destino |
 |---|---|---|---|---|---|
-| P02 | Fechar `no17` e `no13` abaixo de 2600 µs (`0x815xxx` e DLY/REV já validados). | Em andamento | F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| P03 | Se necessário, executar os comandos de variação do Teste B. | A fazer | — | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| P04 | Voltar ao estado seguro com uma build `diag200_fusivel` aprovada. | Decisão de Gabriel | — | sim | `backup/` e `AGENTS.md` |
-| P05 | Gravar o firmware final após `no17` e `no13` estarem abaixo do limite. | Bloqueada | F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| P02 | Fechar `no13` abaixo de 2600 µs: `548CA9EF` estourou ~23% dos blocos com IR+REV e deixou o Amp mudo (pedal voltou à fábrica em 13/12). Próximo: Amp de volta no N0, N1 só IR/Mod/Delay/Reverb, com orçamento calculado antes. | Em andamento | — | sim | `docs/descobertas/19-plus-200-teste-548CA9EF.md` |
+| P05 | Gravar o firmware final após `no17` e `no13` estarem abaixo do limite. | Bloqueada | P02 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | P06 | Validar presets `0x5F000`, DAC estéreo e `SL_SPP`. | Bloqueada | P05 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | P07 | Ajustar Dimension, reverbs e delays de ouvido. | Bloqueada | P05 | sim | `firmware-novo/docs/cubebaby-plus-200.md` |
 
@@ -44,10 +37,6 @@ quando uma tarefa termina, o resultado vai ao arquivo indicado na coluna `Destin
 |---|---|---|---|---|---|
 | S01 | Testar no pedal `salvarBancoCb2` em `0x5F000`. | Bloqueada | P05 | sim | `studio/docs/studio-e-ferramentas.md` |
 | S02 | Exibir medidores reais N0/N1 no Studio. | Bloqueada | P05 | sim | `studio/docs/studio-e-ferramentas.md` |
-| S03 | Rodar Playwright no PC com o Studio completo. | A fazer | F02 | não | `docs/descobertas/18-ferramentas-e-studio-dezembro.md` |
-| S04 | Retirar ou isolar no `studio.html` os controles do Amp legado. | Decisão de Gabriel | F13 | não | `studio/studio.html` |
-| S05 | Decidir manter, arquivar ou substituir `index.html` e `simulador.js`. | Decisão de Gabriel | — | não | `docs/descobertas/14-documentacao.md` |
-| S06 | Decidir juntar ou separar as duas pastas de fotos do Studio. | Decisão de Gabriel | — | não | `docs/descobertas/14-documentacao.md` |
 
 ## Organização
 

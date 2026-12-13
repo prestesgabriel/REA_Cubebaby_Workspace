@@ -42,7 +42,7 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
 | **Delay** | `dsp/delay/delay_orig.c` | 3 (`Digital`, `Analog`, `Tape`) | `Normal (~511 ms)` / `Ping-Pong (~255 ms/canal)` (até 09/12: 682/341; a linha encolheu para o código ir à RAM), `Normal (ms)` / `Tap Tempo` (`BPM 40..240` + botões `1/4..1/16`), `Feedback`, `Mix`, modulação `Rate`/`Depth` |
 | **Reverb** | `dsp/reverb/reverb_orig.c` | 5 (`Room`, `Hall`, `Plate`, `Spring`, `Cloud`) | `Mono/Estéreo`, `Decay`, `Mix` (0–75% sobe cauda mantendo seco; 75–100% crossfade), `Tone`, `Modulação` na cauda, mapa knob `REVERB` |
 
-### Fechamento offline Amp/IR/Modulação (2026-12-12)
+### Fechamento offline dos blocos DSP (2026-12-12..13)
 
 - **F03 · Amp/EQ/Tone/Master [VERIFICADO no código e no binário]**
   - As 9 curvas usam `amp_processar` da fábrica via `0x008328F1`: passa-alta 20 Hz, ganho, 10 biquads de entrada/saída, decimação e mix continuam os mesmos blocos originais.
@@ -50,6 +50,7 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
   - `EQ 3 bandas` é uma extensão RBJ: Bass 120 Hz, Middle 750 Hz, Treble 3000 Hz, ±12 dB. Ela troca o par de Tone quando ativa.
   - `Tone` usa a tabela fábrica de 16 conjuntos de 2 biquads em `0x00C488C0`, mantida como alternativa à EQ.
   - `Master` é uma extensão própria de -24..+12 dB com rampa suave por bloco e limite de segurança.
+  - **Presence (2026-12-13):** decisão de Gabriel: o Amp do Plus 2.0 não terá `Presence` (mantém apenas `Gain`, `EQ 3 bandas`, `Tone` e `Master`).
   - O som real ainda não foi fechado por ouvido no pedal. \[SUPOSIÇÃO: a resposta dos extras, principalmente EQ e Master, coincide com o objetivo previsto\]
 
 - **F04 · IR e posição na cadeia [VERIFICADO no código e nos testes host]**
@@ -64,6 +65,18 @@ Documentação técnica da geração **2.0** do firmware (`07/12/2026`), constru
   - Chorus usa duas vozes defasadas em 180° em estéreo; Flanger/Tremolo/Phaser/Wah/Filtro seguem defasagem L/R compatível com o bloco original ou com a extensão estéreo do Plus.
   - Os seis tipos derivados do original têm estrutura confirmada no código; os parâmetros internos exatos e o som não são considerados confirmados até o teste auditivo no pedal.
   - Dimension é uma extensão própria: 4 modos, duas linhas curtas em oposição de fase e passagem de graves. Taxas, swings e resposta cruzada estão marcados como \[SUPOSIÇÃO\] na especificação e dependem de ajuste de ouvido.
+
+- **F06 · Delay (Digital/Analog/Tape, Ping-Pong e BPM) [VERIFICADO no código e nos testes host]**
+  - Mantém do original a taxa interna de 24 kHz (decimador meia-banda 2x), rampa suave de tempo (1 amostra/amostra) e a curva de `Mix` (`<50%` mantém seco; `>=50%` faz crossfade). Corrige a dupla leitura (`0.9x`) e o upsampling 24→48 kHz em inteiro (agora em `float` com `ant_l`/`ant_r`).
+  - A linha foi reduzida de 16.384 para 12.288 amostras `int16` (`0x80F28A..0x81528A`) para acomodar o código DSP na RAM (`0x81528C`): teto de **511 ms** (`12.264`) em Mono e **255 ms** (`6.120` por canal) em Ping-Pong (`2× 6.144`).
+  - **Digital** usa passa-baixa de 10 kHz; **Analog** (HP 110 Hz + LP 2,4 kHz) e **Tape** (HP 170 Hz + LP 3,6 kHz) adicionam saturação `cb2_tanh_suave`. Modulação expõe `Rate` (`0,2..6,0 Hz`) e `Depth` (`0..3,5 ms`, espelhada 180° em Ping-Pong); modo BPM (`40..240`) converte 5 figuras (`1/4..1/16`).
+  - Estrutura, limites e Ping-Pong validados offline; a resposta dos filtros/saturação de Analog e Tape segue \[SUPOSIÇÃO\] até comparação auditiva no pedal.
+
+- **F07 · 5 reverbs [VERIFICADO no código; testes DSP C pulados no host sem gcc no PATH]**
+  - Mantém o motor a 24 kHz no pool original (`0x8194A0..0x81EC9F`, `22.528 B`): 6 combs int16 (`80/128`), pré-atraso int16, 2 all-pass float e upsampling linear; corrige o abafamento do original (1x/amostra, sempre positivo) e a leitura inválida com `pre_tam <= 0`.
+  - Os 5 perfis (`Room`, `Hall`, `Plate`, `Spring`, `Cloud`) cabem no pool (`9.760..22.344 B`); `Hall` preserva os 6 primos originais (`1193..1511`).
+  - Extensões do Plus: 2 all-pass modulados em oposição de fase (`L/R`), Tone RBJ (`peaking` 1,8 kHz no `Spring`; `lowpass` 1,2–10,8 kHz nos demais), curva de `Mix` (`0–75%` sobe cauda mantendo seco em `1,0–0,85`; `75–100%` crossfade) e modo `Estéreo` (3 combs pares L / 3 ímpares R).
+  - Mapeamento no preset (`64 B`) e `rev_knob_map` (`Mix/Decay/Tone/Mod`) confirmados em `cb2_proto.h`, `cadeia.c` e `presets_ext.c`. \[SUPOSIÇÃO: calibração dos 5 perfis e da modulação depende de ajuste auditivo no pedal\]
 
 ## Persistência em flash `0x5F000` (`sistema/base/presets_ext.c`)
 

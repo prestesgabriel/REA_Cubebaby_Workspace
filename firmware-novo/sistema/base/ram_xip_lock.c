@@ -28,13 +28,12 @@ typedef struct {
 } tramp_sync_t;
 
 #define XIP_LOCK_PTR  ((volatile xip_lock_t *)0x0080BFF0u)
-#define TRAMP_SYNC_PTR ((volatile tramp_sync_t *)0x0080BCF0u)
 
 void __attribute__((section(".text.lock"), noinline))
 cb2_xip_lock(uint32_t core)
 {
     volatile xip_lock_t *lk = XIP_LOCK_PTR;
-    volatile tramp_sync_t *sync = TRAMP_SYNC_PTR;
+    volatile tramp_sync_t *sync = (volatile tramp_sync_t *)0x0080BCF0u;
     uint32_t c = core & 1u;
     uint32_t outro = c ^ 1u;
 
@@ -49,7 +48,6 @@ cb2_xip_lock(uint32_t core)
 #if CB2_XIP_WFE
         if (core & 2u) __asm volatile("wfe" ::: "memory");
 #endif
-        __asm volatile("" ::: "memory");
     }
     __asm volatile("dmb" ::: "memory");
 }

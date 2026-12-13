@@ -41,26 +41,14 @@ void cb2_saida_finalizar(
     float dg = (n > 0) ? (g1 - g0) / (float)n : 0.0f;
     float g = g0;
 
-    if (saida_mono) {
-        for (int i = 0; i < n; i++) {
-            g += dg;
-            float mono = is_stereo ? (bufL[i] + bufR[i]) * 0.5f : bufL[i];
-            float y = cb2_clampf(mono * g, -0.99989998f, 0.99989998f);
-            bufL[i] = y;
-            bufR[i] = y;
-        }
-    } else if (is_stereo) {
-        for (int i = 0; i < n; i++) {
-            g += dg;
-            bufL[i] = cb2_clampf(bufL[i] * g, -0.99989998f, 0.99989998f);
-            bufR[i] = cb2_clampf(bufR[i] * g, -0.99989998f, 0.99989998f);
-        }
-    } else {
-        for (int i = 0; i < n; i++) {
-            g += dg;
-            float y = cb2_clampf(bufL[i] * g, -0.99989998f, 0.99989998f);
-            bufL[i] = y;
-            bufR[i] = y;
-        }
+    /* 13/12: um laço só (menor, para caber no blob da RAM1); dá os mesmos bits dos 3 laços de antes:
+     * mono = (L+R)/2 se estéreo, senão L; sem Saída Mono e sem estéreo, R = L. */
+    for (int i = 0; i < n; i++) {
+        g += dg;
+        float l = bufL[i];
+        float r = is_stereo ? bufR[i] : l;
+        if (saida_mono && is_stereo) { l = (l + r) * 0.5f; r = l; }
+        bufL[i] = cb2_clampf(l * g, -0.99989998f, 0.99989998f);
+        bufR[i] = cb2_clampf(r * g, -0.99989998f, 0.99989998f);
     }
 }

@@ -323,7 +323,7 @@ function criarShimDom() {
     ['status', 'span', 'status'], ['btnConnect', 'button'], ['btnSaidaMono', 'button'],
     ['btnSave', 'button'], ['btnMenu', 'button'], ['cfgMenu', 'div'], ['btnBackup', 'button'], ['btnRestore', 'button'],
     ['backupHint', 'small'], ['btnExportJson', 'button'], ['btnImportJson', 'button'], ['btnFactory', 'button'],
-    ['btnFirmware', 'button'], ['btnTecnico', 'button'], ['modeSel', 'div'], ['presetSel', 'div'],
+    ['btnFirmware', 'button'], ['modeSel', 'div'], ['presetSel', 'div'],
     ['presetName', 'input'], ['presetKnob', 'div'], ['masterKnob', 'div', 'mestre'], ['modeNote', 'p'],
     ['stereoWarn', 'p'], ['chain', 'div'], ['feet', 'div'], ['editor', 'section'], ['toast', 'div'],
     ['dlg', 'dialog'], ['dlgTitle', 'h2'], ['dlgText', 'div'], ['dlgYes', 'button'], ['dlgNo', 'button'],

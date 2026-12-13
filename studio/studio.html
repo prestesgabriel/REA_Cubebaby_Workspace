@@ -429,7 +429,6 @@ canvas.curva{width:min(100%,320px);height:150px;background:var(--rail);border:1p
         <button id="btnImportJson"><b>Importar banco CB2 (.json)</b><small>Carrega arquivo .json exportado do Studio</small></button>
         <button id="btnFactory"><b>Restaurar de fábrica</b><small>Presets A/B/C, os 9 amps e os 8 IRs voltam ao firmware de fábrica. Seus IRs são substituídos (a cópia é baixada antes)</small></button>
         <button id="btnFirmware"><b>Firmware do pedal</b><small>Modo de gravação (C): backup completo, gravar patch e voltar ao de fábrica</small></button>
-        <button id="btnTecnico"><b>Modo técnico</b><small>Editor antigo: curvas dos amps, IRs e leitura detalhada</small></button>
       </div>
     </div>
   </div>
@@ -1589,54 +1588,12 @@ function ampAtivo() { const p = state.pedal; if (!p || !conectado()) return -1; 
 function ampAoVivoBloco(n) { if (ampAtivo() !== n || !state.amps[n]) return; const b = state.amps[n];
   run(async () => { try { for (let k = 2; k < 0x62c; k += 64) { const r = await xfer(P.ampRamWriteRequest(k, b.slice(k, Math.min(k + 64, 0x62c))), P.isAck, 1500); if (!P.ackOk(r)) throw new Error('recusado'); } } catch (e) { fail(e); } }); }
 /* Painel do amp (Cube Baby Plus 1.0.4): todos os 9 slots usam Gain + EQ 4 bandas (Bass/Mid/Treble/Presence) + Master nos bytes 13-15. */
-function editarExtraAmp(decodeFn, encodeFn, bandas, initTreble, campo, valor) {
-  if (!isPedal()) { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); return; }
-  const atual = decodeFn(cur().livres);
-  if (!atual.ativo && initTreble) atual.treble4 = initTreble(cur());
-  atual[campo] = valor; atual.ativo = true;
-  cur().livres = encodeFn(atual);
-  const bandaChave = bandas[atual.banda] + '4';
-  if (conectado()) enviarVivo('twin', cur().livres.slice());
-  if (cur().tone !== atual[bandaChave]) { cur().tone = atual[bandaChave]; if (conectado()) enviarVivo(2, cur().tone); }
-  marcarNaoSalvo(true); drawChain();
-}
-function painelTwin(p) {
-  const titulo = el('h4', { class: 'tit-modelo' }, `TYPE 1: ${AMPS[0][0]}`);
-  const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
-  const tw = P.decodeTwinBytes(p.livres);
-  if (!tw.ativo) tw.treble4 = p.tone;
-  const f10 = (v) => (v * 10 / 15).toFixed(1);
-  const gVal = isPedal() ? p.gain * (10 / 7) : P.twinGainFromPresetBytes(p.gain, p.tone, tw.ativo);
-  const aplicarTwin = (campo, valor) => editarExtraAmp(P.decodeTwinBytes, P.encodeTwinBytes, P.TWIN_BANDAS, (c) => c.tone, campo, valor);
-  const kt = (chave, label) => knob({ label, min: 0, max: 15, step: 1, value: tw[chave], def: 8, fmt: f10, onChange: (v) => aplicarTwin(chave, v) });
-  const gainKnob = isPedal()
-    ? knob({ label: 'Gain', min: 0, max: 7, step: 1, value: p.gain, def: 3, fmt: (v) => (v * 10 / 7).toFixed(1), onChange: (v) => setP('gain', v) })
-    : knob({ label: 'Gain', min: 0, max: 127, step: 1, value: Math.round(gVal * 12.7), def: 64, fmt: (v) => (v * 10 / 127).toFixed(1), onChange: () => { toast(conectado() ? 'No PRESET o Studio só mostra os parâmetros. Para editar, ponha o pedal em LIVE.' : 'Conecte o pedal e ponha-o em LIVE para editar.', true); render(); } });
-  const bandaOpts = [['bass', 'Bass'], ['mid', 'Mid'], ['treble', 'Treble'], ['presence', 'Presence'], ['master', 'Master']].map(([k, l], i) => [k, l, i + 1]);
-  const selBanda = dropdown('Knob Tone no pedal', [[null, bandaOpts]], P.TWIN_BANDAS[tw.banda], (k) => aplicarTwin('banda', P.TWIN_BANDAS.indexOf(k)), { key: 'twin-banda', redesenhar: false });
-  return [titulo, el('div', { class: 'knobs' }, grupo('Pré', gainKnob), grupo('EQ (AB763)', kt('bass4', 'Bass'), kt('mid4', 'Mid'), kt('treble4', 'Treble'), kt('presence4', 'Presence')), grupo('Power', kt('master4', 'Master'))),
-    el('div', { class: 'curva-linha', style: 'margin-top:10px' }, selBanda),
-    el('p', { class: 'cap' }, 'Slot 1 do firmware Cube Baby Plus 1.0.1 a 1.0.4 (bytes 13–15 do preset salvam Bass, Mid, Treble, Presence, Master e a banda do knob Tone; Gain salva em 7 bits nos presets). Os slots TYPE 2–9 mantêm os modelos originais.')];
-}
-function controlesEq4(p) {
-  /* mesmos bytes 13-15 do Twin: o ajuste de Bass/Mid/Treble/Presence/Master vale para todos os amps (escala 0..10, 5 = centro) */
-  const eq = P.decodeEq4Bytes(p.livres);
-  const f10 = (v) => (v * 10 / 15).toFixed(1);
-  const sdb = (d) => (Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)) + ' dB';
-  const aplicarEq4 = (campo, valor) => editarExtraAmp(P.decodeEq4Bytes, P.encodeEq4Bytes, P.EQ4_BANDAS, null, campo, valor);
-  const keq = (chave, label) => knob({ label, min: 0, max: 15, step: 1, value: eq[chave], def: 8, fmt: (v) => f10(v) + ' (' + sdb(P.eq4NibbleToDb(v)) + ')', onChange: (v) => aplicarEq4(chave, v) });
-  const kmaster = knob({ label: 'Master', min: 0, max: 15, step: 1, value: eq.master4, def: 8, fmt: (v) => f10(v) + ' (' + sdb(P.eq4MasterDb(v)) + ')', onChange: (v) => aplicarEq4('master4', v) });
-  const bandaOpts = [['bass', 'Bass'], ['mid', 'Mid'], ['treble', 'Treble'], ['presence', 'Presence'], ['master', 'Master']].map(([k, l], i) => [k, l, i + 1]);
-  const selBanda = dropdown('Knob Tone no pedal', [[null, bandaOpts]], P.EQ4_BANDAS[eq.banda], (k) => aplicarEq4('banda', P.EQ4_BANDAS.indexOf(k)), { key: 'eq4-banda', redesenhar: false });
-  return { knobs: [keq('bass4', 'Bass'), keq('mid4', 'Mid'), keq('treble4', 'Treble'), keq('presence4', 'Presence')], master: kmaster, selBanda };
-}
 function painelAmp(p) {
-  const n = p.type; if (n === 0) return painelTwin(p);
-  const titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${n + 1}: ${AMPS[n][0]}`), grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
-  const eq4 = controlesEq4(p);
-  return [titulo, el('div', { class: 'knobs' }, grupo('Pré', pk('gain', 'Gain', 3)), grupo('EQ (4 bandas)', ...eq4.knobs), grupo('Power', eq4.master)),
-    el('div', { class: 'curva-linha', style: 'margin-top:10px' }, eq4.selBanda),
-    el('p', { class: 'cap' }, 'Controles comuns de amplificador (Cube Baby Plus 1.0.4): Bass, Mid, Treble, Presence, Master e a banda do knob Tone são salvos nos bytes 13–15 do preset e mantidos ao trocar de amp.')];
+  const n = p.type;
+  const titulo = el('h4', { class: 'tit-modelo' }, `TYPE ${n + 1}: ${AMPS[n][0]}`);
+  const grupo = (t, ...ks) => el('div', { class: 'grupo' }, el('div', { class: 'gl' }, t), el('div', { class: 'gk' }, ...ks));
+  return [titulo, el('div', { class: 'knobs' }, grupo('Pré', pk('gain', 'Gain', 3), pk('tone', 'Tone', 8))),
+    el('p', { class: 'cap' }, 'Controles básicos do firmware de fábrica. Para EQ 3 bandas, Master e cadeia livre, use o Cube Baby Plus 2.0.')];
 }
 /* ---------- IR ----------
    Pedido de Gabriel (2026-11-28): escolheu o WAV → grava no pedal; knobs do IR funcionando no pedal.
@@ -1956,7 +1913,6 @@ $('#btnBackup').onclick = () => { if (!bankBackup) return; baixar(`presets_backu
 
 $('#btnRestore').onclick = () => { if (!precisaPedal() || !bankBackup) return; busy(async () => { if (await gravarBanco(bankBackup.slice(), 'Voltar ao estado da conexão', 'Regrava os 3 presets que estavam salvos no pedal quando ele foi conectado:', 'GRAVAR presets')) { render(); toast('Presets restaurados e conferidos.'); } }); };
 $('#btnFactory').onclick = () => { if (!precisaPedal()) return; if (fundo) return toast('Aguarde o fim da leitura dos amps e IRs (veja ao lado de "Conectado").', true); busy(restaurarFabrica); };
-$('#btnTecnico').onclick = () => { location.href = 'index.html'; };
 
 function exportarBancoJson() {
   const obj = {

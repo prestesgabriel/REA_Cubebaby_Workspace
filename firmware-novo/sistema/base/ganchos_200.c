@@ -7,6 +7,7 @@
 #include "saida_estereo.h"
 #include "diag_200.h"
 #include "ram_dsp.h"
+#include "ram_cod.h"
 
 #if CB2_DIAG
 _Static_assert(CB2_DSP_EST_ADDR + sizeof(cb2_dsp_est_t) <= CB2_DIAG_ADDR, "cb2_dsp_est_t invadiria o bloco de diagnostico");
@@ -86,11 +87,15 @@ static uint32_t calc_hash(const cb2_preset_t *p, uint8_t corte)
     return h;
 }
 
+#define RAMDSP_MAGIC (*(volatile uint32_t *)CB2_RAMDSP_MAGIC_ADDR)
+
 uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
 #if CB2_DIAG
     cb2_diag_iniciar();
+#if !CB2_RAM2
     if (cb2_diag_fundido()) return NO17_ORIG(a, buf_u32, c, n);
+#endif
 #endif
     cb2_dsp_est_t *est = dsp_est();
     if (est->magic != CB2_MAGIC || !est->init) {
@@ -213,21 +218,14 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     return n;
 }
 
-/* Nó 13 de fábrica. No MODO_DSP 2 ele roda o Delay de fábrica, que escreve na RAM onde está o blob do DLY/REV
- * (ram_dsp.h): com o blob instalado, passa o áudio direto; com o fusível do diagnóstico queimado, desinstala o blob
- * (se nenhum núcleo estiver nele) e deixa o som de fábrica voltar. Fora do modo 2 o original não roda o Delay. */
-static uint32_t no13_original(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n, int forcar)
+/* Nó 13 de fábrica (0x809E71 -> bl 0x832D24). 13/12, desmontagem do .up A: só no MODO_DSP 2 ele chama Mod (0x833864),
+ * Delay (0x832484), Reverb (0x833938) e IR (0x833130); no modo 4 chama só o afinador (0x833DC4) e 0x832B80; nos outros
+ * modos não chama nada. Mod/Delay/Reverb ficam em 0x832484 e 0x8331D4, que agora têm o NOSSO código (RAM2): no modo 2
+ * o original NUNCA pode rodar, nem antes de est/ctrl iniciarem, nem com n != 128 ou buf = 0 (saltaria para dentro do
+ * nosso código e travaria, como o nó 17 no F10 98E0F0C4). Nesses blocos o buffer volta sem tocar (1 bloco, no boot). */
+static uint32_t no13_original(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
-#if CB2_RAMDSP
-    if (MODO_DSP == 2u) {
-        cb2_xip_acquire(1u);
-        int pode = cb2_ramdsp_liberar_original(forcar);
-        cb2_xip_release(1u);
-        if (!pode) return n;
-    }
-#else
-    (void)forcar;
-#endif
+    if (MODO_DSP == 2u) return n;
     return NO13_ORIG(a, buf_u32, c, n);
 }
 
@@ -235,15 +233,19 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
     cb2_checar_pausa_core1();
 #if CB2_DIAG
-    if (cb2_diag()->magic != CB2_DIAG_MAGIC || cb2_diag_fundido()) return no13_original(a, buf_u32, c, n, cb2_diag_fundido());
+#if !CB2_RAM2
+    if (cb2_diag()->magic != CB2_DIAG_MAGIC || cb2_diag_fundido()) return no13_original(a, buf_u32, c, n);
+#else
+    if (cb2_diag()->magic != CB2_DIAG_MAGIC) return no13_original(a, buf_u32, c, n);
+#endif
 #endif
 
     cb2_dsp_est_t *est = dsp_est();
     if (est->magic != CB2_MAGIC || !est->init || cb2_ctrl_ptr()->magic != CB2_MAGIC) {
-        return no13_original(a, buf_u32, c, n, 0);
+        return no13_original(a, buf_u32, c, n);
     }
     if (MODO_DSP != 2u || n != 128u || buf_u32 == 0u) {
-        return no13_original(a, buf_u32, c, n, 0);
+        return no13_original(a, buf_u32, c, n);
     }
 
 #if CB2_DIAG
@@ -251,6 +253,59 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     uint32_t m13 = cb2_diag_marca();
 #endif
     uint32_t t0 = tempo_us();
+#if CB2_RAMDSP && !CB2_DIAG_TRECHOS
+    if (RAMDSP_MAGIC != CB2_MAGIC) {
+        cb2_xip_acquire(1u);
+        cb2_ramdsp_n1_entrou();
+        cb2_ramdsp_garantir();
+        cb2_xip_release(1u);
+    }
+    if (RAMDSP_MAGIC == CB2_MAGIC) {
+        cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
+        const cb2_preset_t *p = cb2_preset_ativo();
+        uint8_t corte = ctrl->corte;
+        if (corte > 5u) corte = 5u;
+        int slot = (buf_u32 == 0x00834420u) ? 0 : 1;
+        void *ibuf = (void *)buf_u32;
+        int32_t (*r_buf)[128] = (int32_t (*)[128])CB2_DSP_RBUF_ADDR;
+        void *rbuf = (void *)r_buf[slot];
+        float vol_alvo = ((float)p->preset_vol / 127.0f) * 1.4f * MASTER_FISICO;
+        if (est->fade_blocos > 0u) { est->fade_blocos--; vol_alvo = 0.0f; }
+        volatile cb2_master_ctrl_t *mc = cb2_master_ctrl_ptr();
+        uint8_t raw_m = (mc->magic == CB2_MASTER_MAGIC) ? mc->valor : 127u;
+        if (raw_m > 127u) raw_m = 127u;
+        float master_alvo = (raw_m >= 127u) ? 1.0f : ((float)raw_m * (1.0f / 127.0f));
+
+        cb2_ramcod_no13_t rc = {
+            est, p, corte, {0, 0, 0}, ibuf, rbuf, (int)est->is_stereo_slot[slot],
+            vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0, 0.0f, 0.0f,
+            (cb2_rc_amp_fn)cb2_amp_processar, (cb2_rc_ir_fn)cb2_ir_processar, (cb2_rc_mod_fn)cb2_mod_processar,
+            cb2_xip_acquire, cb2_xip_release,
+        };
+        uint32_t tc0 = tempo_us();
+        cb2_ramdsp_no13_tudo(&rc);
+        uint32_t tc1 = tempo_us();
+        mc->atual_q16 = (uint32_t)(est->saida.master_cur * 65536.0f + 0.5f);
+        ctrl->cpu_n1_us = (uint16_t)(tempo_us() - t0);
+#if CB2_DIAG
+        {
+            volatile cb2_diag_t *d = cb2_diag();
+            cb2_diag_par(&d->n13_fatia_ult, &d->n13_fatia_max, tc1 - tc0);
+            cb2_diag_par(&d->n13_ult_n1, &d->n13_max_n1, cb2_diag_desde(m13));
+            cb2_diag_chamada(&d->n13_cham, &d->n13_ult, &d->n13_max, tempo_us() - t0, 2u);
+        }
+#else
+        (void)tc0; (void)tc1;
+#endif
+        {
+            volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
+            mt->out_l_peak = meter_atualizar(mt->out_l_peak, rc.pk_l);
+            mt->out_r_peak = meter_atualizar(mt->out_r_peak, rc.pk_r);
+            mt->cpu_n1_us = ctrl->cpu_n1_us;
+        }
+        return n;
+    }
+#endif
     cb2_xip_acquire(1u);
 #if CB2_RAMDSP
     cb2_ramdsp_n1_entrou(); /* daqui em diante o N1 não roda o Delay de fábrica: o blob pode ser instalado */
@@ -271,11 +326,16 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #if CB2_DIAG
     uint32_t tc0 = tempo_us();
 #endif
-    for (int i = 0; i < 128; i++) {
-        float xl = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
-        float xr = is_stereo ? ((float)rd_s32(rbuf, i) * 4.6566129e-10f) : xl;
-        wr_f32(ibuf, i, xl);
-        wr_f32(rbuf, i, xr);
+#if CB2_RAMDSP && !CB2_DIAG_TRECHOS
+    if (!cb2_ramdsp_no13_in(fL, fR, is_stereo, 128))
+#endif
+    {
+        for (int i = 0; i < 128; i++) {
+            float xl = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
+            float xr = is_stereo ? ((float)rd_s32(rbuf, i) * 4.6566129e-10f) : xl;
+            wr_f32(ibuf, i, xl);
+            wr_f32(rbuf, i, xr);
+        }
     }
 #if CB2_DIAG
     uint32_t tc1 = tempo_us();
@@ -301,21 +361,26 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     if (raw_m > 127u) raw_m = 127u;
     float master_alvo = (raw_m >= 127u) ? 1.0f : ((float)raw_m * (1.0f / 127.0f));
 
-    cb2_saida_finalizar(&est->saida, fL, fR, is_stereo, 128,
-                        vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0);
+    float pk_l = 0.0f, pk_r = 0.0f;
+#if CB2_RAMDSP && !CB2_DIAG_TRECHOS
+    if (!cb2_ramdsp_no13_out(&est->saida, fL, fR, is_stereo, 128,
+                             vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0, &pk_l, &pk_r))
+#endif
+    {
+        cb2_saida_finalizar(&est->saida, fL, fR, is_stereo, 128,
+                            vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0);
+        for (int i = 0; i < 128; i++) {
+            float xl = cb2_clampf(rd_f32(ibuf, i), -0.99989998f, 0.99989998f);
+            float xr = cb2_clampf(rd_f32(rbuf, i), -0.99989998f, 0.99989998f);
+            float al = cb2_fabsf(xl), ar = cb2_fabsf(xr);
+            if (al > pk_l) pk_l = al;
+            if (ar > pk_r) pk_r = ar;
+            wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
+            wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
+        }
+    }
 
     mc->atual_q16 = (uint32_t)(est->saida.master_cur * 65536.0f + 0.5f);
-
-    float pk_l = 0.0f, pk_r = 0.0f;
-    for (int i = 0; i < 128; i++) {
-        float xl = cb2_clampf(rd_f32(ibuf, i), -0.99989998f, 0.99989998f);
-        float xr = cb2_clampf(rd_f32(rbuf, i), -0.99989998f, 0.99989998f);
-        float al = cb2_fabsf(xl), ar = cb2_fabsf(xr);
-        if (al > pk_l) pk_l = al;
-        if (ar > pk_r) pk_r = ar;
-        wr_s32(ibuf, i, cb2_cvt_s32(xl * 2147483648.0f));
-        wr_s32(rbuf, i, cb2_cvt_s32(xr * 2147483648.0f));
-    }
 #if CB2_DIAG
     {
         uint32_t tc3 = tempo_us();

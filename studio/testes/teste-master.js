@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const P = require('../protocolo.js');
-const S = require('../simulador.js');
+const S = require('../antigos/simulador.js');
 const CAM = require('../../ferramentas/caminhos.js');
 
 let falhas = 0;
@@ -268,7 +268,7 @@ function criarShimDom() {
   for (const [id, tag, cls] of [
     ['status', 'span', 'status'], ['btnConnect', 'button'], ['btnSave', 'button'],
     ['btnMenu', 'button'], ['cfgMenu', 'div'], ['btnBackup', 'button'], ['btnRestore', 'button'],
-    ['backupHint', 'small'], ['btnFactory', 'button'], ['btnFirmware', 'button'], ['btnTecnico', 'button'],
+    ['backupHint', 'small'], ['btnFactory', 'button'], ['btnFirmware', 'button'],
     ['modeSel', 'div'], ['presetSel', 'div'], ['presetName', 'input'], ['presetKnob', 'div'],
     ['masterKnob', 'div', 'mestre'], ['modeNote', 'p'], ['chain', 'div'], ['feet', 'div'],
     ['editor', 'section'], ['toast', 'div'], ['dlg', 'dialog'], ['dlgTitle', 'h2'],

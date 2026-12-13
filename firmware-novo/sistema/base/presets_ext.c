@@ -365,6 +365,16 @@ void cb2_sync_controls(void)
     cb2_ctrl_t *c = (cb2_ctrl_t *)cb2_ctrl_ptr();
     if (c->magic != CB2_MAGIC) cb2_ctrl_iniciar();
 
+    /* Caminho rápido: 7 em cada 8 blocos (~47 Hz para knobs físicos) quando nada mudou */
+    uint8_t modo = ORIG_MODO;
+    uint8_t slot = ORIG_SLOT;
+    if (c->cmd_op == CB2_CMD_IDLE && ORIG_SAVE_CNT == c->orig_save_cnt &&
+        modo == c->ativo_modo_ant && slot == c->ativo_slot_ant &&
+        (modo == 1u || c->knobs_init) && c->corte <= 5u && (c->seq & 7u) != 0u) {
+        c->seq++;
+        return;
+    }
+
     /* 1. Processa comandos do Studio */
     if (c->cmd_op != CB2_CMD_IDLE) {
         uint8_t op = c->cmd_op;
@@ -405,8 +415,6 @@ void cb2_sync_controls(void)
     }
 
     /* 3. Sincroniza transicao de modo/slot e EDIT (B+A no pedal) */
-    uint8_t modo = ORIG_MODO;
-    uint8_t slot = ORIG_SLOT;
     if (modo == 0u && c->ativo_modo_ant == 1u && c->ativo_slot_ant < 3u) {
         /* Entrou em LIVE vindo de PRESET: se LIVE[0] bate com banco[slot], herda o preset estendido (modo EDIT) */
         uint8_t s = c->ativo_slot_ant;
