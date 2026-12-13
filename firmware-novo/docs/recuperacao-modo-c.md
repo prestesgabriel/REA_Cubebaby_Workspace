@@ -1,27 +1,272 @@
-# Recuperação do firmware de fábrica (modo C, ROM)
+# Recuperação pelo modo C da ROM
 
-> Parte do `CLAUDE.md` movida em 2026-11-29 (na época sem alteração de texto; atualizada desde então) (reorganização do projeto; original (removido de `backup/` no commit `51b0fae`; ler com `git show 51b0fae^:backup/docs/pre-reorganizacao-20261129/CLAUDE.md`)). Regras de segurança, decisões e estado atual: `AGENTS.md` (então `CLAUDE.md`) na raiz. "Ver \"X\"" no texto = seção X, achável pelo índice do `AGENTS.md` ou por busca nos `docs/` das áreas e em `docs/descobertas/`.
+Este manual explica como entrar no modo de recuperação, ler a flash e restaurar o firmware de fábrica pelo modo C.
 
-## Recuperação do firmware de fábrica (modo C = modo de gravação da ROM)
-**Situação:** gravação pela ROM provada em um setor de dados e um de código, com o mesmo conteúdo, e em 30/11 a restauração da área de código no pedal (patch do contador desfeito). **Não provados no pedal, prova dispensada por Gabriel em 01/12:** regravação completa, setor 0 e recuperação a partir de um firmware realmente estragado.
-- Entrar: desligar, **ligar segurando o footswitch C**. Sair: desligar e ligar sem segurar nada. O Claude não consegue entrar sozinho (o SysEx normal não tem esse comando e tirar o USB não reinicia, por causa da bateria).
-- [VERIFICADO no código da ROM] Ao ligar, `FUN_00067718` (ROM) lê 4 pinos ANTES de ler a flash: 0x14800, 0x10800, 0x11800, 0x12000. **Se 0x14800 = 0 → `FUN_00068160` (modo de gravação) em vez do boot normal.**
-- [VERIFICADO no código do app, `FUN_00831c9c` = leitura dos footswitches] pinos **0x22000 = footswitch A, 0x21800 = B** (corrigido em 30/11: 0x22000 seleciona o preset A e 0x21800 o B; ver "Footswitches" em `pedal-usb-sysex-presets.md`), **0x14800 = C** (pressionado = 0). Logo **"ligar segurando C" = modo de gravação da ROM** (confirma o relato da comunidade). Como está na ROM de máscara e acontece antes de ler a flash, **funciona mesmo com o firmware da flash estragado** → caminho de recuperação independente do firmware.
-- Submodos de `FUN_00068160` (pelos outros pinos): (1) 0x11800 = 0 e sonda de 500 leituras (`FUN_000674f8`; SUPOSIÇÃO: cabo USB ligado) → **dispositivo USB da ROM**; (2) 0x12000 = 1 → carrega um programa de mídia (`FUN_00067e88`: cabeçalho de 0x60 B com soma, mágica, destino/tamanho/soma, e pula para ele; SUPOSIÇÃO: cartão SD ou pendrive); (3) 0x10800 = 1 → outro caminho; (4) senão, códigos 0x50xx; depois `FUN_00067944` espera 50 ms por um aperto de mão (SUPOSIÇÃO: UART). Ao terminar, segue o boot normal (`FUN_00067b78`).
-- [VERIFICADO na ROM] Dispositivo USB do modo de gravação: **VID 0x301A, PID 0x6800**, USB 1.1, série "20121120222017", interface **armazenamento em massa (classe 8, SCSI, BOT)**, INQUIRY **"SMTLINK DEVICE 1.00"** (confirma fabricante SmartLink). No PC deve aparecer como **unidade removível**. Na tabela de armazenamento (RAM 0x800484, dados iniciais da ROM em 0x4AC84) **leitura, gravação e capacidade são nulas** → é um disco "sem mídia": a comunicação real é pelo **comando SCSI do fabricante 0xC0** (subcomandos 0x81, 0x82, 0x85; tratador `FUN_00006b00`, chamada `FUN_000086b2`) (decodificado abaixo).
-- **[VERIFICADO no pedal real, 2026-11-29, só observação, Gabriel ligou segurando C]** Windows listou: `USB\VID_301A&PID_2800\20121120222017` "USB Mass Storage Device", disco **"SMTLINK DEVICE USB Device"** (`USBSTOR\DISK&VEN_SMTLINK&PROD_DEVICE&REV_1.00`), unidade **D: removível sem tamanho** (sem mídia, como previsto). Série = texto da ROM. **PID observado 0x2800**, não o 0x6800 do descritor na ROM (SUPOSIÇÃO: a ROM ajusta o PID em tempo de execução). Nada foi enviado ao disco. Depois Gabriel religou sem segurar nada: voltou ao modo normal (VID 301A PID 5555, USB-Audio + USB-Midi; sem a unidade D:) e a identidade 0x11 respondeu `SINCO-CubeBaby` + `01 13 14 15 16 17 18 19`, igual a antes. **Entrar e sair do modo de gravação da ROM funciona e é reversível.**
-- **Protocolo do modo C decodificado (2026-11-29, offline, ROM `FUN_00006b00` + auxiliares) [VERIFICADO no código; leitura e gravação testadas no pedal, ver abaixo]:** CDB SCSI de 10 B: **byte 0 = 0xC0, byte 1 = subcomando, bytes 2-5 = tamanho (u32 LE), bytes 6-9 = endereço da flash (u32 LE)**. O subcomando 0-24 é o **índice da tabela de comandos da flash SPI** (ROM 0x8A0C, 12 B por entrada, tipo de flash 0; byte baixo = opcode SPI; 3º campo = 1 → manda "write enable" antes e espera o fim): 0 = 0x90 ID, 1/2 = 0x02 gravar página, **3 = 0x20 apagar setor 4 KB**, 4 = 0x52 apagar 32 KB, 5 = 0xD8 apagar 64 KB, **6 = 0xC7 e 20 = 0x60 apagar a flash INTEIRA**, 7 = 0x03 ler, 8 = 0x0B ler rápido, 9 = 0x3B (mas o tratador usa 9 para copiar dados do PC para a RAM), 10 = executar no endereço, 11 = 0x32, 12 = 0x06 WREN, 15 = 0x05 status, 16 = 0x01 escrever status, 17 = 0x9F JEDEC, 19 = 0x35, 21-24 = reset. Caminhos no tratador: **0 e 3-6** → operação sem dados (`FUN_000086ee` → `FUN_000088ec(buf, end, tam, índice)`; o 0 devolve `tam` bytes do buffer); **1/2** → recebe dados do PC (fase de saída; tamanho = o do CBW) em pedaços de 512 B e grava em páginas de 256 B (`FUN_000086b2`); **7/8** → lê a flash e envia ao PC em pedaços de 512 B (`FUN_00006a58`); **9** → copia dados do PC para a RAM; **10** → pula para o endereço; **0x82** → **CRC-16 da faixa da flash** (mesmo motor de CRC do boot, CCITT-FALSE) devolvido em 2 B; **0x85** → liga a decifração por hardware com a chave (bytes 7-8); **0x81** → configuração da flash (`FUN_0000873c`). Endereço da flash = deslocamento do `.up` − 0x100.
-- Ferramenta: **`ferramentas\cube-rom.ps1`** (SCSI pass-through, sem administrador; ações info/config/id/crc/ler/gravar-setor).
-- **[VERIFICADO 2x no pedal real, 2026-11-29, com OK de Gabriel, só leitura] O modo C funciona com a nossa ferramenta (não precisou de administrador).** (1) Sem configurar, leituras e CRC devolvem lixo do buffer USB (CRC 0x68C0 fixo; leitura = restos do INQUIRY): **no modo C a interface da flash não está configurada** (o boot normal chama `FUN_0006754c` → `FUN_0000873c(5,0,0,0,0,1,0,0)` depois do modo de gravação). (2) **Configurar primeiro com `C0 81 05 00 00 00 00 00 00 00`** (0x81 → `FUN_0000873c(cdb2=5 clock, cdb3=0 modo, cdb4=0, cdb6=0 tipo)`; só configura o controlador). (3) Depois: CRC 0x0-0x5C = **0x4839** (= cabeçalho HLKJ que o boot confere) e CRC do amp 1 = **0x3C76** (= backup) ✓. (4) **Flash inteira (512 KB) lida 2x em ~1 s cada: SHA256 2D190CBD… idênticos**, `backup\rom-modo-c-20261129\`. **0x00000-0x60000 = `.up` (0 B dif.)** — primeira leitura da flash crua, incluindo cabeçalho, boot e seção cifrada como gravados; **0x60000-0x80000 = backup de 08:06 exceto 5 B em 0x7D030-0x7D03E** (setor que o próprio firmware grava ao ligar). Resposta do subcomando 0 (ID 0x90) veio "70 00" = resto do buffer (lido antes de configurar; sem valor).
-- **Gravação no modo C implementada (2026-11-29) em `cube-rom.ps1 -Acao gravar-setor`.** Lido no código: o firmware apaga com `FUN_00008970(3, end, 1)` (WREN + 0x20 + espera) e grava com `FUN_0000893c` (WREN + 0x02 + espera); a entrada da tabela do apagar (0x1120) não tem fase de dados, então o tamanho do CDB não importa (usamos 0x1000). Fluxo: configura (0x81) → lê o setor 2x (iguais) e salva `antes.bin` → se igual ao arquivo, para (salvo `-MesmoConteudo`) → apaga (`C0 03 00 10 00 00 <end>`) e relê (deve dar tudo FF) → grava 4096 B (`C0 01 …` + dados) → CRC 0x82 = CRC do arquivo e 2 releituras = arquivo. **Travas (no C# e no PowerShell):** só 0x03/0x01, só setor alinhado de 4 KB em 0x60000-0x70FFF (amps/IRs), arquivo de 4096 B, frase exata "GRAVAR 0x<setor>"; sem ela só mostra o plano. Apagar bloco/flash inteira, RAM e executar não existem. [VERIFICADO offline] plano e CDBs; recusas de 0x5F000, 0x71000, 0x61010, arquivo errado e frase errada. [VERIFICADO no pedal, sem querer, só leitura] no teste "sem o pedal" ele ainda estava no modo C: configurou, leu o amp 1 2x (= dump), salvou `backup\gravacoes\…_rom_0x61000\antes.bin` e parou em "já é igual" (nada apagado/gravado).
-- Travas atuais: dados 0x60000-0x70FFF com a frase "GRAVAR 0x<setor>"; código 0x1000-0x5FFFF só com `-Codigo`, frase "GRAVAR CODIGO 0x<setor>" e conteúdo idêntico ao .up A naquele setor; setor 0 (HLKJ + boot) proibido. [VERIFICADO 2x offline] 7 recusas.
-- **[VERIFICADO no pedal real, 2026-11-29 08:51, com OK de Gabriel] PRIMEIRA GRAVAÇÃO PELO MODO C (ROM): amp 1 (setor 0x61000) regravado com o mesmo conteúdo.** Apagar → releitura **0 bytes diferentes de FF** (o apagar funciona); gravar 4096 B → CRC do chip **0x3C76** = arquivo e 2 releituras = arquivo. Flash inteira relida depois: **SHA256 2D190CBD… = leitura de antes (0 B dif.)**. Cópia em `backup\gravacoes\20261129-085103_rom_0x61000\antes.bin`. **O caminho de gravação pela ROM está provado** (independente do firmware da flash). [VERIFICADO, Gabriel + leitura 0x11] Depois, religado normal: pedal voltou ao modo normal, respondeu à identidade e **o TYPE 2 soa igual** (relato de Gabriel). 
-- **[VERIFICADO 2x, pedal real, 2026-11-29 13:11, com OK de Gabriel ("valide e siga")] Primeira gravação na ÁREA DE CÓDIGO pelo modo C.** Antes: CRC do cabeçalho 0x4839 e do amp 1 0x3C76 = esperados; flash lida 2x (SHA256 12C08C5B…, iguais); 0x0-0x60000 = .up A (0 B dif.); em relação à leitura de 08:4x só mudaram 4 B em 0x7D030-0x7D03C (setor que o firmware grava ao ligar). Setor escolhido **0x50000** (dentro do vazio 0x4EEBC-0x60000: zeros no .up e no pedal, fora das seções conferidas pelo boot, nenhum ponteiro 0xC50xxx no código). Apagar → 0 B diferentes de FF; gravar → CRC 0xEFDF = arquivo; 2 releituras = arquivo; flash inteira relida 2x = 12C08C5B… (0 B dif. de antes). Cópia: `backup\gravacoes\20261129-131105_rom_0x50000\antes.bin`.
-- Revisão de 2026-11-29: busca em passo de 2 B no .up não acha ponteiro para 0xC50000-0xC50FFF.
-- Obs.: o PowerShell 5.1 lê o script como ANSI: "Ó" em UTF-8 vira aspas e quebra o script; não usar Ó/Ô em textos do código.
+Leia também `AGENTS.md` antes de usar o pedal. Nenhuma gravação é feita por este manual sozinho.
 
-### CubeSuite e backup antes de uma regravação completa
-- [VERIFICADO no CubeSuite, `FUN_004870e0` + `FUN_004f2990`] O botão de atualizar procura a **primeira unidade removível** (GetLogicalDrives + GetDriveTypeA = 2), pega o `.up` (de `bin/up/` ou escolhido) e chama uma rotina por ponteiro (diálogo +0x64) com (janela, unidade, arquivo, 9999); 0 = "Update successful!", senão "Update failed!". A rotina não foi localizada (não há DLL extra, nem CreateFile/DeviceIoControl importados).
-- **[VERIFICADO no pedal real + código do CubeSuite, 2026-11-29] O CubeSuite V2.8.10 NÃO mostra "Firmware Update" para este pedal.** Prints de Gabriel: modo normal → só o item "Cube Baby*" (abre o editor de IR/presets, sem atualização); modo de gravação (C) → "No device connected / Waitting for device connect...". No código (cópia V2.8.6): a tela inicial usa a lista fixa em 0x756348 (0 Looper Edit, 1 IR Edit, 2 MIDI Bank Edit, **3 Firmware Update**, 4 Cube Baby, 5 H8, 6 CAB, **7 Cube Baby\***, 8 H8*, 9 IRBox, 10 Drum…) e uma tabela de modelos (0x74ED08, passo 0x54, nome + id + máscara de itens); as entradas "Cube Baby" com máscara 128 (só o item 7) correspondem ao que aparece para Gabriel; a janela "Update Firmware" (`CUpdateDialog`, a do PDF da fabricante com A/B/C) só abre pelo item 3. O CubeSuite também tem o texto "The current firmware version is too early. Use APP ota to upgrade". [SUPOSIÇÃO] Para esta versão (V0.0.1) a fabricante prevê atualização pelo app de celular (OTA Bluetooth), e a janela do CubeSuite só aparece para outros ids de Cube Baby (ex.: 0x272E). **Recuperação pela ROM (modo C) continua válida** (ferramenta própria abaixo).
-- **Preparo do teste de recuperação (2026-11-29 08:06-08:15, só leitura):** área 0x60000-0x80000 lida 2x (`flash-dump-20261129-080615` e `-080715`, 0 B dif.) + backup completo `backup\20261129-080816` (IRs = dump). Comparação com o `.up` A: a atualização deve trocar **amp 0** (37 B: Bass/Presence salvo por Gabriel), **IR 0-7** (todos dele) e o **setor de presets 0x72000**; amps 1-8, IR 8 e 0x73000-0x7B218 já = `.up`; 0x7B218-0x80000 fora do `.up`. Desde 28/11 08:00 mudaram: amp 0, IR 0 (Distance 0,5 → 0) e o log de presets (registro 27 = banco atual). Pasta de restauração **`backup\pre-atualizacao-20261129\`** (setores, banco, SHA256, LEIA-ME com os comandos). Nova ferramenta **`ferramentas\legado\cube-restore-bank.ps1`** (padrão só mostra; `-Send -Confirm "GRAVAR presets"`; relê 2x e confere o último registro do setor 0x72000; quadro = `P.saveBankRequest` do Studio, conferido igual). `cube-write-sector.ps1` em modo só mostrar aceitou amp 0 e IR 0/7 com os endereços certos.
-- Comandos de restauração em `backup\pre-atualizacao-20261129\LEIA-ME.txt`. [SUPOSIÇÃO] Uma atualização com o .up inteiro provavelmente troca amps, IRs e presets pelos de fábrica: fazer backup dos IRs e do banco antes e restaurar depois.
+## Quando usar
+
+Use o modo C quando o pedal não iniciar normalmente ou quando o firmware da flash estiver danificado.
+
+O modo C vem da ROM do chip. Ele é acessado antes de a flash ser carregada e continua disponível mesmo quando o firmware da flash está quebrado.
+
+Não use o modo C para atualizar o pedal com firmware experimental. Use a ação apropriada apenas depois de revisar o arquivo e receber confirmação explícita nesta sessão.
+
+## Riscos
+
+- Um setor é apagado inteiro antes de ser regravado.
+- Uma interrupção durante uma gravação pode deixar o pedal sem iniciar.
+- A restauração do setor 0 pode deixar o pedal morto até a gravação ser concluída pelo modo C.
+- Nunca apague ou grave a flash inteira.
+- Não execute a ação que não seja necessária.
+
+A única recuperação que funciona se a flash estiver sempre com defeito ao ligar é entrar novamente segurando o footswitch C.
+
+## 1. Entrar no modo C
+
+1. Desligue o pedal.
+2. Solte todos os footswitches.
+3. Ligue o pedal enquanto mantém pressionado o footswitch C.
+4. Conecte o cabo micro-USB ao PC.
+
+No Windows, deve aparecer um dispositivo removível chamado `SMTLINK DEVICE`.
+
+Não confunda esta unidade com uma memória ou cartão removível comum. Ela é controlada por comandos SCSI especiais.
+
+Se o Windows não mostrar `SMTLINK DEVICE`:
+
+1. Solte o footswitch C.
+2. Desligue o pedal.
+3. Ligue-o novamente segurando C.
+4. Confirme o cabo e execute `info` antes de continuar.
+
+## 2. Abrir o terminal correto
+
+No PC de Gabriel, abra o PowerShell e vá para a raiz do repositório:
+
+```powershell
+cd "C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby"
+```
+
+Os comandos seguintes executam `ferramentas\cube-rom.ps1`.
+
+## 3. Identificar o dispositivo
+
+Mostra a unidade detectada sem enviar operação de gravação:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao info
+```
+
+A saída esperada termina com:
+
+```text
+Unidade D: = SMTLINK DEVICE (modo de gravação da ROM)
+```
+
+Se outra unidade aparecer, pare. Não informe manualmente uma unidade até confirmar que ela é `SMTLINK DEVICE`.
+
+## 4. Configurar o controlador da flash
+
+Execute a configuração antes da primeira leitura após entrar no modo C:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao config
+```
+
+Esta ação não grava bytes na flash. Ela só prepara o controlador SPI usado pelo modo C.
+
+A configuração precisa ser repetida após desligar o pedal e entrar novamente no modo C.
+
+## 5. Ler e fazer o backup
+
+Antes de qualquer gravação, faça o backup da área afetada duas vezes.
+
+Para ler a flash inteira:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao ler -Inicio 0x0 -Tamanho 0x80000 -Saida backup.bin
+```
+
+Cada leitura do script deve ser feita separadamente e salva em uma pasta nova dentro de `backup\gravacoes\`.
+
+As duas cópias precisam ter o mesmo SHA256 antes da gravação.
+
+Para ler uma faixa menor, use `-Inicio` e `-Tamanho` em bytes:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao ler -Inicio 0x60000 -Tamanho 0x1000 -Saida setor.bin
+```
+
+Não use faixa nova sem antes conferir que ela está coberta pelas travas e receber autorização explícita.
+
+## 6. Verificar uma faixa pelo CRC
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao crc -Inicio 0x60000 -Tamanho 0x1000
+```
+
+O CRC só confirma a faixa calculada pelo fabricante. Depois da escrita, compare o CRC e faça duas leituras iguais ao arquivo esperado.
+
+## Operação disponível: gravar um setor
+
+Use somente para um setor alinhado de 4096 bytes.
+
+### Setor de dados
+
+Faixa permitida:
+
+```text
+0x60000 até 0x70FFF
+```
+
+Primeiro, peça ao script o plano sem gravar:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao gravar-setor -Setor 0x61000 -Arquivo <arquivo4096.bin>
+```
+
+Se o arquivo tiver exatamente 4096 bytes e o setor estiver permitido, o script mostrará o plano e exigirá a confirmação:
+
+```text
+GRAVAR 0x61000
+```
+
+A gravação só começa quando a confirmação for passada exatamente:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao gravar-setor -Setor 0x61000 -Arquivo <arquivo4096.bin> -Confirmar "GRAVAR 0x61000"
+```
+
+O script realiza na ordem:
+
+1. configura o controlador;
+2. lê o setor duas vezes;
+3. salva o conteúdo atual em `backup\gravacoes\`;
+4. apaga o setor;
+5. confirma se os bytes ficaram em FF;
+6. grava os 4096 bytes;
+7. compara CRC;
+8. lê o setor duas vezes.
+
+A operação só é considerada concluída quando as duas releituras forem iguais ao arquivo e o CRC coincidir.
+
+Se o setor já estiver igual ao arquivo, o script para sem gravar. A opção `-MesmoConteudo` só deve ser usada quando regravar bytes iguais foi autorizado.
+
+### Setor de código
+
+Faixa permitida:
+
+```text
+0x1000 até 0x5FFFF
+```
+
+A ferramenta só aceita setor de código com o conteúdo do `.up A` de fábrica. É necessário informar `-Codigo`:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao gravar-setor -Codigo -Setor 0x50000 -Arquivo <arquivo4096.bin> -Confirmar "GRAVAR CODIGO 0x50000"
+```
+
+Não use `gravar-setor` no setor 0.
+
+## Operação disponível: gravar um patch
+
+Use quando um `firmware.up` modificado já tiver sido gerado e revisado offline.
+
+Primeiro, só mostre o plano:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao gravar-patch -Pasta <pasta-da-saida>
+```
+
+O script confere o `.up A`, o CRC, os setores alterados e os ganchos antes de abrir a unidade.
+
+A gravação exige exatamente:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao gravar-patch -Pasta <pasta-da-saida> -Confirmar "GRAVAR PATCH <8 primeiros hex do SHA256>"
+```
+
+Os setores são gravados na ordem segura definida pelo script. Ganchos são gravados por último.
+
+Ao final, a área `0x0-0x5FFFF` deve ser lida duas vezes e coincidir com o `firmware.up` gerado.
+
+Para desfazer o patch, use os setores de fábrica mostrados no plano e grave-os em ordem inversa.
+
+## Operação disponível: restaurar o firmware de fábrica
+
+A restauração toma o conteúdo diretamente do `.up A` de fábrica encontrado no repositório. Ela não aceita um arquivo externo no lugar dele.
+
+### Restaurar toda a área de código
+
+Primeiro, mostre o plano:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao restaurar-fabrica -Parte codigo
+```
+
+Só execute após um backup duplo da área atual:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao restaurar-fabrica -Parte codigo -Confirmar "RESTAURAR CODIGO DE FABRICA"
+```
+
+Por padrão, setores que já estão iguais ao `.up A` não são regravados.
+
+Ao terminar, a área `0x0-0x5FFFF` deve ser lida duas vezes e coincidir com o `.up A`.
+
+### Restaurar somente o setor 0
+
+Esta operação não é usada para recuperação normal. O setor 0 contém o cabeçalho HLKJ e o início do boot.
+
+Antes de usá-la, o arquivo de fábrica precisa ser confirmado e o risco precisa ter sido autorizado explicitamente.
+
+Plano:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao restaurar-fabrica -Parte setor0
+```
+
+Gravação:
+
+```powershell
+powershell -File ferramentas\cube-rom.ps1 -Acao restaurar-fabrica -Parte setor0 -Confirmar "GRAVAR SETOR 0 DE FABRICA"
+```
+
+Se a gravação for interrompida, o pedal pode não iniciar normalmente. A recuperação será feita ligando-o novamente segurando C.
+
+## Como confirmar uma gravação
+
+Depois da ferramenta terminar:
+
+1. confira a mensagem de gravação e conferência;
+2. faça uma leitura da área afetada;
+3. repita a leitura;
+4. compare os dois SHA256;
+5. confirme que o resultado é igual ao arquivo esperado.
+
+Não considere uma gravação concluída só pelo desaparecimento da unidade ou pelo retorno do pedal ao modo normal.
+
+## Se houver diferença
+
+Pare imediatamente.
+
+Não continue gravando outros setores.
+
+1. mantenha o pedal no modo C;
+2. confira a unidade;
+3. execute `config`;
+4. faça uma leitura completa da área afetada;
+5. repita a leitura;
+6. use os arquivos `antes.bin` ou os setores de fábrica do plano para decidir a restauração.
+
+Se o pedal não iniciar normalmente, continue em modo C e execute a restauração adequada pelo mesmo terminal.
+
+## Sair do modo C
+
+1. Desligue o pedal.
+2. Solte o footswitch C.
+3. Desconecte o cabo, se necessário.
+4. Ligue o pedal sem manter nenhum footswitch pressionado.
+
+O modo normal deve voltar sem a unidade `SMTLINK DEVICE`.

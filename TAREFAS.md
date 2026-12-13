@@ -1,4 +1,4 @@
-﻿# Tarefas do Cube Baby (backlog ativo)
+# Tarefas do Cube Baby (backlog ativo)
 
 Este documento contém somente trabalho pendente. Conclusões e decisões não ficam aqui:
 quando uma tarefa termina, o resultado vai ao arquivo indicado na coluna `Destino` e a linha é removida deste backlog.
@@ -18,11 +18,11 @@ quando uma tarefa termina, o resultado vai ao arquivo indicado na coluna `Destin
 
 | ID | Tarefa | Status | Depende de | Precisa do pedal | Destino |
 |---|---|---|---|---|---|
-| F06 | Fechar a revisão do Delay contra o original. | Em andamento | P01 | não | `firmware-novo/docs/cubebaby-plus-200.md` |
-| F07 | Fechar a revisão do Reverb contra o original. | Em andamento | P01 | não | `firmware-novo/docs/cubebaby-plus-200.md` |
-| F08 | Achar a causa da lentidão de DLY e REV. | Bloqueada | P01 | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| F09 | Se necessário, compilar o diagnóstico com `-mslow-flash-data`. | Bloqueada | P01 | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| F10 | Avaliar código na RAM2; exigir trava nova e OK próprio. | Bloqueada | P01 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| F06 | Fechar a revisão do Delay contra o original. | Em andamento | — | não | `firmware-novo/docs/cubebaby-plus-200.md` |
+| F07 | Fechar a revisão do Reverb contra o original. | Em andamento | — | não | `firmware-novo/docs/cubebaby-plus-200.md` |
+| F08 | Achar a causa de `conv13` (11 ms) e otimizar `no17`/`no13` (< 2.600 µs). | A fazer | — | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| F09 | Se necessário, compilar o diagnóstico com `-mslow-flash-data`. | Bloqueada | F08 | não | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| F10 | Avaliar código na RAM2; exigir trava nova e OK próprio. | Bloqueada | F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | F11 | Testar o watchdog com ganchos ocupados por tempo crescente. | A fazer | P05 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | F12 | Implementar e validar a ponte Bluetooth `SL_SPP`. | A fazer | P05 | sim | `referencia/docs/bluetooth.md` |
 | F13 | Decidir se o Amp ganha Presence. | Decisão de Gabriel | — | não | `firmware-novo/docs/cubebaby-plus-200.md` |
@@ -31,11 +31,10 @@ quando uma tarefa termina, o resultado vai ao arquivo indicado na coluna `Destin
 
 | ID | Tarefa | Status | Depende de | Precisa do pedal | Destino |
 |---|---|---|---|---|---|
-| P01 | Gravar o Teste B e medir DLY/REV pelo `cube-diag200.ps1`. | A fazer | F01, F02 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| P02 | Confirmar execução em `0x815xxx` e tempos abaixo de 2600 µs. | A fazer | F01 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| P03 | Se o Teste B não fechar a causa, executar os comandos de variação. | Bloqueada | P01 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
-| P04 | Voltar ao estado seguro com uma build `diag200_fusivel` aprovada. | Decisão de Gabriel | P01 | sim | `backup/` e `AGENTS.md` |
-| P05 | Gravar o firmware final após DLY e REV estarem abaixo do limite. | Bloqueada | P01, F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| P02 | Fechar `no17` e `no13` abaixo de 2600 µs (`0x815xxx` e DLY/REV já validados). | Em andamento | F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| P03 | Se necessário, executar os comandos de variação do Teste B. | A fazer | — | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
+| P04 | Voltar ao estado seguro com uma build `diag200_fusivel` aprovada. | Decisão de Gabriel | — | sim | `backup/` e `AGENTS.md` |
+| P05 | Gravar o firmware final após `no17` e `no13` estarem abaixo do limite. | Bloqueada | F08 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | P06 | Validar presets `0x5F000`, DAC estéreo e `SL_SPP`. | Bloqueada | P05 | sim | `docs/descobertas/17-plus-200-cpu-xip.md` |
 | P07 | Ajustar Dimension, reverbs e delays de ouvido. | Bloqueada | P05 | sim | `firmware-novo/docs/cubebaby-plus-200.md` |
 

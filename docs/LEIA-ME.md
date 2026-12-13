@@ -5,4 +5,5 @@ Os documentos de **estado atual** de cada área ficam junto do código correspon
 - `AGENTS.md` (e `CLAUDE.md`): regras e limites de tamanho de todos os `.md` do repositório (verificados por `ferramentas/testes/checar-docs.js`).
 - `FINDINGS.md`: regras, formato e índice central do registro de descobertas.
 - `descobertas/`: registro datado de descobertas por assunto (`01-...` a `17-...`; conclusões superadas em `13-conclusoes-superadas.md`).
+- `../tarefas.md`: backlog ativo só com pendências, dependências e destinos das conclusões.
 - `historico/`: versões antigas congeladas (só consulta histórica; **não** usar como estado atual e nunca editar).

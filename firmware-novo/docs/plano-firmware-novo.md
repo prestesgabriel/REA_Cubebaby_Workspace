@@ -73,3 +73,43 @@ Comando único: `node ferramentas\testes\rodar-todos.js` (`--rapido` pula a muta
 | RAM livre | ~2,8 KB comprovados (L9) |
 | Compilador ARM | Instalado (Etapa 3) |
 | Recuperação | Dada por confirmada (Etapa 2, decisão de Gabriel em 01/12) |
+
+
+## Decisões, próximos passos e perguntas
+
+Movido do `AGENTS.md` em 2026-12-12 (tarefa O01), como estava em 2026-12-10. O backlog vigente fica em `TAREFAS.md`.
+
+**Lacunas** (`firmware-novo/docs/plano-firmware-novo.md`):
+
+* Resolvidas: L1, L2, L3 (firmware original = `backup\rom-modo-c-studio-20261129-183939`), L6 (Cortex-M4 r0p1 FPv4-SP), L7 (2 núcleos), L10 (pilha de 1 KB) e L12.
+* L4: área de código provada no pedal (2026-11-30); setor 0 e cabeçalho dispensados (2026-12-01).
+* L5 (watchdog): ABERTA; o hardware reinicia quando trava.
+* L8, L9 e L11: ⟨CONFIRMAR: situação⟩.
+
+**Decisões vigentes:**
+
+* 2026-12-07: o Plus 2.0 é construído 100% sobre os blocos DSP originais. A linhagem `cubebaby_plus_101..105` / Twin / motor v2 está encerrada. Foco único em `versoes/cubebaby_plus_200` e no Studio 2.0.
+* 2026-12-07, saída: `saida_estereo.c` injeta L/R intercalado direto no fluxo do DAC (`0x821AC0` / `0x80D5D4`), com chave global Saída Mono. A gravação USB segue mono, e o semáforo `+0x62C` ⟨CONFIRMAR: base⟩ é exclusivo do áudio do PC.
+* 2026-12-07, cadeia livre (5 blocos): divisão minimax entre `no17` (N0) e `no13` (N1), com AMP e IR em núcleos opostos nas 120 permutações. A entrada de AMP/IR soma o estéreo anterior: `(L+R)*0.5f`.
+* Efeitos e Amp (tipos, tempos, EQ): `firmware-novo/docs/cubebaby-plus-200.md`.
+* 2026-12-10: o fusível fica fora do firmware final; a recuperação de travamento é o modo C (usado em 2026-11-30 e 2026-12-08). O `cubebaby_plus_200` final pode sobrescrever o código de fábrica do nó 13 na RAM2 (cerca de 4,2 KB livres; mapa em `17-plus-200-cpu-xip.md`). A `diag200_fusivel` mantém o fusível até o Teste B.
+* 2026-12-10: gravar código na RAM2 (setores `[0xA000, 0x12000)` ⟨CONFIRMAR: são setores da flash cujo conteúdo vai para a RAM2?⟩) é tipo novo: exige ampliar a trava do `gravar-patch` (T9) e OK da gravação.
+
+**Próximos passos**, em ordem (cada gravação segue "Antes de qualquer gravação"):
+
+1. Refazer o build: desde 2026-12-10, DLY e REV rodam da RAM.
+2. Gravar o Teste B: `diag200-construir.js --espera` (o N0 espera o mutex com WFE; relógio exato do N1). Motivo: a auditoria offline de 2026-12-09 não achou erro de lógica em DLY/REV, e o bloco lento muda de lugar conforme o que o N0 faz ao mesmo tempo. Diagnóstico até 2026-12-08 (memset refutado; DLY 45 ms e REV 87 ms no N1; Amp \~2 ms no N0): `17-plus-200-cpu-xip.md`.
+3. Ler o resultado ⟨CONFIRMAR: o que ler e com qual ferramenta⟩.
+4. Se a causa não fechar: gravar as variações `--espera [--ativos=dly|rev|dlyrev] [--mono] [--trechos]`. O `--trechos` mede µs por trecho de DLY/REV (o chip não tem contador de ciclos; corrigido em 2026-12-10).
+5. Gravar de novo a `diag200_fusivel` ⟨CONFIRMAR: a mesma `EEE270BA`, como estado seguro, ou uma nova com a correção?⟩.
+6. Quando `no17` e `no13` ficarem abaixo de `2600 µs` ⟨CONFIRMAR: pior caso ou média?⟩: gravar o `cubebaby_plus_200` e validar `0x5F000`, o DAC estéreo e o `SL_SPP`.
+
+**Perguntas em aberto:**
+
+* se a 2ª porta micro-USB tem função além de energia e carga;
+* suporte real do WS102 a BLE e ao pareamento `SL_SPP`;
+* se o pedal aceita downgrade;
+* OTA (`sl_update_root.bin` / `sl_update.upd2`);
+* bytes `01 13..19` da identidade;
+* CI de 8 pinos;
+* nível de entrada do conversor.

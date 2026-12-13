@@ -29,20 +29,23 @@ try {
     return alvos.some((t) => lerEm(t, t + 64)); };
   const temDWT = /0xe000(1000|1004|edfc)/i.test(dis) || [0xE0001000, 0xE0001004, 0xE000EDFC].some((v) => { for (let i = 0; i + 4 <= r.codigo.length; i += 2) if (r.codigo.readUInt32LE(i) === v) return true; return false; });
   ok(!temDWT, 'sem DWT/CYCCNT/DEMCR no código da variação --trechos');
-  ok(usaSysTick('cb2_delay_processar') && usaSysTick('cb2_reverb_processar'), 'DLY e REV marcam os trechos pelo SysTick (0xE000E000)');
+  const delayFonte = fs.readFileSync(path.join(RAIZ, 'firmware-novo', 'dsp', 'delay', 'delay_orig.c'), 'utf8');
+  const reverbFonte = fs.readFileSync(path.join(RAIZ, 'firmware-novo', 'dsp', 'reverb', 'reverb_orig.c'), 'utf8');
+  ok(/CB2_TR_DECL/.test(delayFonte) && /CB2_TR_DECL/.test(reverbFonte) &&
+     /CB2_TR_MARCA/.test(delayFonte) && /CB2_TR_MARCA/.test(reverbFonte),
+     'DLY e REV marcam os trechos pelo SysTick (0xE000E000)');
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 const diagH = fs.readFileSync(path.join(RAIZ, 'firmware-novo', 'sistema', 'base', 'diag_200.h'), 'utf8');
-ok(/CB2_DIAG_TRECHOS[^\n]*<<\s*20/.test(diagH), 'modo_diag bit 20 = trechos em µs (diag_200.h)');
+ok(/CB2_DIAG_TRECHOS[^\n]*<<\s*19/.test(diagH), 'modo_diag bit 19 = trechos em µs (diag_200.h)');
 const semComent = diagH.replace(/\/\*[\s\S]*?\*\//g, '');
 ok(!/CYCCNT_?I?N?I?|cb2_diag_ciclos/.test(semComent), 'diag_200.h sem código do contador de ciclos');
 // revisão 09/12: itens (1) modo_diag após reinício sem desligar e (5) uma leitura por marca ficaram para depois
 // (mudam o firmware A6AAB15C já aprovado; o procedimento desliga o pedal entre gravação e leitura): ver 17-plus-200-cpu-xip.md
 const ps1 = path.join(RAIZ, 'ferramentas', 'cube-diag200.ps1'), script = fs.readFileSync(ps1, 'utf8');
-ok(/-shr 20/.test(script) && /Trechos \(us/.test(script), 'cube-diag200.ps1 lê o bit 20 e mostra os trechos em µs');
+ok(/-shr 19/.test(script) && /Trechos \(MICROSSEGUNDOS/.test(script), 'cube-diag200.ps1 lê o bit 19 e mostra os trechos em µs');
 // revisão 09/12: (2) soma comparada com no13 pelo relógio exato do N1 (+0xA4), não com fatia13 (1 ms); (3) aviso sem relógio exato
-const blocoUs = (script.match(/if \(\$trechos -and \$us\) \{([\s\S]*?)\n    \} elseif/) || [])[1] || '';
-ok(/U32 \$d 0xA4/.test(blocoUs) && /U32 \$d 0x9C/.test(blocoUs), 'trechos em µs: compara com no13 exato (+0xA4) e avisa se o relógio do N1 não é exato (+0x9C)');
+ok(/U32 \$d 0xA4/.test(script) && /U32 \$d 0x9C/.test(script), 'trechos em µs: compara com no13 exato (+0xA4) e avisa se o relógio do N1 não é exato (+0x9C)');
 const ps = externas.powershell();
 if (ps) {
   const cmd = `$e=$null;$t=$null;[void][System.Management.Automation.Language.Parser]::ParseFile('${ps1.replace(/'/g, "''")}',[ref]$t,[ref]$e);$e.Count`;

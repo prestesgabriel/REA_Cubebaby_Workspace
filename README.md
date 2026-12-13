@@ -8,7 +8,7 @@ Cada afirmação é marcada como VERIFICADO, RELATO ou SUPOSIÇÃO.
 
 ## Situação atual
 
-Fica só no [AGENTS.md](AGENTS.md) (tabela "PLANO ATUAL" e seção "PRÓXIMOS PASSOS"), para não existirem duas versões que divergem. Especificação técnica do firmware 2.0 (pronto offline; no pedal ainda em diagnóstico de CPU): [Cube Baby Plus 2.0](firmware-novo/docs/cubebaby-plus-200.md).
+Fica só no [AGENTS.md](AGENTS.md) (seções "Estado atual" e "Próximos passos"), para não existirem duas versões que divergem. O trabalho pendente organizado por dependência fica em [tarefas.md](tarefas.md). Especificação técnica do firmware 2.0 (pronto offline; no pedal ainda em diagnóstico de CPU): [Cube Baby Plus 2.0](firmware-novo/docs/cubebaby-plus-200.md).
 
 ## Cube Baby Studio
 
