@@ -5,9 +5,11 @@
 //   Variações do Teste B (09/12, valem com ou sem --espera; cada combinação gera uma pasta com sufixo):
 //     --ativos=dly|rev|dlyrev  só DLY, só REV ou só DLY + REV ligados (AMP/IR/MOD desligados): isola o bloco lento
 //     --mono                   DLY e REV em mono (ignora o estéreo do preset): mostra se o estéreo pesa
+//     --n0fab                  (13/12) o N0 roda o nó 17 de fábrica inteiro (Amp de fábrica), sem fusível: mede o Amp
+//                              de fábrica com o N1 trabalhando (A/B ligados) e quase parado (A e B desligados)
 //     --trechos                tempo em µs por trecho dentro de DLY e REV (o chip não tem contador de ciclos) (exige --ativos; ver diag_200.h)
 //   Exemplo: node diag200-construir.js --espera --ativos=dlyrev --trechos   -> saidas/diag200_espera_dlyrev_trechos
-// Uso: node diag200-construir.js [--espera] [--ativos=dly|rev|dlyrev] [--mono] [--trechos] [pasta de saída]
+// Uso: node diag200-construir.js [--espera] [--ativos=dly|rev|dlyrev] [--mono] [--trechos] [--n0fab] [pasta de saída]
 //   (padrão: firmware-novo/saidas/diag200_fusivel ou diag200_espera[_sufixo])
 //   --espera (09/12, "Teste B"): gera diag200_espera = a mesma versão + (1) Núcleo 0 espera o mutex XIP dormindo (WFE)
 //   em vez de girar no laço (ram_xip_lock.c com CB2_XIP_WFE=1) e (2) relógio exato do N1 (SysTick dele, sem interrupção).
@@ -32,12 +34,14 @@ function construir(saidaArg, espera = false, op = {}) {
   const ativos = op.ativos ? ATIVOS[op.ativos] : 0;
   if (op.ativos && !ativos) throw new Error('--ativos deve ser dly, rev ou dlyrev');
   if (op.trechos && !ativos) throw new Error('--trechos exige --ativos=dly|rev|dlyrev');
-  const sufixo = (ativos ? '_' + op.ativos : '') + (op.mono ? '_mono' : '') + (op.trechos ? '_trechos' : '');
+  if (op.n0fab && (ativos || op.trechos)) throw new Error('--n0fab não combina com --ativos/--trechos');
+  const sufixo = (ativos ? '_' + op.ativos : '') + (op.mono ? '_mono' : '') + (op.trechos ? '_trechos' : '') + (op.n0fab ? '_n0fab' : '');
   const nome = (espera ? NOME_ESPERA : NOME) + sufixo;
   const defVar = [];
   if (ativos) defVar.push('CB2_DIAG_ATIVOS=' + ativos);
   if (op.mono) defVar.push('CB2_DIAG_MONO=1');
   if (op.trechos) defVar.push('CB2_DIAG_TRECHOS=1');
+  if (op.n0fab) defVar.push('CB2_DIAG_N0FAB=1');
   if (!externas.armBin()) throw new Error(externas.ARM_FALTA);
   if (!fs.existsSync(path.join(RECEITA, 'ram_trampoline_bin.h'))) throw new Error('falta ram_trampoline_bin.h: rode antes versoes/cubebaby_plus_200/construir.js');
   const base = JSON.parse(fs.readFileSync(path.join(RECEITA, 'projeto.json'), 'utf8'));
@@ -133,7 +137,7 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const espera = args.includes('--espera');
   const ativosArg = args.find((a) => a.startsWith('--ativos='));
-  const op = { ativos: ativosArg ? ativosArg.slice(9) : '', mono: args.includes('--mono'), trechos: args.includes('--trechos') };
+  const op = { ativos: ativosArg ? ativosArg.slice(9) : '', mono: args.includes('--mono'), trechos: args.includes('--trechos'), n0fab: args.includes('--n0fab') };
   const pastas = args.filter((a) => !a.startsWith('--'));
   try { construir(pastas[0], espera, op); } catch (e) { console.error('ERRO: ' + e.message); process.exit(1); }
 }

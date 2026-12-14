@@ -70,39 +70,6 @@ void cb2_ramdsp_no13_tudo(void *rc)
     RAMDSP_FN(rc, CB2_RAMDSP_OP_NO13_TUDO, 0);
 }
 
-void cb2_ramdsp_no17_tudo(void *rc)
-{
-    RAMDSP_FN(rc, CB2_RAMDSP_OP_NO17_TUDO, 0);
-}
-
-int cb2_ramdsp_no13_in(float *bufL, float *bufR, int is_stereo, int n)
-{
-    if (!cb2_ramdsp_garantir()) return 0;
-    cb2_ramdsp_args_t a = { 0, bufL, bufR, 0, n, is_stereo, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
-    ramdsp_chamar(&a, CB2_RAMDSP_OP_NO13_IN);
-    return 1;
-}
-
-int cb2_ramdsp_no13_out(void *saida_est, float *bufL, float *bufR, int is_stereo, int n,
-                        float vol_alvo, float master_alvo, int saida_mono, float *pk_l, float *pk_r)
-{
-    if (!cb2_ramdsp_garantir()) return 0;
-    cb2_ramdsp_no13_out_t o = { saida_est, bufL, bufR, is_stereo, n, vol_alvo, master_alvo, saida_mono, 0.0f, 0.0f };
-    ramdsp_chamar(&o, CB2_RAMDSP_OP_NO13_OUT);
-    *pk_l = o.pk_l;
-    *pk_r = o.pk_r;
-    return 1;
-}
-
-int cb2_ramdsp_amp_full(void *amp_est, const void *amp_bloco, float *buf, int n, int ativo,
-                        uint8_t eq3_on, uint8_t master_100)
-{
-    if (!cb2_ramdsp_garantir()) return 0;
-    cb2_ramdsp_amp_t am = { amp_est, amp_bloco, buf, n, ativo, eq3_on, master_100 };
-    ramdsp_chamar(&am, CB2_RAMDSP_OP_AMP_FULL);
-    return 1;
-}
-
 void cb2_delay_iniciar(cb2_dly_est_t *e)
 {
     e->init = 0u;
@@ -113,11 +80,14 @@ void cb2_delay_processar(cb2_dly_est_t *e, float *bufL, float *bufR, int *is_ste
                          uint8_t mod_rate_100, uint8_t mod_depth_100)
 {
     if (!ativo && e->init) return;  /* desligado e já iniciado: o blob só voltaria na hora (sem soltar o mutex à toa) */
+    if (!cb2_ramdsp_garantir()) return;
     cb2_ramdsp_args_t a = {
         e, bufL, bufR, is_stereo, n, ativo, tipo, stereo_on, tam_alvo,
         fb_100, mix_100, mod_rate_100, mod_depth_100,
     };
-    cb2_xip_call_ram3((void (*)(void *, int, const void *))0x008331D5u, &a, 0, 0);
+    /* 13/12: pelo blob (pedido 0). Antes chamava 0x8331D5 com (&a, 0, 0), mas ali começa cb2_delay_processar com os
+     * 13 argumentos: o Delay na parte do N0 (antes do corte) recebia lixo. */
+    ramdsp_chamar(&a, CB2_RAMDSP_OP_DLY_PROC);
 }
 
 void cb2_reverb_iniciar(cb2_rev_est_t *e)

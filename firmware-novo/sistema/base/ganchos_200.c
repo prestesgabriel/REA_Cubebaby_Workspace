@@ -93,9 +93,8 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 {
 #if CB2_DIAG
     cb2_diag_iniciar();
-#if !CB2_RAM2
+    /* sem CB2_RAM2: fusível de no17/no13; com CB2_RAM2: fusível só do N0 (cb2_diag_n0_conta) */
     if (cb2_diag_fundido()) return NO17_ORIG(a, buf_u32, c, n);
-#endif
 #endif
     cb2_dsp_est_t *est = dsp_est();
     if (est->magic != CB2_MAGIC || !est->init) {
@@ -111,6 +110,9 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 
     uint32_t t0 = tempo_us();
     cb2_xip_acquire(0u);
+#if CB2_DIAG_N0
+    cb2_diag_par16(&cb2_diag()->n17_ch1, tempo_us() - t0);
+#endif
 #if CB2_DIAG
     {
         volatile cb2_diag_t *d = cb2_diag();
@@ -154,6 +156,29 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         est->fade_blocos = 2u;
     }
 
+#if CB2_DIAG_N0FAB
+    /* 13/12, diagnóstico N0FAB: o N0 roda o nó 17 de FÁBRICA inteiro (int32->float, HPF, Amp 0x8328F0, float->int32,
+     * tudo na RAM), com o mutex pego (o Amp salta para a flash 0xC13BF8 ao trocar de modelo; o N1 só pede o mutex
+     * nas modulações da flash). Amp ligado/desligado e tipo ficam por conta do próprio firmware de fábrica.
+     * cb2_sync_controls (acima) segue valendo para o N1. Pergunta: o Amp de fábrica fica mais lento quando o N1
+     * trabalha (A/B ligados) do que com o N1 quase parado (A e B desligados)? */
+    {
+        int slot_f = (IPC_CORE1_BUF == 0x00834420u) ? 1 : 0;
+        est->is_stereo_slot[slot_f] = 0u; /* saída do nó de fábrica: int32 mono em ibuf */
+        uint32_t tf0 = tempo_us();
+        NO17_ORIG(a, buf_u32, c, n);
+        uint32_t tf1 = tempo_us();
+        volatile cb2_diag_t *d = cb2_diag();
+        cb2_diag_par16(&d->n13_conv_ult, tf1 - tf0);
+        ctrl->cpu_n0_us = (uint16_t)(tf1 - t0);
+        cb2_diag_chamada(&d->n17_cham, &d->n17_ult, &d->n17_max, tf1 - t0, 1u);
+        volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
+        mt->corte = corte;
+        mt->cpu_n0_us = ctrl->cpu_n0_us;
+        cb2_xip_release(0u);
+        return n;
+    }
+#endif
     /* cb2_no17 recebe 0x00821200; FUN_0080a400 copia para o buffer oposto ao ativo em 0x80D2F4 */
     int slot = (IPC_CORE1_BUF == 0x00834420u) ? 1 : 0;
     void *ibuf = (void *)buf_u32;
@@ -205,7 +230,11 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #if CB2_DIAG
     {
         volatile cb2_diag_t *d = cb2_diag();
-        cb2_diag_chamada(&d->n17_cham, &d->n17_ult, &d->n17_max, tempo_us() - t0, 1u);
+        uint32_t us17 = tempo_us() - t0;
+        cb2_diag_chamada(&d->n17_cham, &d->n17_ult, &d->n17_max, us17, 1u);
+#if CB2_DIAG_N0
+        cb2_diag_n0_conta(us17);
+#endif
     }
 #endif
     {
@@ -326,9 +355,6 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
 #if CB2_DIAG
     uint32_t tc0 = tempo_us();
 #endif
-#if CB2_RAMDSP && !CB2_DIAG_TRECHOS
-    if (!cb2_ramdsp_no13_in(fL, fR, is_stereo, 128))
-#endif
     {
         for (int i = 0; i < 128; i++) {
             float xl = (float)rd_s32(ibuf, i) * 4.6566129e-10f;
@@ -362,10 +388,6 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     float master_alvo = (raw_m >= 127u) ? 1.0f : ((float)raw_m * (1.0f / 127.0f));
 
     float pk_l = 0.0f, pk_r = 0.0f;
-#if CB2_RAMDSP && !CB2_DIAG_TRECHOS
-    if (!cb2_ramdsp_no13_out(&est->saida, fL, fR, is_stereo, 128,
-                             vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0, &pk_l, &pk_r))
-#endif
     {
         cb2_saida_finalizar(&est->saida, fL, fR, is_stereo, 128,
                             vol_alvo, master_alvo, (ctrl->global_flags & 1u) ? 1 : 0);
@@ -385,7 +407,11 @@ uint32_t cb2_no13(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     {
         uint32_t tc3 = tempo_us();
         volatile cb2_diag_t *d = cb2_diag();
+#if !CB2_DIAG_N0
         cb2_diag_par(&d->n13_conv_ult, &d->n13_conv_max, (tc1 - tc0) + (tc3 - tc2));
+#else
+        (void)d; (void)tc0; (void)tc1; (void)tc2; (void)tc3;
+#endif
     }
 #endif
 

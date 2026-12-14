@@ -28,6 +28,22 @@
 #ifndef CB2_DIAG_ATIVOS
 #define CB2_DIAG_ATIVOS 0
 #endif
+/* 13/12: com CB2_RAM2 (código na RAM2, sem volta ao nó 13 de fábrica) o diagnóstico ganha o fusível só do N0 e os
+ * tempos do Amp (Amp de fábrica, HPF, EQ3/Master, espera do mutex) em campos de 16 bits; bit 20 de modo_diag. */
+#if CB2_DIAG && defined(CB2_RAM2) && CB2_RAM2
+#define CB2_DIAG_N0 1
+#else
+#define CB2_DIAG_N0 0
+#endif
+/* 13/12: CB2_DIAG_N0FAB = 1 (exige CB2_DIAG_N0): o N0 roda o nó 17 de fábrica inteiro em vez do nosso Amp, sem
+ * fusível; tempo dele (u16 último | maior << 16) em +0x84; máximos e estouros zeram a cada 750 chamadas (~2 s),
+ * para cada leitura mostrar a situação do momento; bit 21 de modo_diag. */
+#ifndef CB2_DIAG_N0FAB
+#define CB2_DIAG_N0FAB 0
+#endif
+#if CB2_DIAG_N0FAB && !CB2_DIAG_N0
+#error "CB2_DIAG_N0FAB exige CB2_DIAG com CB2_RAM2"
+#endif
 #ifndef CB2_DIAG_MONO
 #define CB2_DIAG_MONO 0
 #endif
@@ -76,17 +92,17 @@ typedef struct {
     uint32_t blk_ult[5];   /* +0x40 us por bloco: AMP, IR, MOD, DLY, REV */
     uint32_t blk_max[5];   /* +0x54 */
     uint32_t estouros;     /* +0x68 chamadas > CB2_DIAG_LIMITE_US */
-    uint32_t n17_ch1;      /* +0x6C duração da 1ª chamada de no17 */
+    uint32_t n17_ch1;      /* +0x6C duração da 1ª chamada de no17 (com CB2_RAM2: u16 espera do mutex no no17, último | maior << 16) */
     uint32_t n13_ch1;      /* +0x70 duração da 1ª chamada de no13 */
     uint32_t n17_sync_ult; /* +0x74 tempo de cb2_sync_controls() */
     uint32_t n17_sync_max; /* +0x78 */
     uint32_t n17_conv_ult; /* +0x7C soma dos loops int32<->float de no17 */
     uint32_t n17_conv_max; /* +0x80 */
-    uint32_t n13_conv_ult; /* +0x84 soma int32->float + saida_finalizar + float->int32 de no13 */
-    uint32_t n13_conv_max; /* +0x88 */
+    uint32_t n13_conv_ult; /* +0x84 soma int32->float + saida_finalizar + float->int32 de no13 (com CB2_RAM2: u16 Amp de fábrica + volta do mutex) */
+    uint32_t n13_conv_max; /* +0x88 (com CB2_RAM2: u16 laço do HPF) */
     uint32_t n13_fatia_ult;/* +0x8C tempo total de cb2_cadeia_rodar_fatia em no13 */
     uint32_t n13_fatia_max;/* +0x90 */
-    uint32_t amp_ram;      /* +0x94 1 se Amp rodando da RAM (0x8328F0), 0 se flash */
+    uint32_t amp_ram;      /* +0x94 1 se Amp rodando da RAM (0x8328F0), 0 se flash (com CB2_RAM2: u16 laço EQ3/Master/clipper) */
     /* 09/12 (diag200_espera): */
     uint32_t espera_modo;  /* +0x98 espera do N0 no mutex: 0 = laço, 1 = WFE + SEV, 3 = WFE sem SEV, 2 = WFE não seguro agora (laço) */
     uint32_t n1_relogio;   /* +0x9C SysTick privado do N1: 0 = não tentou, 1 = ligado (confere na próxima chamada),
@@ -175,15 +191,14 @@ static inline void cb2_diag_iniciar(void)
 {
     volatile cb2_diag_t *d = cb2_diag();
     const uint32_t modo = 0x80000000u | ((uint32_t)CB2_DIAG_ATIVOS << 16) | ((uint32_t)(CB2_DIAG_MONO ? 1u : 0u) << 18) |
-                          ((uint32_t)(CB2_DIAG_TRECHOS ? 1u : 0u) << 19);
+                          ((uint32_t)(CB2_DIAG_TRECHOS ? 1u : 0u) << 19) | ((uint32_t)(CB2_DIAG_N0 ? 1u : 0u) << 20) |
+                          ((uint32_t)(CB2_DIAG_N0FAB ? 1u : 0u) << 21);
     /* A RAM pode sobreviver a uma regravação: o campo de variante é sempre o da versão que está rodando agora. */
     if (d->magic == CB2_DIAG_MAGIC) { d->modo_diag = modo; return; }
     volatile uint32_t *w = (volatile uint32_t *)CB2_DIAG_ADDR;
     for (unsigned i = 0; i < sizeof(cb2_diag_t) / 4u; i++) w[i] = 0u;
-#if CB2_AMP_RAM
+#if CB2_AMP_RAM && !CB2_DIAG_N0
     d->amp_ram = 1u;
-#else
-    d->amp_ram = 0u;
 #endif
     d->modo_diag = modo;
     __asm volatile("dmb" ::: "memory");
@@ -203,15 +218,27 @@ static inline void cb2_diag_chamada(volatile uint32_t *cham, volatile uint32_t *
     volatile cb2_diag_t *d = cb2_diag();
     if (d->magic != CB2_DIAG_MAGIC) return;
     if (*cham == 0u) {
-        if (motivo == 1u) d->n17_ch1 = us;
+        if (motivo == 1u) { if (!CB2_DIAG_N0) d->n17_ch1 = us; }
         else if (motivo == 2u) d->n13_ch1 = us;
     }
     (*cham)++;
+    /* 13/12: na chamada 375 do no17 (~1 s) zera os máximos e os estouros: assim o "maior" mostra o pior bloco
+     * depois do boot, não o da 1ª chamada (que fica em n17_ch1/n13_ch1) */
+    if (motivo == 1u && (*cham == 375u || (CB2_DIAG_N0FAB && (*cham % 750u) == 0u))) {
+        d->n17_max = 0u; d->n13_max = 0u; d->sai_max = 0u; d->int17_max = 0u;
+        for (int i = 0; i < 5; i++) d->blk_max[i] = 0u;
+        d->n17_sync_max = 0u; d->n17_conv_max = 0u; d->n13_conv_max = 0u; d->n13_fatia_max = 0u;
+        d->n13_max_n1 = 0u; d->estouros = 0u;
+#if CB2_DIAG_N0
+        d->n17_ch1 = 0u; d->n13_conv_ult = 0u; d->n13_conv_max = 0u; d->amp_ram = 0u;
+#endif
+    }
     *ult = us;
     if (us > *max) *max = us;
     if (motivo != 0u && *cham > 1u && us > CB2_DIAG_LIMITE_US) {
         d->estouros++;
-        if (d->estouros >= CB2_DIAG_ESTOUROS_MAX && d->fus != CB2_DIAG_FUS) {
+        /* com CB2_DIAG_N0 quem dispara é só cb2_diag_n0_conta (4 blocos seguidos do N0) */
+        if (!CB2_DIAG_N0 && d->estouros >= CB2_DIAG_ESTOUROS_MAX && d->fus != CB2_DIAG_FUS) {
             d->fus_motivo = motivo;
             d->fus_valor = us;
             __asm volatile("dmb" ::: "memory");
@@ -219,6 +246,35 @@ static inline void cb2_diag_chamada(volatile uint32_t *cham, volatile uint32_t *
         }
     }
 }
+
+/* 13/12: par de 16 bits num campo só (último nos bits 0-15, maior nos 16-31; satura em 65.535 us) */
+static inline void cb2_diag_par16(volatile uint32_t *f, uint32_t us)
+{
+    volatile cb2_diag_t *d = cb2_diag();
+    if (d->magic != CB2_DIAG_MAGIC) return;
+    if (us > 0xFFFFu) us = 0xFFFFu;
+    uint32_t mx = *f >> 16;
+    if (us > mx) mx = us;
+    *f = us | (mx << 16);
+}
+
+#if CB2_DIAG_N0
+/* 13/12: fusível só do N0. 4 chamadas SEGUIDAS do no17 acima do limite (relógio exato do N0, a partir da 2ª
+ * chamada) -> fus = FUS1 e, até religar, cb2_no17 chama só o nó 17 de fábrica (NO17_ORIG, intacto na RAM2): o
+ * pedal segue tocando com o Amp de fábrica em vez de travar. fus_motivo conta os estouros seguidos até disparar
+ * (depois fica 1 = no17); fus_valor = us da chamada que disparou. O N1 segue no caminho do Plus. */
+static inline void cb2_diag_n0_conta(uint32_t us)
+{
+    volatile cb2_diag_t *d = cb2_diag();
+    if (CB2_DIAG_N0FAB || d->magic != CB2_DIAG_MAGIC || d->fus == CB2_DIAG_FUS || d->n17_cham < 2u) return;
+    if (us <= CB2_DIAG_LIMITE_US) { d->fus_motivo = 0u; return; }
+    if (++d->fus_motivo < 4u) return;
+    d->fus_motivo = 1u;
+    d->fus_valor = us;
+    __asm volatile("dmb" ::: "memory");
+    d->fus = CB2_DIAG_FUS;
+}
+#endif
 
 static inline void cb2_diag_par(volatile uint32_t *ult, volatile uint32_t *max, uint32_t us)
 {

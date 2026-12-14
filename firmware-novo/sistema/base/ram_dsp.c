@@ -27,6 +27,14 @@ void __attribute__((section(".text.entrada"), used, noinline))
 cb2_ramdsp_entrada(void *args, int op, const void *nada)
 {
     (void)nada;
+    /* Delay (pedido 0): só com o DLY em 0x8331D4 (fora do diagnóstico por trechos, que não o liga) */
+#if !CB2_DIAG_TRECHOS
+    if (op == CB2_RAMDSP_OP_DLY_PROC) {
+        const cb2_ramdsp_args_t *a = (const cb2_ramdsp_args_t *)args;
+        cb2_delay_processar((cb2_dly_est_t *)a->est, a->bufL, a->bufR, a->is_stereo, a->n, a->ativo,
+                            a->tipo, a->stereo_on, a->tam, a->p0, a->p1, a->p2, a->p3);
+    } else
+#endif
     if (op == CB2_RAMDSP_OP_REV_PROC) {
         const cb2_ramdsp_args_t *a = (const cb2_ramdsp_args_t *)args;
         cb2_reverb_processar((cb2_rev_est_t *)a->est, a->bufL, a->bufR, a->is_stereo, a->n, a->ativo,
@@ -71,6 +79,12 @@ cb2_ramdsp_entrada(void *args, int op, const void *nada)
         for (int pos = (int)a->corte; pos < 5; pos++) {
             uint8_t blk = ord[pos];
             int on = (p->ativos & (1u << blk)) ? 1 : 0;
+#if CB2_DIAG && CB2_DIAG_ATIVOS
+            /* variações do Teste B também no N1 (13/12: antes só cadeia.c tinha, e no N1 valia o preset) */
+            on = (CB2_DIAG_ATIVOS == 1) ? (blk == CB2_BLK_DLY)
+               : (CB2_DIAG_ATIVOS == 2) ? (blk == CB2_BLK_REV)
+               : (blk == CB2_BLK_DLY || blk == CB2_BLK_REV);
+#endif
 #if CB2_DIAG
             uint32_t tb0 = ramdsp_marca();
 #endif

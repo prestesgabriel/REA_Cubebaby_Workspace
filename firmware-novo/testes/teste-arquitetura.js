@@ -79,5 +79,16 @@ const geradosEmProd = [];
 for (const f of prod) if (GERADOS.includes(path.basename(f))) geradosEmProd.push(rel(f));
 conf(geradosEmProd.length === 0, 'nenhum ' + GERADOS.join(' / ') + ' em dsp/ ou sistema/ (cada versão gera o seu)' + (geradosEmProd.length ? ': ' + geradosEmProd.join(', ') : ''));
 
+// 4. 13/12 (548CA9EF, Amp mudo): todo pedido CB2_RAMDSP_OP_* que a ponte da flash envia ao blob tem de ser tratado
+//    em cb2_ramdsp_entrada (ram_dsp.c). Senão o blob volta sem fazer nada e o efeito fica mudo sem nenhum erro.
+{
+  const ponte = fs.readFileSync(path.join(CAM.SISTEMA_BASE, 'ram_dsp_ponte.c'), 'utf8');
+  const blob = fs.readFileSync(path.join(CAM.SISTEMA_BASE, 'ram_dsp.c'), 'utf8');
+  const enviados = [...new Set([...ponte.matchAll(/CB2_RAMDSP_OP_\w+/g)].map((m) => m[0]))];
+  const tratados = new Set([...blob.matchAll(/op\s*==\s*(CB2_RAMDSP_OP_\w+)/g)].map((m) => m[1]));
+  const faltam = enviados.filter((o) => !tratados.has(o));
+  conf(enviados.length > 0 && faltam.length === 0, enviados.length + ' pedido(s) da ponte tratados no blob (' + enviados.join(', ') + ')' + (faltam.length ? ': FALTAM ' + faltam.join(', ') : ''));
+}
+
 console.log(falhas ? falhas + ' falha(s)' : 'TODOS OK');
 process.exit(falhas ? 1 : 0);

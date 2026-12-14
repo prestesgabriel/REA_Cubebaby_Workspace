@@ -2,6 +2,10 @@
 #ifndef HOST_TEST
 #include "../../sistema/base/presets_ext.h"
 #include "../../sistema/base/ram_dsp.h"
+#include "../../sistema/base/diag_200.h"
+#endif
+#if !defined(CB2_DIAG_N0)
+#define CB2_DIAG_N0 0
 #endif
 
 #ifndef CB2_AMP_RAM
@@ -172,7 +176,9 @@ void cb2_amp_processar(
         }
 
         uint8_t *ab = (uint8_t *)(uintptr_t)a;
-        ab[0] = 2u;
+        /* 13/12: byte 0 = 0 parado, 1 = carregar o modelo (a fábrica põe 1 ao trocar de amp), 2 = processar. Antes
+         * gravava 2 a cada bloco e apagava o 1: o tipo de amp nunca trocava. Agora só liga o que está parado. */
+        if (ab[0] == 0u) ab[0] = 2u;
         if (gain_100 > 100u) gain_100 = 100u;
         ab[1] = (uint8_t)((gain_100 * 7u + 50u) / 100u);
 
@@ -216,14 +222,25 @@ void cb2_amp_processar(
         }
     }
 
-#if CB2_RAMDSP && !CB2_DIAG_TRECHOS
-    if (cb2_ramdsp_amp_full(e, a, buf, n, ativo, eq3_on, master_100)) return;
+    /* 13/12 (548CA9EF): o Amp roda aqui, na flash, com o mutex pego (como no 6D35BE7F, AMP 430 us). O caminho pelo blob
+     * (pedido 4, AMP_FULL) foi retirado: o blob deixou de tratá-lo e o Amp ficou mudo no pedal. */
+#if CB2_DIAG_N0
+    uint32_t td0 = cb2_diag_us();
 #endif
-
     for (int i = 0; i < n; i++) buf[i] = ORIG_HPF_RAM(buf[i]);
+#if CB2_DIAG_N0
+    uint32_t td1 = cb2_diag_us();
+    cb2_diag_par16(&cb2_diag()->n13_conv_max, td1 - td0);
+#endif
     if (!ativo || !a) return;
 
-    cb2_xip_call_ram3((void (*)(void *, int, const void *))ORIG_AMP_RAM, buf, n, a);
+    /* com 1 o Amp salta para a flash 0xC13BF8 (carrega o modelo e põe 2): roda com o mutex pego; senão solta o mutex */
+    if (*(const volatile uint8_t *)a == 1u) ORIG_AMP_RAM(buf, n, a);
+    else cb2_xip_call_ram3((void (*)(void *, int, const void *))ORIG_AMP_RAM, buf, n, a);
+#if CB2_DIAG_N0
+    uint32_t td2 = cb2_diag_us();
+    cb2_diag_par16(&cb2_diag()->n13_conv_ult, td2 - td1);
+#endif
 
     if (master_100 > 100u) master_100 = 100u;
     float mdb = (master_100 <= 50u) ? ((float)master_100 - 50.0f) * 0.48f : ((float)master_100 - 50.0f) * 0.24f;
@@ -252,6 +269,9 @@ void cb2_amp_processar(
         buf[i] = y;
     }
     e->master_cur = m1;
+#if CB2_DIAG_N0
+    cb2_diag_par16(&cb2_diag()->amp_ram, cb2_diag_us() - td2);
+#endif
     return;
 #else
     float *hpf_st = AMP_HPF(e);

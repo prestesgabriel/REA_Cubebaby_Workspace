@@ -281,9 +281,9 @@ static void testar_modulacoes(void) {
         }
         double d025 = 0.0, d2550 = 0.0, d50100 = 0.0;
         for (int i = 0; i < N; i++) {
-            d025   += (o0[i] - o25[i]) * (o0[i] - o25[i]);
-            d2550  += (o25[i] - o50[i]) * (o25[i] - o50[i]);
-            d50100 += (o50[i] - o100[i]) * (o50[i] - o100[i]);
+            d025   += (double)((o0[i] - o25[i]) * (o0[i] - o25[i]));
+            d2550  += (double)((o25[i] - o50[i]) * (o25[i] - o50[i]));
+            d50100 += (double)((o50[i] - o100[i]) * (o50[i] - o100[i]));
         }
         check(sqrt(d025 / N) > 1e-3 && sqrt(d2550 / N) > 1e-3 && sqrt(d50100 / N) > 1e-3,
               "LFO morph continuo (0/25/50/100) nao gerou curvas distintas");
@@ -384,7 +384,7 @@ static void testar_delays(void) {
     cb2_cadeia_iniciar(&g_est);
     processar_blocos(&g_est, &p, in, outL, outR, N, 0, NULL);
     double ddly = 0.0;
-    for (int i = 5760; i < N; i++) ddly += (outL[i] - m0L[i]) * (outL[i] - m0L[i]);
+    for (int i = 5760; i < N; i++) ddly += (double)((outL[i] - m0L[i]) * (outL[i] - m0L[i]));
     check(sqrt(ddly / (N - 5760)) > 1e-3, "Delay mod Rate/Depth nao modulou o eco");
     free(m0L);
 
@@ -589,7 +589,7 @@ static void testar_presets_ext(void) {
     /* Movimento pequeno (delta = 1) deve ser ignorado pela histerese */
     host_knobs_cru[2] = (uint8_t)(host_cb2_ctrl.knobs_ant[2] + 1u);
     uint8_t m_ant = host_cb2_ctrl.live.amp_master;
-    cb2_sync_controls();
+    for (int b = 0; b < 8; b++) cb2_sync_controls(); /* knobs: lidos 1 bloco em 8 (caminho rápido) */
     check(host_cb2_ctrl.live.amp_master == m_ant, "Histerese deveria ignorar variacao de 1");
 
     /* Movimentos grandes atualizam apenas os parametros mapeados e preservam tipos */
@@ -597,7 +597,7 @@ static void testar_presets_ext(void) {
     host_knobs_cru[8] = 0u;   /* MOD -> Feedback */
     host_knobs_cru[3] = 127u; /* REVERB -> Decay */
     host_knobs_cru[6] = 127u; /* TIME em modo BPM -> 240 BPM */
-    cb2_sync_controls();
+    for (int b = 0; b < 8; b++) cb2_sync_controls(); /* knobs: lidos 1 bloco em 8 (caminho rápido) */
     check(host_cb2_ctrl.live.amp_master == 100u && host_cb2_ctrl.live.amp_bass == bass_ant, "Knob TONE->Master falhou");
     check(host_cb2_ctrl.live.mod_fb == 0u && host_cb2_ctrl.live.mod_tipo == CB2_MOD_PHASER, "Knob MOD->FB resetou tipo");
     check(host_cb2_ctrl.live.rev_decay == 100u && host_cb2_ctrl.live.rev_tipo == CB2_REV_CLOUD && host_cb2_ctrl.live.rev_flags == 1u, "Knob REVERB->Decay resetou tipo/estereo");

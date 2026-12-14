@@ -42,35 +42,10 @@
 enum {
     CB2_RAMDSP_OP_DLY_PROC = 0,
     CB2_RAMDSP_OP_REV_PROC = 1,
-    CB2_RAMDSP_OP_NO13_IN  = 2,
-    CB2_RAMDSP_OP_NO13_OUT = 3,
-    CB2_RAMDSP_OP_AMP_FULL = 4,
+    /* 2, 3 e 4 (NO13_IN, NO13_OUT, AMP_FULL) saíram em 13/12: o blob não os tratava (Amp mudo no 548CA9EF) */
     CB2_RAMDSP_OP_NO13_TUDO = 5,
-    CB2_RAMDSP_OP_NO17_TUDO = 6,
+    /* 6 (NO17_TUDO) saiu em 13/12: nunca foi chamado nem tratado */
 };
-
-typedef struct {
-    void  *saida_est;
-    float *bufL;
-    float *bufR;
-    int    is_stereo;
-    int    n;
-    float  vol_alvo;
-    float  master_alvo;
-    int    saida_mono;
-    float  pk_l;
-    float  pk_r;
-} cb2_ramdsp_no13_out_t;
-
-typedef struct {
-    void       *amp_est;
-    const void *amp_bloco;
-    float      *buf;
-    int         n;
-    int         ativo;
-    uint8_t     eq3_on;
-    uint8_t     master_100;
-} cb2_ramdsp_amp_t;
 
 /* Argumentos de uma chamada (montados na pilha de quem chama, na flash). Delay: p0..p3 = fb, mix, rate, depth;
  * Reverb: p0..p3 = decay, mix, tone, mod. tam = amostras do Delay (o Reverb ignora). */
@@ -93,14 +68,8 @@ void cb2_ramdsp_entrada(void *args, int op, const void *nada);
 #if !defined(HOST_TEST) && !defined(CB2_RAMDSP_BLOB) && CB2_RAMDSP
 /* Ponte na flash (ram_dsp_ponte.c). */
 void cb2_ramdsp_no13_tudo(void *rc);
-void cb2_ramdsp_no17_tudo(void *rc);
 int cb2_ramdsp_garantir(void);
 void cb2_ramdsp_n1_entrou(void); /* cb2_no13 no caminho do Plus, com o mutex pego */
-int  cb2_ramdsp_no13_in(float *bufL, float *bufR, int is_stereo, int n);
-int  cb2_ramdsp_no13_out(void *saida_est, float *bufL, float *bufR, int is_stereo, int n,
-                         float vol_alvo, float master_alvo, int saida_mono, float *pk_l, float *pk_r);
-int  cb2_ramdsp_amp_full(void *amp_est, const void *amp_bloco, float *buf, int n, int ativo,
-                         uint8_t eq3_on, uint8_t master_100);
 #endif
 
 #endif

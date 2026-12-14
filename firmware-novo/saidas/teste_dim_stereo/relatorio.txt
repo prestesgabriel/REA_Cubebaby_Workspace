@@ -1,0 +1,21 @@
+Patch: Teste Dimension Stereo (somente Mod alterado; resto de fabrica)
+Gerado em: 2026-12-14T00:12:39.015Z
+.up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\referencia\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
+  SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
+.up gerado: firmware.up
+  SHA256 6ec28e3b9eab5ac74d35c07438ee7e850a5fa9cb0c693c185ba5e7de6b2f1c00
+Código: 7948 B em 0xC50000 (arquivo 0x50100), SHA256 5902513b8a9c1436
+Símbolos: banda_coef = 0xC508C8, bq_step_4 = 0xC507D6, cb2_biquad_identidade = 0xC5024A, cb2_biquad_step = 0xC50784, cb2_biquad_zera = 0xC5023E, cb2_cos_ciclo = 0xC5009E, cb2_cos_rad = 0xC500B8, cb2_db_lin = 0xC501E8, cb2_decimar_2x = 0xC50718, cb2_exp2f = 0xC5012C, cb2_mod_iniciar = 0xC50A4C, cb2_mod_processar = 0xC50AC4, cb2_rbj_bandpass = 0xC50674, cb2_rbj_highpass = 0xC505D0, cb2_rbj_highshelf = 0xC50424, cb2_rbj_lowpass = 0xC5052C, cb2_rbj_lowshelf = 0xC5025C, cb2_rbj_peaking = 0xC50364, cb2_sin_ciclo = 0xC5009C, cb2_sin_rad = 0xC500A8, cb2_tan_rad = 0xC500D0, cb2_tanh_suave = 0xC501F8, interp_seno01 = 0xC50000, ler_anel = 0xC50828, lfo_forma = 0xC50984, lfo_oposto = 0xC50A34, phaser_b1 = 0xC50892, teste_dim_no13 = 0xC51AF4, teste_dim_saida = 0xC51CF0
+Ganchos:
+  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C51AF5 (teste_dim_no13)
+  saida: arquivo 0x46480 (CPU 0xC46380) 0x00809CE1 -> 0x00C51CF1 (teste_dim_saida)
+CRC CONFIG (0x14): 0xACDE -> 0x5FCB
+Bytes mudados: 7580 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (4):
+  flash 0x46000: setor_46000.bin  CRC-16 0x4D6A  SHA256 c6c3428d4e6f44ba
+  flash 0x49000: setor_49000.bin  CRC-16 0x33D3  SHA256 e78ead8c2bb6371c
+  flash 0x50000: setor_50000.bin  CRC-16 0x64EF  SHA256 86e75288098ee7e3
+  flash 0x51000: setor_51000.bin  CRC-16 0x7303  SHA256 855d350eeb31627d
+RAM do código: nenhuma
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion
+Pastas de include (-I): ..\..\..\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-novo\sistema\base

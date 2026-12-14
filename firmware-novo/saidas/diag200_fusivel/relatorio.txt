@@ -1,25 +1,29 @@
 Patch: DIAGNOSTICO de CPU do Plus 2.0 (contadores em 0x835F90 + fusivel 2.600 us)
-Gerado em: 2026-12-09T02:06:58.290Z
+Gerado em: 2026-12-13T23:54:39.997Z
 .up de origem: C:\Users\prest\OneDrive\Área de Trabalho\.projetos\cube baby\referencia\fabrica\10. Firmwares 7.6.22 (A, B and C)\cubebaby_A_20220706.up
   SHA256 d99a9bc4ba0636118801b1e3a8d11adadf03831d316c7477af8de015ba5bd743
 .up gerado: firmware.up
-  SHA256 eee270badb6ee790bbc36e23221b47b295259268f0d5fbafbeb89e443a5b8d13
-Código: 20224 B em 0xC50000 (arquivo 0x50100), SHA256 b5a3d4b6baed3c43
-Símbolos: ap_mod.constprop.0 = 0xC527F6, banda_coef = 0xC50E24, bq_step_4 = 0xC50D2E, carregar_flash_para_ctrl.constprop.0 = 0xC538B0, cb2_amp_iniciar = 0xC507D6, cb2_amp_processar = 0xC50870, cb2_biquad_identidade = 0xC5024A, cb2_biquad_step = 0xC527A4, cb2_biquad_zera = 0xC5023E, cb2_cadeia_iniciar = 0xC533EC, cb2_cadeia_rodar_fatia = 0xC53438, cb2_calcular_corte = 0xC53722, cb2_checar_pausa_core1 = 0xC53B14, cb2_copiar_preset = 0xC536D0, cb2_cos_ciclo = 0xC5009E, cb2_cos_rad = 0xC500B8, cb2_crc16.constprop.0 = 0xC53870, cb2_ctrl_iniciar = 0xC53C74, cb2_ctrl_ptr = 0xC53A78, cb2_cvt_q15 = 0xC51E7A, cb2_cvt_s32 = 0xC544BC, cb2_db_lin = 0xC501E8, cb2_decimar_2x = 0xC50718, cb2_delay_iniciar = 0xC51F5C, cb2_delay_processar = 0xC51FAC, cb2_diag_chamada = 0xC54504, cb2_diag_par = 0xC54574, cb2_diag_us = 0xC533B8, cb2_exp2f = 0xC5012C, cb2_flash_salvar_banco = 0xC53B40, cb2_ir_iniciar = 0xC50C40, cb2_ir_processar = 0xC50C70, cb2_master_ctrl_ptr = 0xC53A80, cb2_mod_iniciar = 0xC50FA8, cb2_mod_processar = 0xC51020, cb2_no13 = 0xC54914, cb2_no17 = 0xC54594, cb2_preset_ativo = 0xC53D3C, cb2_rbj_bandpass = 0xC50674, cb2_rbj_highpass = 0xC505D0, cb2_rbj_highshelf = 0xC50424, cb2_rbj_lowpass = 0xC5052C, cb2_rbj_lowshelf = 0xC5025C, cb2_rbj_peaking = 0xC50364, cb2_reverb_forcar_reinit = 0xC528F8, cb2_reverb_iniciar = 0xC528AC, cb2_reverb_processar = 0xC528FE, cb2_saida = 0xC541A0, cb2_saida_finalizar = 0xC531B0, cb2_saida_iniciar = 0xC531A0, cb2_sanitizar_ordem = 0xC536E4, cb2_sin_ciclo = 0xC5009C, cb2_sin_rad = 0xC500A8, cb2_sync_controls = 0xC53D64, cb2_tan_rad = 0xC500D0, cb2_tanh_suave = 0xC501F8, cb2_xip_acquire = 0xC53A88, cb2_xip_call_ram3 = 0xC53AC8, cb2_xip_release = 0xC53AA8, instalar_trampolim_ram = 0xC537DC, interp_seno01 = 0xC50000, ler_anel = 0xC50D80, ler_anel_i16 = 0xC51ED4, lfo_forma = 0xC50EE0, lfo_oposto = 0xC50F90, meter_atualizar = 0xC54458, phaser_b1 = 0xC50DEE, tempo_us = 0xC54424
+  SHA256 97f5fd8c2495ce967fd57132f4f5bfe4ecdd58ecc9eefc09fdd363c77baa778a
+Código: 25300 B em 0xC50000 (arquivo 0x50100), SHA256 edb54dbdf60c73b2
+Símbolos: banda_coef = 0xC50F04, bq_step_4 = 0xC50E12, carregar_flash_para_ctrl.constprop.0 = 0xC529AC, cb2_amp_iniciar = 0xC50840, cb2_amp_processar = 0xC508D8, cb2_biquad_identidade = 0xC5024A, cb2_biquad_step = 0xC50784, cb2_biquad_zera = 0xC5023E, cb2_cadeia_iniciar = 0xC52498, cb2_cadeia_rodar_fatia = 0xC524E4, cb2_calcular_corte = 0xC5281E, cb2_checar_pausa_core1 = 0xC52C10, cb2_copiar_preset = 0xC527CC, cb2_cos_ciclo = 0xC5009E, cb2_cos_rad = 0xC500B8, cb2_crc16.constprop.0 = 0xC5296C, cb2_ctrl_iniciar = 0xC52D70, cb2_ctrl_ptr = 0xC52B74, cb2_db_lin = 0xC501E8, cb2_decimar_2x = 0xC50718, cb2_delay_iniciar = 0xC5236C, cb2_delay_processar = 0xC52372, cb2_diag_chamada = 0xC5362C, cb2_diag_desde = 0xC536FC, cb2_diag_par = 0xC536DC, cb2_diag_par16 = 0xC50810, cb2_diag_us = 0xC532A8, cb2_exp2f = 0xC5012C, cb2_flash_salvar_banco = 0xC52C3C, cb2_ir_iniciar = 0xC50D24, cb2_ir_processar = 0xC50D54, cb2_master_ctrl_ptr = 0xC52B7C, cb2_mod_iniciar = 0xC51088, cb2_mod_processar = 0xC51100, cb2_no13 = 0xC53B7C, cb2_no17 = 0xC53730, cb2_preset_ativo = 0xC52E38, cb2_ramdsp_garantir = 0xC522F4, cb2_ramdsp_n1_entrou = 0xC522DC, cb2_ramdsp_no13_tudo = 0xC52360, cb2_rbj_bandpass = 0xC50674, cb2_rbj_highpass = 0xC505D0, cb2_rbj_highshelf = 0xC50424, cb2_rbj_lowpass = 0xC5052C, cb2_rbj_lowshelf = 0xC5025C, cb2_rbj_peaking = 0xC50364, cb2_reverb_forcar_reinit = 0xC523E8, cb2_reverb_iniciar = 0xC523E2, cb2_reverb_processar = 0xC523EE, cb2_saida = 0xC532E4, cb2_saida_finalizar = 0xC52140, cb2_saida_iniciar = 0xC52130, cb2_sanitizar_ordem = 0xC527E0, cb2_sin_ciclo = 0xC5009C, cb2_sin_rad = 0xC500A8, cb2_sync_controls = 0xC52E60, cb2_tan_rad = 0xC500D0, cb2_tanh_suave = 0xC501F8, cb2_xip_acquire = 0xC52B84, cb2_xip_call_ram3 = 0xC52BC4, cb2_xip_release = 0xC52BA4, instalar_trampolim_ram = 0xC528D8, interp_seno01 = 0xC50000, ler_anel = 0xC50E64, lfo_forma = 0xC50FC0, lfo_oposto = 0xC51070, meter_atualizar = 0xC535A4, no13_original = 0xC53608, phaser_b1 = 0xC50ECE, ramdsp_chamar = 0xC522A4, tempo_us = 0xC53568
 Ganchos:
-  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C54595 (cb2_no17)
-  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C54915 (cb2_no13)
-  saida: arquivo 0x46480 (CPU 0xC46380) 0x00809CE1 -> 0x00C541A1 (cb2_saida)
-CRC CONFIG (0x14): 0xACDE -> 0x925B
-Bytes mudados: 19202 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
-Setores de flash a gravar (7):
-  flash 0x46000: setor_46000.bin  CRC-16 0x6E71  SHA256 1e9645b2603c5d9f
-  flash 0x49000: setor_49000.bin  CRC-16 0x57A9  SHA256 92f1137dd4bcfeeb
-  flash 0x50000: setor_50000.bin  CRC-16 0x95B0  SHA256 810c025532b9045c
-  flash 0x51000: setor_51000.bin  CRC-16 0x6404  SHA256 6306a192806a6df1
-  flash 0x52000: setor_52000.bin  CRC-16 0x73B7  SHA256 684700714b2de05e
-  flash 0x53000: setor_53000.bin  CRC-16 0xC0E8  SHA256 bc5430baad1b95c2
-  flash 0x54000: setor_54000.bin  CRC-16 0x72EC  SHA256 7ca78466fc77804c
+  no17: arquivo 0x49A60 (CPU 0xC49960) 0x00809E81 -> 0x00C53731 (cb2_no17)
+  no13: arquivo 0x49A5C (CPU 0xC4995C) 0x00809E71 -> 0x00C53B7D (cb2_no13)
+  saida: arquivo 0x46480 (CPU 0xC46380) 0x00809CE1 -> 0x00C532E5 (cb2_saida)
+CRC CONFIG (0x14): 0xACDE -> 0xBEF3
+Bytes mudados: 27019 (todos dentro do permitido); intocáveis iguais: cabeçalho HLKJ, seção de boot (RAM3), tabela TB20, seção 0x806000, seção cifrada
+Setores de flash a gravar (11):
+  flash 0x0C000: setor_0c000.bin  CRC-16 0x072A  SHA256 4bc5cbac5d8c23f9
+  flash 0x0D000: setor_0d000.bin  CRC-16 0x9600  SHA256 4464314cd1fa4983
+  flash 0x46000: setor_46000.bin  CRC-16 0xDF86  SHA256 2512bcfb6181850e
+  flash 0x49000: setor_49000.bin  CRC-16 0x2041  SHA256 ef843abc06e8524c
+  flash 0x50000: setor_50000.bin  CRC-16 0xA235  SHA256 4c3617928e0397f3
+  flash 0x51000: setor_51000.bin  CRC-16 0x36CD  SHA256 92943c1910963b7a
+  flash 0x52000: setor_52000.bin  CRC-16 0x9B31  SHA256 82873c9fa36b969f
+  flash 0x53000: setor_53000.bin  CRC-16 0x00D3  SHA256 990f6941065def25
+  flash 0x54000: setor_54000.bin  CRC-16 0xA550  SHA256 66dc5e7046623876
+  flash 0x55000: setor_55000.bin  CRC-16 0x8A37  SHA256 158747ad027f3f76
+  flash 0x56000: setor_56000.bin  CRC-16 0x8665  SHA256 36cd396933a4d78a
 RAM do código: 0x8358A4 a 0x835FFF (1884 B)
-Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A4u -DRAM_TAMANHO=1884u -DCB2_DIAG=1
-Pastas de include (-I): ..\..\..\..\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-novo\versoes\cubebaby_plus_200
+Opções do gcc: -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -fno-builtin -fno-common -Wall -Wextra -Werror -mfloat-abi=hard -mfpu=fpv4-sp-d16 -fno-math-errno -fno-tree-loop-distribute-patterns -ffp-contract=off -Wdouble-promotion -DRAM_INICIO=0x8358A4u -DRAM_TAMANHO=1884u -DCB2_DIAG=1 -DCB2_RAM2=1
+Pastas de include (-I): ., ..\..\..\..\OneDrive\Área de Trabalho\.projetos\cube baby\firmware-novo\versoes\cubebaby_plus_200
