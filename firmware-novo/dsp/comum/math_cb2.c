@@ -17,7 +17,6 @@ static float interp_seno01(float f)
 }
 
 float cb2_sin_ciclo(float fase01) { return interp_seno01(fase01); }
-float cb2_cos_ciclo(float fase01) { return interp_seno01(fase01 + 0.25f); }
 float cb2_sin_rad(float rad)      { return interp_seno01(rad * 0.15915493667f); }
 float cb2_cos_rad(float rad)      { return interp_seno01(rad * 0.15915493667f + 0.25f); }
 
@@ -144,33 +143,3 @@ void cb2_rbj_highpass(cb2_biquad_t *q, float fc, float qval, float fs)
     rbj_set(q, um_c * 0.5f, -um_c, um_c * 0.5f, 1.0f + al, -2.0f * cw, 1.0f - al);
 }
 #endif
-
-#if !defined(CB2_RAMDSP_BLOB) /* 13/12: fora da RAM2 (sem chamador) */
-void cb2_rbj_bandpass(cb2_biquad_t *q, float fc, float qval, float fs)
-{
-    if (fc >= fs * 0.45f) fc = fs * 0.45f;
-    if (fc < 20.0f) fc = 20.0f;
-    float w0 = 6.2831853f * fc / fs;
-    float cw = cb2_cos_rad(w0), sw = cb2_sin_rad(w0);
-    float al = sw / (2.0f * qval);
-    rbj_set(q, al, 0.0f, -al, 1.0f + al, -2.0f * cw, 1.0f - al);
-}
-#endif
-
-void cb2_decimar_2x(const float *x, float *y, int n, float *st)
-{
-    float ant = st[0];
-    for (int i = 0; i < n; i++) {
-        float v = x[i];
-        if ((i & 1) == 0) {
-            float a = -st[1] * 0.26628807f + v;
-            float b = -st[2] * 0.74536455f + ant;
-            float s1 = a * 0.26628807f + st[1];
-            float s2 = b * 0.74536455f + st[2];
-            st[1] = a; st[2] = b;
-            y[i >> 1] = (s1 + s2) * 0.5f;
-        }
-        ant = v;
-    }
-    st[0] = ant;
-}

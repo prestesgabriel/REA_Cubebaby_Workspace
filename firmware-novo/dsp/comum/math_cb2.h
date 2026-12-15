@@ -11,7 +11,6 @@ typedef struct {
 } cb2_biquad_t;
 
 float cb2_sin_ciclo(float fase01); /* sen(2*pi*fase), fase qualquer real */
-float cb2_cos_ciclo(float fase01); /* cos(2*pi*fase) */
 float cb2_sin_rad(float rad);
 float cb2_cos_rad(float rad);
 float cb2_tan_rad(float rad);
@@ -49,7 +48,6 @@ void cb2_rbj_peaking(cb2_biquad_t *q, float fc, float qval, float db, float fs);
 void cb2_rbj_highshelf(cb2_biquad_t *q, float fc, float qval, float db, float fs);
 void cb2_rbj_lowpass(cb2_biquad_t *q, float fc, float qval, float fs);
 void cb2_rbj_highpass(cb2_biquad_t *q, float fc, float qval, float fs);
-void cb2_rbj_bandpass(cb2_biquad_t *q, float fc, float qval, float fs);
 
 #if defined(CB2_RAMDSP_BLOB)
 float cb2_biquad_step(cb2_biquad_t *q, float x);
@@ -89,8 +87,6 @@ static inline float cb2_clampf(float x, float lo, float hi)
 }
 
 /* Decimador meia-banda 2x do firmware original (0x8355D0), st = float[3]. */
-void cb2_decimar_2x(const float *x, float *y, int n, float *st);
-
 static inline float cb2_decimar_par(float v0, float v1, float *st)
 {
     float ant = st[0];
