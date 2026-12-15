@@ -8,4 +8,12 @@
 
 uint32_t cb2_saida(int karaoke_ctx, int32_t *buf, int n, uint32_t p4);
 
+#if defined(CB2_DIAG_N0FAB) && CB2_DIAG_N0FAB
+/* 14/12 (F13), só no diagnóstico N0FAB: cb2_sync_controls medido em +0x74/+0x78. A saída o roda depois de entregar o
+ * bloco ao DAC e marca fus_motivo (+0x08, sem uso no N0FAB, que não tem fusível) = CB2_N0FAB_SYNC_FEITO; o cb2_no17
+ * só o roda se a marca não estiver lá (saída pulada ou em interrupção). */
+#define CB2_N0FAB_SYNC_FEITO 0x434E5953u /* "SYNC" LE */
+void cb2_n0fab_sync(void);
+#endif
+
 #endif

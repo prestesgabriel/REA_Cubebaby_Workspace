@@ -86,3 +86,6 @@ Continuação do [11](11-ferramentas-e-studio.md) (entradas de 27 a 30/11). Aqui
 - **13/12** · `VERIFICADO (PC de Gabriel, suíte completa + 2 reexecuções)` · **Trava do `gravar-patch` reduzida (pedido de Gabriel) e builds sem `0x832BE0–0x832E47`/`0x833B74–0x833BF3`:** `cube-rom.ps1` (RAM2 só arquivo `0xC284–0xC56B` e `0xCFD4–0xD973`) e `patch.js` (`RAM2_LIVRE`); `rodar-todos.js` completo, com mutação: 19 suítes OK e **PONTA A PONTA falhou 3 verificações** (ensaio de 95 setores e recusa 409) com a máquina ocupada por builds; rodada sozinha 2x: TODOS OK. Ensaio `gravar-patch` de `diag200_espera` `548CA9EF`: aceito, 11 setores, nada enviado
   - *Fonte:* `ferramentas/testes/rodar-todos.js`, `teste-ponte-simulador.js`, `cube-rom.ps1 -Acao gravar-patch` (só mostrar)
   - *Estado / como validar:* a falha da PONTA A PONTA parece de tempo (carga); repetir a suíte completa com a máquina livre antes de gravar
+- **14/12** · `VERIFICADO (PC de Gabriel, suíte completa)` · **F13/F15 no diagnóstico N0FAB:** `rodar-todos.js` completo (com mutação): 20 suítes, 485 verificações OK em 340 s; Plus de produção sem mudança (`24AA9662…`); `cube-diag200.ps1` lê a saída em partes (bit 22 de `+0xAC`)
+  - *Fonte:* `ferramentas/testes/rodar-todos.js`; detalhes em `19-plus-200-teste-548CA9EF.md`
+  - *Estado / como validar:* gravar o `94F9C3AC` só com OK de Gabriel (P09)

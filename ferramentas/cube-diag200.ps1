@@ -43,7 +43,11 @@ try {
     "Chamadas: no17 {0}, no13 {1}, saída {2} | 1ª chamada: no17 {3} us, no13 {4} us" -f (U32 $d 0x10), (U32 $d 0x14), (U32 $d 0x18), (U32 $d 0x6C), (U32 $d 0x70)
     "no17 último {0} us, maior {1} us | no13 último {2} us, maior {3} us | saída último {4} us, maior {5} us (bloco = 2.667 us)" -f (U32 $d 0x1C), (U32 $d 0x20), (U32 $d 0x24), (U32 $d 0x28), (U32 $d 0x2C), (U32 $d 0x30)
     "Sub-tempos (último/maior, us): sync17 {0}/{1} | conv17 {2}/{3} | conv13 {4}/{5} | fatia13 {6}/{7}" -f (U32 $d 0x74), (U32 $d 0x78), (U32 $d 0x7C), (U32 $d 0x80), (U32 $d 0x84), (U32 $d 0x88), (U32 $d 0x8C), (U32 $d 0x90)
-    if ($n0fab) { 'N0 (último/maior nos últimos ~2 s, us): nó 17 de fábrica {0} | cb2_sync_controls {1}/{2} | espera do mutex no início {3}' -f (P16 (U32 $d 0x84)), (U32 $d 0x74), (U32 $d 0x78), (P16 (U32 $d 0x6C)) }
+    if ($n0fab) { 'N0 (último/maior nos últimos ~2 s, us): nó 17 de fábrica {0} | cb2_sync_controls {1}/{2} | espera do mutex no início {3}' -f (P16 (U32 $d 0x84)), (U32 $d 0x74), (U32 $d 0x78), (P16 (U32 $d 0x6C))
+      # 14/12: bit 22 = controles rodando na saída (F13) e saída medida em partes; os "conv17" acima viram estes pares
+      if (((U32 $d 0xAC) -band [uint32]2151677952) -eq [uint32]2151677952) {
+        'Saída em partes (último/maior, us): espera do mutex {0} | intercalar + USB/PC {1} | dac_write (espera do DMA) {2} | controles rodando na saída: {3}' -f (P16 (U32 $d 0x7C)), (P16 (U32 $d 0x94)), (P16 (U32 $d 0x80)), $(if ((U32 $d 8) -eq 0x434E5953) { 'sim' } else { 'não (no17 os roda)' })
+      } }
     elseif ($n0) { 'Amp no N0 (último/maior, us): Amp de fábrica + volta do mutex {0} | laço do HPF {1} | EQ3/Master/clipper {2} | espera do mutex no início do no17 {3} (o "1ª chamada: no17" acima é este campo)' -f (P16 (U32 $d 0x84)), (P16 (U32 $d 0x88)), (P16 (U32 $d 0x94)), (P16 (U32 $d 0x6C)) }
     "Intervalo entre chamadas do no17: último {0} us, maior {1} us" -f (U32 $d 0x34), (U32 $d 0x38)
     $modo = U32 $d 0xAC

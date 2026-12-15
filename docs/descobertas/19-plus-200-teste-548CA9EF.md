@@ -89,3 +89,39 @@
   - intervalo entre blocos `3.100–4.100 µs` nos 3 estados; contagem: `98.410` chamadas em `301,9 s` = `326/s` (normal `375/s`): o N0 perde ~1 bloco em 7, com ou sem carga no N1
   - `SUPOSIÇÃO` descartada: a contenção do N1 não explica sozinha (+~13% no Amp). Causa: soma, no N0, do Amp com `cb2_sync_controls`, saída e espera do mutex, tudo da flash
   - *Estado / como validar:* tirar peso do N0 (controles fora do bloco de áudio, saída e EQ3/Master na RAM) e medir de novo; som e troca de amp ainda sem `RELATO` (Gabriel sem guitarra)
+- **14/12** · `RELATO (Gabriel)` / `VERIFICADO 2x (registro + setores)` · **P08 com a guitarra no `B240828B`:**
+  - firmware no pedal: os 11 setores do dump pós-gravação `…-2217-pos` (`8FFD8282…`, 2 leituras iguais) são idênticos aos do build `diag200_espera_n0fab` (`B240828B…`); nenhuma gravação depois;
+  - Chorus estéreo sozinho funciona; Delay estéreo também, picotando um pouco; timbre de Chorus e Delay aprovado ("top"); com os outros efeitos o som "embola", fica chiado e para; knobs sem efeito;
+  - `SUPOSIÇÃO`: bate com as medições de 13/12: com tudo ligado o N1 passa do bloco (`2.430 µs`, picos `3.680 µs`; IR `1.241 µs`) e o N0 já perde ~1 bloco em 7 (`no17` até `3.800 µs`), sem folga para o laço principal que lê knobs. Os knobs só valem no LIVE (`cb2_sync_controls`); Amp, gain e tone são os de fábrica no `n0fab`
+  - depois: Mod + Reverb + Delay ligados (Amp e IR desligados) soam bem, em estéreo, e os knobs, o volume master e os efeitos respondem; ligar Amp e IR estraga o som. Bate com os pesados: Amp de fábrica no N0 (`~1.500 µs`) e IR no N1 (`1.241 µs`)
+  - *Fonte:* mensagens de Gabriel em 14/12; `sha256sum` dos setores
+  - *Estado / como validar:* não é bug novo; segue F13–F15/F17/F10 antes de novo teste
+- **14/12** · `VERIFICADO (build ARM + 485 verificações + plano do gravar-patch)` / `SUPOSIÇÃO (efeito no pedal)` · **`diag200_fusivel_n0fab` `94F9C3AC…` (F13, F15; nada gravado):**
+  - F15: gerado sem `--espera`: o N0 gira no mutex (como a produção) em vez do WFE sem SEV, que dormia até a próxima interrupção (≤ 1 ms) a cada espera, no `no17` e na saída;
+  - F15: o `no17` solta o mutex antes do nó 17 de fábrica (todo na RAM) e só o segura se o byte 0 de `0x834670` = 1 (troca de modelo, salto à flash `0xC13BF8`);
+  - F13: `cb2_sync_controls` roda no fim da saída, depois do `dac_write` (bloco já entregue), só fora de interrupção; marca `fus_motivo` (`+0x08`) = `SYNC`; senão o `no17` o roda como antes. Tempo segue em `+0x74/+0x78`;
+  - saída medida em partes (pares de 16 bits): espera do mutex `+0x7C`, `dac_write` `+0x80`, intercalar + USB/PC `+0x94`; bit 22 de `+0xAC`; `cube-diag200.ps1` mostra a linha;
+  - F14 adiado: não há RAM livre (blob `8.096/8.180 B`, RAM2 `2.424/2.464` e `744/748 B`, mutex `160/160 B`, `0x8358A4` cheia). A medição da saída em partes diz se vale liberar RAM (o `dac_write` pode ser só espera do DMA);
+  - Plus de produção sem mudança (`24AA9662…`); mesmos 11 setores; `gravar-patch` aceita o plano (`GRAVAR PATCH 94F9C3AC`)
+  - *Fonte:* `ganchos_200.c`, `saida_estereo.{c,h}`, `diag_200.h`, `cube-diag200.ps1`, `diag200-construir.js`
+  - *Estado / como validar:* P09: gravar com OK e ler nos 3 estados; o IR no N1 (F17) não muda nesta versão
+- **14/12** · `VERIFICADO 2x (modo C, OK de Gabriel)` · **`94F9C3AC` gravado:**
+  - backup antes `backup\rom-modo-c-20261214-2228` 2x (`60FBD6C2…`); contra o pós de 13/12 só mudam `0x5F000` e `0x7D000` (T5): código = `B240828B`;
+  - `gravar-patch`: 9 setores gravados e conferidos, 2 já iguais (`backup\gravacoes\20261214-222913_patch_94F9C3AC`);
+  - a conferência final da ferramenta acusou "área 0x0–0x60000 não bate": a faixa inclui `0x5F000`, que o `B240828B` preencheu com os presets CB2 (T5) e o `.up` traz zerado. Pós `…-2228-pos` 2x (`B2C43EC4…`): fora de `0x5F000–0x5FFFF` (excluída, T5), `0x0–0x60000` = `firmware.up`
+  - *Fonte:* saída do `cube-rom.ps1`; `cmp` do pós contra o `firmware.up`
+  - *Estado / como validar:* a conferência do `gravar-patch` deveria excluir `0x5F000` (muda trava, T9: decisão de Gabriel); falta ligar e ler (P09)
+- **14/12** · `VERIFICADO 2x (pedal, OK de Gabriel; 2 leituras 0x23 por estado)` / `RELATO (Gabriel)` · **P09 com `94F9C3AC`:**
+
+  | Estado | `no17` | nó de fábrica | N1 (relógio exato) | Intervalo `no17` | Som |
+  | --- | --- | --- | --- | --- | --- |
+  | B (Mod+Dly) + Rev, sem Amp/IR | `292–681` | `54–57` | `1.110–1.125` (pico `3.592`) | `~1.870` | bom, estéreo, knobs ok |
+  | só C | `1.635–1.671` (pico `3.154`) | `1.429–1.475` | `265–1.522` | `2.354–3.122` | picotado; knobs mudam o Amp |
+  | C + A | `1.727–1.816` | `1.536–1.565` | `2.030–2.261` (pico `3.406`; IR `1.258`, REV `398`) | `3.019–3.254` (pico `6.666`) | horrível |
+
+  - F15 funcionou: espera do mutex no `no17` `38–53 µs` (antes até `1.510`), na saída `5–22 µs`; blocos/s: `373` (Mod/Rev → só C, 71 s) e `351` (só C → C+A, 98 s), contra `326` em 13/12
+  - saída: código (intercalar + USB/PC) `163–180 µs`; o resto é o `dac_write` esperando o DMA (`750–1.470 µs` com folga, `48–109 µs` com C+A): a F14 rende pouco
+  - a saída roda dentro de interrupção: um tempo dela deu negativo (o tick de 1 ms não andou) e a marca `SYNC` nunca apareceu. Logo, a F13 não vale (os controles seguem no `no17`) e o `dac_write` pode interromper o `no17` por até ~1,4 ms (`SUPOSIÇÃO`: explica os picos de ~1,4 ms em todos os tempos do N0)
+  - com C+A o N1 passa do bloco nos picos e o intervalo do N0 vai a ~3 ms: o IR (`1.258 µs`) é o maior custo; com só C o N0 fica perto do limite
+  - *Estado / como validar:* próximo: F17 (IR) e orçamento do N0 com o Amp de fábrica
+- **14/12** · `VERIFICADO 2x (modo C, OK de Gabriel)` · **Restaurado para fábrica depois da P09:** backup `backup\rom-modo-c-20261214-2236` 2x (`81D0BC3B…`; contra o pós das 22:28 só `0x5F000` e `0x7D000`, T5); `restaurar-fabrica -Parte codigo`: 12 setores gravados e conferidos, 83 já iguais; `0x0–0x60000` lido 2x = `.up A` (`backup\gravacoes\20261214-223617_fabrica_codigo`)

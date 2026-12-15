@@ -7,6 +7,9 @@
 //     --mono                   DLY e REV em mono (ignora o estéreo do preset): mostra se o estéreo pesa
 //     --n0fab                  (13/12) o N0 roda o nó 17 de fábrica inteiro (Amp de fábrica), sem fusível: mede o Amp
 //                              de fábrica com o N1 trabalhando (A/B ligados) e quase parado (A e B desligados)
+//                              14/12: controles na saída (F13), mutex solto durante o nó de fábrica e saída medida em
+//                              partes. Usar SEM --espera (F15): o N0 gira no mutex como na produção, em vez do WFE sem SEV
+//                              (que dormia até 1 ms) -> saidas/diag200_fusivel_n0fab
 //     --trechos                tempo em µs por trecho dentro de DLY e REV (o chip não tem contador de ciclos) (exige --ativos; ver diag_200.h)
 //   Exemplo: node diag200-construir.js --espera --ativos=dlyrev --trechos   -> saidas/diag200_espera_dlyrev_trechos
 // Uso: node diag200-construir.js [--espera] [--ativos=dly|rev|dlyrev] [--mono] [--trechos] [--n0fab] [pasta de saída]

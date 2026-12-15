@@ -129,6 +129,13 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         }
         d->t17_ant = t0;
     }
+#endif
+#if CB2_DIAG_N0FAB
+    /* 14/12 (F13): os controles rodam na saída, depois de o bloco ir ao DAC; aqui só se a saída não os rodou */
+    if (cb2_diag()->fus_motivo != CB2_N0FAB_SYNC_FEITO) cb2_n0fab_sync();
+    cb2_diag()->fus_motivo = 0u;
+#else
+#if CB2_DIAG
     uint32_t ts0 = tempo_us();
 #endif
     cb2_sync_controls();
@@ -138,6 +145,7 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         volatile cb2_diag_t *d = cb2_diag();
         cb2_diag_par(&d->n17_sync_ult, &d->n17_sync_max, ts1 - ts0);
     }
+#endif
 #endif
     const cb2_preset_t *p = cb2_preset_ativo();
     cb2_ctrl_t *ctrl = (cb2_ctrl_t *)cb2_ctrl_ptr();
@@ -165,6 +173,10 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
     {
         int slot_f = (IPC_CORE1_BUF == 0x00834420u) ? 1 : 0;
         est->is_stereo_slot[slot_f] = 0u; /* saída do nó de fábrica: int32 mono em ibuf */
+        /* 14/12 (F15): o nó de fábrica roda todo na RAM; só salta para a flash 0xC13BF8 quando o byte 0 do bloco do Amp
+         * é 1 (trocar de modelo). Fora disso, solta o mutex antes, para o N1 não esperar ~1.500 µs por ele. */
+        int carregar = (*(volatile uint8_t *)0x00834670u == 1u);
+        if (!carregar) cb2_xip_release(0u);
         uint32_t tf0 = tempo_us();
         NO17_ORIG(a, buf_u32, c, n);
         uint32_t tf1 = tempo_us();
@@ -175,7 +187,7 @@ uint32_t cb2_no17(uint32_t a, uint32_t buf_u32, uint32_t c, uint32_t n)
         volatile cb2_meter_t *mt = (volatile cb2_meter_t *)CB2_METER_ADDR;
         mt->corte = corte;
         mt->cpu_n0_us = ctrl->cpu_n0_us;
-        cb2_xip_release(0u);
+        if (carregar) cb2_xip_release(0u);
         return n;
     }
 #endif

@@ -36,6 +36,23 @@ typedef void (*fn_dac_write_t)(void *, void *, int);
 static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p4);
 #endif
 
+#if CB2_DIAG_N0FAB
+void cb2_n0fab_sync(void)
+{
+    uint32_t t0 = cb2_diag_us();
+    cb2_sync_controls();
+    volatile cb2_diag_t *d = cb2_diag();
+    cb2_diag_par(&d->n17_sync_ult, &d->n17_sync_max, cb2_diag_us() - t0);
+}
+
+static inline uint32_t ipsr_atual(void)
+{
+    uint32_t ip;
+    __asm volatile("mrs %0, ipsr" : "=r"(ip));
+    return ip & 0x1FFu;
+}
+#endif
+
 uint32_t cb2_saida(int karaoke_ctx, int32_t *buf, int n, uint32_t p4)
 {
     uint8_t modo = *(volatile uint8_t *)0x00834660u;
@@ -71,7 +88,14 @@ static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p
         ORIG_SEM_GIVE(*(uint32_t *)(karaoke_ctx + 0x634));
     }
 
+#if CB2_DIAG_N0FAB
+    uint32_t tq0 = cb2_diag_us();
+#endif
     cb2_xip_acquire(0u);
+#if CB2_DIAG_N0FAB
+    uint32_t tq1 = cb2_diag_us();
+    cb2_diag_par16(&cb2_diag()->n17_conv_ult, tq1 - tq0); /* +0x7C: espera do mutex na saída */
+#endif
 
     int slot = ((uint32_t)buf == 0x00834420u) ? 0 : 1;
     int32_t (*r_buf)[128] = (int32_t (*)[128])CB2_DSP_RBUF_ADDR;
@@ -120,7 +144,14 @@ static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p
             ORIG_USB_SEND(usb_obj, (int32_t *)pc_buf, 128, 5);
         }
         cb2_xip_release(0u);
+#if CB2_DIAG_N0FAB
+        uint32_t tw0 = cb2_diag_us();
+        cb2_diag_par16(&cb2_diag()->amp_ram, tw0 - tq1); /* +0x94: intercalar + USB/PC (ORIG_*) */
+#endif
         dac_write(dac, stereo, 128);
+#if CB2_DIAG_N0FAB
+        cb2_diag_par16(&cb2_diag()->n17_conv_max, cb2_diag_us() - tw0); /* +0x80: dac_write */
+#endif
         *(volatile uint16_t *)(karaoke_ctx + 0x60A) = 0u;
         ORIG_SEM_GIVE(*(uint32_t *)(karaoke_ctx + 0x62C));
     } else {
@@ -129,9 +160,26 @@ static uint32_t cb2_saida_corpo(int karaoke_ctx, int32_t *buf, int n, uint32_t p
         *(volatile uint8_t *)0x0083465Du = (uint8_t)cnt;
         ORIG_SCALE(karaoke_ctx, stereo, 2, 128);
         cb2_xip_release(0u);
+#if CB2_DIAG_N0FAB
+        uint32_t tw0 = cb2_diag_us();
+        cb2_diag_par16(&cb2_diag()->amp_ram, tw0 - tq1);
+#endif
         dac_write(dac, stereo, 128);
+#if CB2_DIAG_N0FAB
+        cb2_diag_par16(&cb2_diag()->n17_conv_max, cb2_diag_us() - tw0);
+#endif
     }
 
     ORIG_BB58();
+#if CB2_DIAG_N0FAB
+    /* F13: os controles rodam aqui, com o bloco já entregue ao DAC, e não mais dentro do no17 (antes do Amp). Só fora
+     * de interrupção (o salvar preset grava a flash e pode demorar); senão o próximo no17 os roda, como antes. */
+    if (ipsr_atual() == 0u) {
+        cb2_xip_acquire(0u);
+        cb2_n0fab_sync();
+        cb2_xip_release(0u);
+        cb2_diag()->fus_motivo = CB2_N0FAB_SYNC_FEITO;
+    }
+#endif
     return 0u;
 }

@@ -192,7 +192,9 @@ static inline void cb2_diag_iniciar(void)
     volatile cb2_diag_t *d = cb2_diag();
     const uint32_t modo = 0x80000000u | ((uint32_t)CB2_DIAG_ATIVOS << 16) | ((uint32_t)(CB2_DIAG_MONO ? 1u : 0u) << 18) |
                           ((uint32_t)(CB2_DIAG_TRECHOS ? 1u : 0u) << 19) | ((uint32_t)(CB2_DIAG_N0 ? 1u : 0u) << 20) |
-                          ((uint32_t)(CB2_DIAG_N0FAB ? 1u : 0u) << 21);
+                          ((uint32_t)(CB2_DIAG_N0FAB ? 1u : 0u) << 21) |
+                          /* 14/12: bit 22 = N0FAB com controles na saída (F13) e saída medida em partes (+0x7C/+0x80/+0x94) */
+                          ((uint32_t)(CB2_DIAG_N0FAB ? 1u : 0u) << 22);
     /* A RAM pode sobreviver a uma regravação: o campo de variante é sempre o da versão que está rodando agora. */
     if (d->magic == CB2_DIAG_MAGIC) { d->modo_diag = modo; return; }
     volatile uint32_t *w = (volatile uint32_t *)CB2_DIAG_ADDR;
@@ -231,6 +233,9 @@ static inline void cb2_diag_chamada(volatile uint32_t *cham, volatile uint32_t *
         d->n13_max_n1 = 0u; d->estouros = 0u;
 #if CB2_DIAG_N0
         d->n17_ch1 = 0u; d->n13_conv_ult = 0u; d->n13_conv_max = 0u; d->amp_ram = 0u;
+#endif
+#if CB2_DIAG_N0FAB
+        d->n17_conv_ult = 0u; /* 14/12: +0x7C/+0x80/+0x94 = pares de 16 bits da saída (espera, dac_write, corpo) */
 #endif
     }
     *ult = us;
