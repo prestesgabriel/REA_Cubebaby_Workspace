@@ -97,7 +97,8 @@ ok(diffHalf < 1e-6 && y5.some((v) => Math.abs(v) > 1e-3), 'simulador.js: master=
 
 // ---------- 3. studio.html sob vm.Script + shim minimo de DOM ----------
 const html = fs.readFileSync(path.join(__dirname, '..', 'studio.html'), 'utf8');
-const js = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((b) => b.slice(8, -9)).join('\n');
+const extJs = [...html.matchAll(/<script\s+src="(studio-[^"]+\.js)"><\/script>/g)].map((m) => fs.readFileSync(path.join(__dirname, '..', m[1]), 'utf8'));
+const js = [...extJs, ...(html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((b) => b.slice(8, -9))].join('\n');
 let synOk = false;
 try { new vm.Script(js, { filename: 'studio.html' }); synOk = true; } catch (e) { console.log(e); }
 ok(synOk, 'studio.html: sintaxe JS valida no vm.Script');

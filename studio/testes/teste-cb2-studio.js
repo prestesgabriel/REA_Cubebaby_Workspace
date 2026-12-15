@@ -353,8 +353,9 @@ function criarShimDom() {
 }
 
 async function testarStudioUiEPedalCb2() {
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  const js = scripts[scripts.length - 1][1];
+  const extJs = [...html.matchAll(/<script\s+src="(studio-[^"]+\.js)"><\/script>/g)].map((m) => fs.readFileSync(path.join(CAM.STUDIO, m[1]), 'utf8'));
+  const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const js = [...extJs, ...inlineJs].join('\n');
   ok(Boolean(js && js.length > 5000), 'studio.html: extraiu script inline principal');
 
   const { document, byId } = criarShimDom();

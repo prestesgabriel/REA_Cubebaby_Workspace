@@ -141,7 +141,8 @@ ok(flash.slice(0, 0x11000).every((v, i) => v === up[0x60100 + i]), 'flash falsa:
 {
   const vm = require('vm');
   const html = fs.readFileSync(path.join(__dirname, '..', 'studio.html'), 'utf8');
-  const js = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((x) => x.slice(8, -9)).join('\n');
+  const extJs = [...html.matchAll(/<script\s+src="(studio-[^"]+\.js)"><\/script>/g)].map((m) => fs.readFileSync(path.join(__dirname, '..', m[1]), 'utf8'));
+  const js = [...extJs, ...(html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((x) => x.slice(8, -9))].join('\n');
   let synOk = false; try { new vm.Script(js, { filename: 'studio.html' }); synOk = true; } catch (e) { console.log(e); }
   ok(synOk && !/painelTwin|controlesEq4|editarExtraAmp/.test(js) && /painelAmpCb2/.test(js) && /masterRamWriteRequest/.test(js) && /decodeMasterCtrl/.test(js), 'studio.html: sintaxe JS OK, CB2 e Master presentes (sem Twin/EQ4 legado)');
 }
