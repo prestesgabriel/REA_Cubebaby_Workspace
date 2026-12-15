@@ -67,7 +67,7 @@ Filtros calculados a 96 kHz (RBJ). Range validado de ouvido no pedal.
 - Travas: só amp 0-8 (0x60000-0x68FFF) e IR 0-7 (0x69000-0x70FFF); recusa endereço fora de 0x60000-0x7FFFF em qualquer quadro; setor precisa ter 4096 B; confirmação exata antes de abrir a porta.
 - Risco conhecido: se a gravação for interrompida entre apagar e gravar, o setor daquele amp fica vazio (o código do pedal não é tocado); recupera regravando `antes.bin`. Ainda não se sabe como o pedal se comporta com um amp vazio.
 - Validado no pedal na Fase 4. No PowerShell, deslocar um `[byte]` trunca: converter para inteiro.
-- `ferramentas\cube-restore-bank.ps1 -File <48 B>`: padrão só mostra; `-Send -Confirm "GRAVAR presets"`.
+- `ferramentas\legado\cube-restore-bank.ps1 -File <48 B>`: padrão só mostra; `-Send -Confirm "GRAVAR presets"`.
 
 ## Fase 4: primeiro ciclo de gravação (2026-11-28)
 - [VERIFICADO] Antes: pedal respondeu à identidade (0x11). Arquivos do teste reconferidos: `amp3_original.bin` = .up = dump 080038 (0 B dif.); teste difere em 1 byte (+0x5E7 3C→3B; nível 0,01524632 → 0,003811579).
